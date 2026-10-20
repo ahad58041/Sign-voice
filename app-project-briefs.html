@@ -1,0 +1,573 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  html{color-scheme:light dark;}
+  body{margin:0;}
+  img{max-width:100%;}
+  [hidden]{display:none !important;}
+</style>
+</head>
+<body>
+<title>Problem-First App Briefs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&display=swap">
+<style>
+  :root{
+    --paper:#EDEFEC;
+    --surface:#FFFFFF;
+    --surface-2:#F6F7F4;
+    --ink:#171C1A;
+    --muted:#5E6863;
+    --faint:#848D88;
+    --line:#D3D8D2;
+    --line-soft:#E3E6E1;
+    --accent:#0B6A5F;
+    --accent-soft:#E2EEEB;
+    --accent-ink:#085349;
+    --d1:#4F5A55;
+    --d1-bg:#E6E9E5;
+    --d2:#815200;
+    --d2-bg:#F4EDDC;
+    --d3:#8E3123;
+    --d3-bg:#F6E6E2;
+    --focus:#0B6A5F;
+    --font-display:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif;
+    --font-body:"Instrument Sans","Segoe UI",system-ui,sans-serif;
+    --font-mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --paper:#0E1412;
+      --surface:#161D1A;
+      --surface-2:#1B2421;
+      --ink:#E7ECE8;
+      --muted:#A2ADA7;
+      --faint:#7E8883;
+      --line:#2B3632;
+      --line-soft:#212B28;
+      --accent:#57CDB8;
+      --accent-soft:#16302B;
+      --accent-ink:#84DDCC;
+      --d1:#A3AEA8;
+      --d1-bg:#222B28;
+      --d2:#DCAA50;
+      --d2-bg:#2E2718;
+      --d3:#E58C77;
+      --d3-bg:#31211D;
+      --focus:#57CDB8;
+    }
+  }
+  :root[data-theme="dark"]{
+    --paper:#0E1412;
+    --surface:#161D1A;
+    --surface-2:#1B2421;
+    --ink:#E7ECE8;
+    --muted:#A2ADA7;
+    --faint:#7E8883;
+    --line:#2B3632;
+    --line-soft:#212B28;
+    --accent:#57CDB8;
+    --accent-soft:#16302B;
+    --accent-ink:#84DDCC;
+    --d1:#A3AEA8;
+    --d1-bg:#222B28;
+    --d2:#DCAA50;
+    --d2-bg:#2E2718;
+    --d3:#E58C77;
+    --d3-bg:#31211D;
+    --focus:#57CDB8;
+  }
+
+  *{box-sizing:border-box;}
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:var(--font-body);
+    font-size:15px;
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{
+    max-width:1180px;
+    margin:0 auto;
+    padding-inline:20px;
+    padding-block:0 64px;
+  }
+  :focus-visible{outline:2px solid var(--focus);outline-offset:2px;}
+
+  .masthead{padding-block:44px 28px;border-bottom:1px solid var(--line);}
+  .eyebrow{
+    font-family:var(--font-mono);
+    font-size:11px;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:var(--accent-ink);
+    margin:0 0 14px;
+  }
+  h1{
+    font-family:var(--font-display);
+    font-weight:700;
+    font-size:clamp(30px,5.4vw,50px);
+    line-height:1.04;
+    letter-spacing:-.02em;
+    margin:0 0 14px;
+    text-wrap:balance;
+  }
+  .standfirst{
+    margin:0;
+    max-width:62ch;
+    font-size:16px;
+    color:var(--muted);
+  }
+  .tally{
+    display:flex;
+    flex-wrap:wrap;
+    gap:10px 26px;
+    margin-top:24px;
+    font-family:var(--font-mono);
+    font-size:12px;
+    color:var(--faint);
+    font-variant-numeric:tabular-nums;
+  }
+  .tally b{color:var(--ink);font-weight:500;}
+
+  .toolbar{
+    position:sticky;
+    top:0;
+    z-index:20;
+    background:var(--paper);
+    border-bottom:1px solid var(--line);
+    padding-block:14px;
+    margin-bottom:26px;
+  }
+  .toolrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;}
+  .toolrow + .toolrow{margin-top:9px;}
+  .search{
+    flex:1 1 240px;
+    min-width:0;
+    font-family:var(--font-body);
+    font-size:14px;
+    color:var(--ink);
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:3px;
+    padding:8px 11px;
+  }
+  .search::placeholder{color:var(--faint);}
+  .chip{
+    font-family:var(--font-mono);
+    font-size:11.5px;
+    letter-spacing:.03em;
+    color:var(--muted);
+    background:transparent;
+    border:1px solid var(--line);
+    border-radius:3px;
+    padding:6px 10px;
+    cursor:pointer;
+    white-space:nowrap;
+  }
+  .chip:hover{color:var(--ink);border-color:var(--faint);}
+  .chip[aria-pressed="true"]{
+    background:var(--accent);
+    border-color:var(--accent);
+    color:var(--paper);
+  }
+  .chip .n{opacity:.6;margin-left:6px;font-variant-numeric:tabular-nums;}
+  .chip-star[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--paper);}
+  .readout{
+    margin-left:auto;
+    font-family:var(--font-mono);
+    font-size:11.5px;
+    color:var(--faint);
+    font-variant-numeric:tabular-nums;
+    white-space:nowrap;
+  }
+
+  .grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(296px,1fr));
+    gap:1px;
+    background:var(--line-soft);
+    border:1px solid var(--line-soft);
+  }
+  .brief{
+    background:var(--surface);
+    padding:18px 18px 16px;
+    display:flex;
+    flex-direction:column;
+    gap:9px;
+  }
+  .brief.pick{background:var(--surface-2);}
+  .brief-head{display:flex;align-items:baseline;gap:10px;}
+  .num{
+    font-family:var(--font-mono);
+    font-size:12px;
+    color:var(--faint);
+    font-variant-numeric:tabular-nums;
+  }
+  .brief.pick .num{color:var(--accent-ink);}
+  .flag{
+    font-family:var(--font-mono);
+    font-size:10px;
+    letter-spacing:.12em;
+    text-transform:uppercase;
+    color:var(--accent-ink);
+  }
+  .star{
+    margin-left:auto;
+    background:none;
+    border:none;
+    padding:2px 0 2px 8px;
+    cursor:pointer;
+    color:var(--faint);
+    font-size:15px;
+    line-height:1;
+  }
+  .star:hover{color:var(--ink);}
+  .star[aria-pressed="true"]{color:var(--accent);}
+  .brief h2{
+    font-family:var(--font-display);
+    font-weight:700;
+    font-size:17px;
+    line-height:1.22;
+    letter-spacing:-.01em;
+    margin:0;
+    text-wrap:balance;
+  }
+  .brief p{margin:0;font-size:13.5px;line-height:1.52;color:var(--muted);}
+  .brief-foot{margin-top:auto;padding-top:11px;display:flex;flex-direction:column;gap:7px;}
+  .tags{display:flex;flex-wrap:wrap;gap:6px;align-items:center;}
+  .tag{
+    font-family:var(--font-mono);
+    font-size:10.5px;
+    letter-spacing:.05em;
+    text-transform:uppercase;
+    padding:3px 7px;
+    border-radius:2px;
+  }
+  .tag.dom{background:var(--accent-soft);color:var(--accent-ink);}
+  .tag.lv1{background:var(--d1-bg);color:var(--d1);}
+  .tag.lv2{background:var(--d2-bg);color:var(--d2);}
+  .tag.lv3{background:var(--d3-bg);color:var(--d3);}
+  .stack{
+    font-family:var(--font-mono);
+    font-size:11px;
+    color:var(--faint);
+    line-height:1.45;
+  }
+  .empty{
+    padding:48px 20px;
+    text-align:center;
+    color:var(--muted);
+    font-size:14px;
+    background:var(--surface);
+  }
+
+  .note{
+    margin-top:38px;
+    border-top:1px solid var(--line);
+    padding-top:24px;
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(240px,1fr));
+    gap:26px;
+  }
+  .note h3{
+    font-family:var(--font-mono);
+    font-size:11px;
+    letter-spacing:.13em;
+    text-transform:uppercase;
+    color:var(--accent-ink);
+    margin:0 0 9px;
+    font-weight:500;
+  }
+  .note p{margin:0;font-size:13.5px;color:var(--muted);line-height:1.58;max-width:52ch;}
+  .note ol{margin:0;padding-left:17px;font-size:13.5px;color:var(--muted);line-height:1.6;}
+  .note li + li{margin-top:5px;}
+
+  @media (prefers-reduced-motion:no-preference){
+    .chip,.star{transition:background-color .12s ease,color .12s ease,border-color .12s ease;}
+  }
+  @media (max-width:520px){
+    .masthead{padding-block:32px 22px;}
+    .readout{margin-left:0;width:100%;}
+  }
+</style>
+
+<div class="wrap">
+  <header class="masthead">
+    <p class="eyebrow">Semester project index / mobile application development</p>
+    <h1>Fifty apps that each start from a problem, not a feature</h1>
+    <p class="standfirst">Every brief below names someone who is stuck and something a phone can actually do about it. Filter by domain and difficulty, star the ones worth keeping, and take the shortlist to your supervisor.</p>
+    <div class="tally">
+      <span><b>50</b> briefs</span>
+      <span><b>7</b> domains</span>
+      <span><b>5</b> flagged as strong first choices</span>
+      <span>difficulty rated for <b>one semester</b></span>
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <div class="toolrow">
+      <input class="search" id="q" type="search" placeholder="Search briefs, problems or tech (try: offline, camera, sensor)" aria-label="Search briefs">
+      <button class="chip chip-star" id="starOnly" type="button" aria-pressed="false">Shortlist only <span class="n" id="starCount">0</span></button>
+    </div>
+    <div class="toolrow" id="domainBar" role="group" aria-label="Filter by domain"></div>
+    <div class="toolrow" id="levelBar" role="group" aria-label="Filter by difficulty">
+      <span class="readout" id="readout">50 of 50 shown</span>
+    </div>
+  </div>
+
+  <main class="grid" id="grid"></main>
+
+  <section class="note">
+    <div>
+      <h3>How to pick one</h3>
+      <ol>
+        <li>Can you name one real person with this problem, and reach them this month?</li>
+        <li>Can you demo the core idea in 90 seconds with no internet connection?</li>
+        <li>Is there one hard part you would enjoy spending six weeks on?</li>
+        <li>If all three are yes, stop looking and start building.</li>
+      </ol>
+    </div>
+    <div>
+      <h3>What the difficulty means</h3>
+      <p><b>Approachable</b> is standard app work: forms, a local database, notifications, maps. <b>Involved</b> adds a real algorithm, a background service, or a hard sync problem. <b>Ambitious</b> needs a machine learning model, sensor signal processing, or a protocol you will have to read a paper about. Ambitious impresses, but only if it ships.</p>
+    </div>
+    <div>
+      <h3>Before you build</h3>
+      <p>Anything touching health, money or emergencies needs one written line about what the app does not do. A triage screen says see a doctor, never a diagnosis. A safety feature must fail loudly rather than silently. Examiners reward that paragraph more than an extra screen.</p>
+    </div>
+  </section>
+</div>
+
+<script>
+const DOMAINS = {
+  health: "Health & Access",
+  campus: "Education & Campus",
+  money:  "Money & Livelihood",
+  energy: "Energy & Environment",
+  farm:   "Agriculture & Food",
+  safety: "Safety & Emergency",
+  civic:  "Civic & Information"
+};
+const LEVELS = { 1:"Approachable", 2:"Involved", 3:"Ambitious" };
+
+const BRIEFS = [
+ {t:"Counterfeit and expiry strip scanner", d:"Point the camera at a medicine blister pack; it reads the batch number and expiry by OCR and checks them against recall and counterfeit registries. Loose strips sold without a box are exactly where fake medicine hides.", dom:"health", lv:2, s:"ML Kit OCR · Room cache · REST"},
+ {t:"Prescription that reads itself aloud", d:"Photograph a handwritten prescription and the app speaks the dosage schedule in the local language and sets the alarms itself. Built for patients who cannot read the slip they were just handed.", dom:"health", lv:2, s:"OCR · TTS · AlarmManager"},
+ {t:"Sign language into spoken words", d:"On-device hand and pose tracking turns a limited vocabulary of signs into speech, one phrase at a time. Scope it to fifty everyday signs and it becomes a real semester project instead of a fantasy.", dom:"health", lv:3, s:"MediaPipe · TFLite · CameraX"},
+ {t:"Indoor guidance for blind students", d:"Walks a blind user down a mapped corridor using camera landmarks and spoken turn cues, in exactly the places GPS gives up. Survey one building properly rather than promising every building badly.", dom:"health", lv:3, s:"ARCore · spatial audio · on-device detection"},
+ {t:"Critical sound alerts for deaf users", d:"A background service listens for the sounds that matter, a smoke alarm, a doorbell, a car horn, a crying baby, and answers with a distinct vibration pattern and screen flash. The phone becomes the ear.", dom:"health", lv:2, s:"YAMNet classifier · foreground service"},
+ {t:"Dyslexia reading overlay", d:"Hold the camera over any printed page and the text is re-rendered with syllable splitting, wider spacing and a coloured reading ruler, with read-aloud on tap. It treats the page as the thing to fix, not the reader.", dom:"health", lv:2, s:"OCR · custom text rendering · TTS"},
+ {t:"Pronunciation and stutter trainer", d:"Records a target phrase, scores the attempt on timing and clarity, and shows on a waveform exactly where the block happened. Gives speech therapy patients daily practice between fortnightly appointments.", dom:"health", lv:3, s:"audio DSP · phoneme alignment"},
+ {t:"Quiet early warning for low mood", d:"Reads only on-device signals, sleep hours, screen patterns, step count, how far from home you went, and privately flags a sustained shift to the user alone. No data leaves the phone, which is the whole design argument.", dom:"health", lv:3, s:"UsageStats · on-device model · encrypted store"},
+ {t:"Overnight breathing and snore log", d:"Leave the phone beside the bed and it classifies snoring, gasps and long silences, then charts the night as a timeline. Puts something concrete in a patient's hand before a sleep clinic referral.", dom:"health", lv:2, s:"audio classification · WorkManager · charts"},
+ {t:"Rural clinic queue that works offline", d:"Patients take a token and watch their queue position while the clinic tablet keeps running through outages, reconciling by SMS when the tower returns. Offline is the primary mode here, not a fallback.", dom:"health", lv:2, s:"offline-first sync · conflict resolution · SMS"},
+ {t:"Blood request that reaches the right people", d:"An emergency request wakes only donors of the matching group, inside a radius, past their donation cooldown and marked available tonight. Precision beats another broadcast group nobody reads.", dom:"health", lv:1, s:"geofencing · FCM · eligibility timer"},
+ {t:"Which pharmacy actually has it", d:"Patients and pharmacists report stock for scarce medicines, building a live shortage map instead of a day spent walking shop to shop. Trust scoring keeps stale and false reports from ruining it.", dom:"health", lv:2, s:"crowdsourcing · Maps SDK · reputation scoring"},
+ {t:"Immunisation card that cannot be lost", d:"Holds the national vaccination schedule per child, warns ahead of every due date, and plots growth against reference curves. Replaces the paper card that disappears between the first dose and the second.", dom:"health", lv:1, s:"local DB · notifications · chart rendering"},
+ {t:"Anemia screening from a photograph", d:"A small model estimates likely anemia from the colour of the inner eyelid or nail bed, using a printed reference card to correct for lighting. It screens for who needs a blood test, and says exactly that.", dom:"health", lv:3, s:"TFLite CNN · colour calibration · CameraX"},
+ {t:"Skin lesion triage, not diagnosis", d:"Sorts a photographed lesion into watch it, show a doctor, or show one this week, entirely on the device. The genuinely interesting engineering is the honest handling of low confidence.", dom:"health", lv:3, s:"TFLite · confidence thresholding"},
+
+ {t:"Lost and found you search by picture", d:"Photograph what you lost and the app matches it against photos of found items by visual similarity rather than by somebody else's description. No two people ever describe the same black wallet the same way.", dom:"campus", lv:2, s:"image embeddings · vector similarity · Firebase"},
+ {t:"Lecture recorder that hands back notes", d:"Records the class, transcribes on-device, and returns timestamped notes with the key points and a short self-quiz. Tap any line in the notes to jump straight to that moment in the audio.", dom:"campus", lv:3, s:"on-device ASR · summarisation · audio seek"},
+ {t:"Study partner from the gap in your timetable", d:"Matches students who share a course and a free hour on campus, then suggests where to meet. It uses the constraint everyone really has, which is time, rather than a list of interest tags.", dom:"campus", lv:1, s:"timetable parsing · matching algorithm"},
+ {t:"Attendance a friend cannot mark for you", d:"The lecturer's phone broadcasts a rotating code over Bluetooth that only phones inside the room can hear and redeem, inside a short window. Proxy attendance stops being technically possible.", dom:"campus", lv:2, s:"BLE advertising · rotating token · signal strength"},
+ {t:"Similarity check for handwritten work", d:"Reads scanned handwritten assignments and compares them against each other for copied content, which text plagiarism tools cannot touch at all. Reports the overlapping passages side by side.", dom:"campus", lv:3, s:"handwriting OCR · similarity metrics"},
+ {t:"Revision plan that adapts to what you forget", d:"Builds a schedule from a spaced repetition algorithm and quietly rearranges it when you miss a day instead of shaming you. Short breathing exercises sit exactly where the panic usually does.", dom:"campus", lv:1, s:"SM-2 scheduling · notifications"},
+ {t:"Scholarship and deadline watcher", d:"Watches the university notice board and department pages and pushes an alert the moment a scholarship, fee or form deadline appears. Students lose money because notices are posted where nobody looks.", dom:"campus", lv:2, s:"scheduled scraping · diff detection · FCM"},
+ {t:"The lab experiment you cannot afford to run", d:"Places a titration, a pendulum or an optics bench on your desk in augmented reality, with real measurable values and real error. Written for departments where twenty students share one apparatus.", dom:"campus", lv:3, s:"ARCore · physics simulation · Sceneform"},
+ {t:"Book swap that ends at your own campus", d:"Buy, sell or lend textbooks only within one verified university, with condition photos, a meeting spot and payment held until handover. Small trusted markets work where large anonymous ones fail.", dom:"campus", lv:2, s:"marketplace logic · escrow flow · chat"},
+ {t:"Adult literacy tutor that needs no network", d:"Teaches reading in the local language through short voice-led lessons, listening back to the learner and correcting gently. Everything ships inside the app, for learners on a borrowed phone.", dom:"campus", lv:2, s:"offline speech recognition · curriculum engine"},
+
+ {t:"Hostel account that settles itself", d:"Tracks shared meals, utilities and uneven contributions, then computes the smallest set of payments that clears every debt in the group. It solves the argument, not just the arithmetic.", dom:"money", lv:1, s:"debt simplification graph · local DB"},
+ {t:"Committee savings manager", d:"Runs a rotating savings group end to end: turn order, who has paid, who is late, and what each member is owed across the full cycle. Millions of people run this on memory and a notebook.", dom:"money", lv:2, s:"turn scheduling · ledger · SMS reminders"},
+ {t:"Shopkeeper's credit book, spoken", d:"A vendor records who owes what by speaking rather than typing, and the app sends the polite reminder later on. Designed for someone whose hands are busy and whose literacy cannot be assumed.", dom:"money", lv:2, s:"speech to text · SMS · lightweight ledger"},
+ {t:"What the price should be today", d:"Shoppers report what they paid for staple goods and the app compares it against the official rate list, mapping where overcharging is worst. It makes a published rate list enforceable by the people paying it.", dom:"money", lv:2, s:"crowdsourced data · outlier detection · heat map"},
+ {t:"Day work board for daily wage workers", d:"Lists half-day and single-day jobs nearby with the rate agreed up front, and verifies arrival by check-in so both sides build a rating. The people who most need work have the least access to job platforms.", dom:"money", lv:2, s:"geolocation · trust scoring · check-in"},
+ {t:"Receipts into a budget without typing", d:"Photograph a receipt and the app pulls out line items, categorises the spend, and flags when a regular purchase costs more than it did last month. The overcharge alert is the part people keep opening.", dom:"money", lv:2, s:"OCR · rule-based categorisation · trend detection"},
+ {t:"Which client will pay late", d:"Tracks freelance invoices and predicts a realistic payment date from each client's own history, so cash can be planned rather than hoped for. The awkward follow-up message is drafted for you.", dom:"money", lv:2, s:"invoice model · regression · reminders"},
+
+ {t:"Water tanker turn tracker", d:"Neighbourhoods log tanker arrivals and shortages, building a real schedule where the supply is unofficial and unpredictable. Knowing the truck comes Thursday changes how a whole household plans its week.", dom:"energy", lv:2, s:"scheduling · notifications · shared area feed"},
+ {t:"Outage predictor and appliance planner", d:"Learns the local load shedding pattern from logged outages and names the best two-hour window to run the washing machine or charge everything. The prediction is the product.", dom:"energy", lv:2, s:"time series forecasting · battery logging"},
+ {t:"Will solar pay off on this roof", d:"Stand on the roof and the compass, tilt sensor and the sun's yearly path give an honest annual yield and payback estimate for a panel placed right there. It answers the question the salesman will not.", dom:"energy", lv:2, s:"orientation sensors · solar position math · finance model"},
+ {t:"Reading the meter into a bill you understand", d:"Photograph the electricity meter weekly and the app builds the usage curve, projects the bill before it arrives, and estimates which appliances are eating it. Surprise bills become predictable ones.", dom:"energy", lv:3, s:"digit OCR · usage disaggregation · forecasting"},
+ {t:"Neighbourhood air quality from a camera", d:"Estimates haze from repeated photographs of one fixed distant landmark, calibrated against the nearest official monitor, so a city with three sensors gets three hundred. Crowd density decides the accuracy.", dom:"energy", lv:3, s:"computer vision · calibration · geospatial aggregation"},
+
+ {t:"Leaf photo to treatment plan", d:"A farmer photographs a diseased leaf and gets the likely disease and a specific treatment, working entirely offline out in the field. Extension officers cannot visit every farm, but the model can.", dom:"farm", lv:2, s:"TFLite image classification · offline knowledge base"},
+ {t:"Pest outbreak early warning network", d:"Farmers report pest sightings and neighbouring farms downwind get a warning days before the infestation reaches them. One report can protect a district if the spread model is even roughly right.", dom:"farm", lv:3, s:"geospatial modelling · push alerts · wind data"},
+ {t:"Herd health from the sound of a cough", d:"A phone left in the shed overnight classifies coughs and distress calls and flags the animal that needs attention early. Respiratory illness moves through a herd well before a farmer notices it.", dom:"farm", lv:3, s:"audio ML · continuous recording · animal records"},
+ {t:"Irrigation advice for the plot you have", d:"Combines cached forecasts, soil type and crop stage to say how much water to give and when, staying usable after the signal drops. Over-watering wastes the scarcest input on the farm.", dom:"farm", lv:2, s:"weather API caching · agronomy rules · offline store"},
+
+ {t:"Potholes mapped by the ride itself", d:"The accelerometer picks up jolts as you drive or ride normally, filters out speed bumps and braking, and pins road damage to a shared city map. It asks no reporting effort at all, which is why the data actually arrives.", dom:"safety", lv:2, s:"accelerometer · signal filtering · map clustering"},
+ {t:"Route chosen for safety, not speed", d:"Suggests a walking route weighted by crowd-sourced lighting, footfall and comfort ratings from women who have walked it, with live location sharing while you move. The shortest route is not the one people want.", dom:"safety", lv:2, s:"weighted routing · crowdsourced ratings · live share"},
+ {t:"Crash detection that makes the call", d:"Sensor fusion recognises the impact signature of a road accident, waits through a short countdown, and then calls a contact with the location if nobody cancels. The countdown is what makes it trustworthy.", dom:"safety", lv:2, s:"sensor fusion · SOS flow · emergency contacts"},
+ {t:"Earthquake alert from ordinary phones", d:"Phones lying still at night report shaking, and a server correlates reports across a city to warn people seconds ahead of the slower wave. Rejecting one dropped phone as a false alarm is the real problem to solve.", dom:"safety", lv:3, s:"accelerometer streaming · server clustering · low-latency push"},
+ {t:"How deep is the flood water", d:"Residents photograph flooding beside a known reference such as a car wheel or a doorway, and the app estimates depth and builds a live street-level map. Rescue teams need a depth, not just a flag saying flooded.", dom:"safety", lv:3, s:"reference-object estimation · geotagged reporting"},
+ {t:"Messaging when the network is gone", d:"Phones relay text to each other directly over Bluetooth and Wi-Fi Direct, hop by hop, so messages cross a disaster zone with no towers standing. Each phone stores and forwards until someone reaches signal.", dom:"safety", lv:3, s:"BLE mesh · Wi-Fi Direct · store-and-forward routing"},
+
+ {t:"Waste collection somebody can be held to", d:"Residents report a missed pickup with a photo and timestamp, and the app tracks and publishes how long each area waits. A promised schedule becomes a measured one.", dom:"civic", lv:1, s:"photo reporting · maps · SLA dashboard"},
+ {t:"Missing person alerts that travel", d:"A verified report pushes a photo to phones near the last sighting, with face matching used only to suggest a possible match to a human, never to confirm one. The privacy limits are a designed feature here.", dom:"civic", lv:2, s:"face embeddings · geofenced push · verification workflow"},
+ {t:"Check the message before you forward it", d:"Share a forwarded message into the app and it matches the claim against known fact-checks and flags images recycled from older events. It intervenes at the moment of forwarding, which is the only moment that counts.", dom:"civic", lv:2, s:"text similarity · reverse image search · share intent"}
+];
+
+const PICKS = new Set([1, 5, 16, 28, 43]);
+
+const grid = document.getElementById("grid");
+const readout = document.getElementById("readout");
+const domainBar = document.getElementById("domainBar");
+const levelBar = document.getElementById("levelBar");
+const q = document.getElementById("q");
+const starOnlyBtn = document.getElementById("starOnly");
+const starCountEl = document.getElementById("starCount");
+
+const state = { domain:"all", level:"all", text:"", starOnly:false };
+let starred = new Set();
+try {
+  const raw = localStorage.getItem("brief-shortlist");
+  if (raw) starred = new Set(JSON.parse(raw));
+} catch (e) { /* storage unavailable, shortlist stays in memory */ }
+
+function saveStars(){
+  try { localStorage.setItem("brief-shortlist", JSON.stringify([...starred])); }
+  catch (e) { /* ignore */ }
+}
+
+function makeChip(label, value, group, count){
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "chip";
+  b.dataset.group = group;
+  b.dataset.value = value;
+  b.setAttribute("aria-pressed", String(state[group] === value));
+  b.textContent = label;
+  if (count !== undefined){
+    const n = document.createElement("span");
+    n.className = "n";
+    n.textContent = count;
+    b.appendChild(n);
+  }
+  b.addEventListener("click", () => {
+    state[group] = value;
+    b.parentElement.querySelectorAll(".chip").forEach(c => {
+      if (c.dataset.group === group) c.setAttribute("aria-pressed", String(c.dataset.value === value));
+    });
+    render();
+  });
+  return b;
+}
+
+function buildFilters(){
+  domainBar.appendChild(makeChip("All domains", "all", "domain", BRIEFS.length));
+  Object.entries(DOMAINS).forEach(([key, label]) => {
+    domainBar.appendChild(makeChip(label, key, "domain", BRIEFS.filter(b => b.dom === key).length));
+  });
+  levelBar.insertBefore(makeChip("Any difficulty", "all", "level"), readout);
+  Object.entries(LEVELS).forEach(([key, label]) => {
+    const n = BRIEFS.filter(b => String(b.lv) === key).length;
+    levelBar.insertBefore(makeChip(label, key, "level", n), readout);
+  });
+}
+
+function matches(b, i){
+  if (state.domain !== "all" && b.dom !== state.domain) return false;
+  if (state.level !== "all" && String(b.lv) !== state.level) return false;
+  if (state.starOnly && !starred.has(i)) return false;
+  if (state.text){
+    const hay = (b.t + " " + b.d + " " + b.s + " " + DOMAINS[b.dom]).toLowerCase();
+    if (!hay.includes(state.text)) return false;
+  }
+  return true;
+}
+
+function card(b, i){
+  const n = i + 1;
+  const el = document.createElement("article");
+  el.className = "brief" + (PICKS.has(n) ? " pick" : "");
+
+  const head = document.createElement("div");
+  head.className = "brief-head";
+  const num = document.createElement("span");
+  num.className = "num";
+  num.textContent = String(n).padStart(2, "0");
+  head.appendChild(num);
+  if (PICKS.has(n)){
+    const f = document.createElement("span");
+    f.className = "flag";
+    f.textContent = "Strong first choice";
+    head.appendChild(f);
+  }
+  const star = document.createElement("button");
+  star.type = "button";
+  star.className = "star";
+  star.id = "star-" + n;
+  const on = starred.has(i);
+  star.setAttribute("aria-pressed", String(on));
+  star.setAttribute("aria-label", (on ? "Remove from" : "Add to") + " shortlist: " + b.t);
+  star.textContent = on ? "★" : "☆";
+  star.addEventListener("click", () => {
+    if (starred.has(i)) starred.delete(i); else starred.add(i);
+    saveStars();
+    render();
+  });
+  head.appendChild(star);
+  el.appendChild(head);
+
+  const h = document.createElement("h2");
+  h.textContent = b.t;
+  el.appendChild(h);
+
+  const p = document.createElement("p");
+  p.textContent = b.d;
+  el.appendChild(p);
+
+  const foot = document.createElement("div");
+  foot.className = "brief-foot";
+  const tags = document.createElement("div");
+  tags.className = "tags";
+  const dom = document.createElement("span");
+  dom.className = "tag dom";
+  dom.textContent = DOMAINS[b.dom];
+  const lvl = document.createElement("span");
+  lvl.className = "tag lv" + b.lv;
+  lvl.textContent = LEVELS[b.lv];
+  tags.append(dom, lvl);
+  const stack = document.createElement("div");
+  stack.className = "stack";
+  stack.textContent = b.s;
+  foot.append(tags, stack);
+  el.appendChild(foot);
+  return el;
+}
+
+function render(){
+  grid.textContent = "";
+  let shown = 0;
+  BRIEFS.forEach((b, i) => {
+    if (!matches(b, i)) return;
+    grid.appendChild(card(b, i));
+    shown++;
+  });
+  if (!shown){
+    const e = document.createElement("div");
+    e.className = "empty";
+    e.textContent = "No brief matches those filters. Widen the domain or clear the search.";
+    grid.appendChild(e);
+  }
+  readout.textContent = shown + " of " + BRIEFS.length + " shown";
+  starCountEl.textContent = starred.size;
+  starOnlyBtn.setAttribute("aria-pressed", String(state.starOnly));
+}
+
+q.addEventListener("input", () => { state.text = q.value.trim().toLowerCase(); render(); });
+starOnlyBtn.addEventListener("click", () => { state.starOnly = !state.starOnly; render(); });
+
+buildFilters();
+render();
+</script>
+</body>
+</html>

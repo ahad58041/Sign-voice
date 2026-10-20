@@ -1,0 +1,9 @@
+{
+  "name": "signvoice-screenshots",
+  "private": true,
+  "description": "Captures phone-sized screenshots of the Flutter web build with headless Chrome.",
+  "dependencies": {
+    "pdf-lib": "^1.17.1",
+    "puppeteer-core": "^23.11.1"
+  }
+}
