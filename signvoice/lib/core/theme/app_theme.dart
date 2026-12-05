@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../constants/app_spacing.dart';
-import 'app_colors.dart';
+import 'package:signvoice/core/constants/app_spacing.dart';
+import 'package:signvoice/core/theme/app_colors.dart';
 
 /// Global Material 3 theme for SignVoice.
 abstract final class AppTheme {
@@ -36,12 +36,11 @@ abstract final class AppTheme {
 
       // Task 2.2: global AppBar theme with a background colour and white title.
       appBarTheme: const AppBarTheme(
-        backgroundColor: AppColors.primary,
+        backgroundColor: AppColors.ink,
         foregroundColor: Colors.white,
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
-        titleSpacing: 0,
         iconTheme: IconThemeData(color: Colors.white, size: 24),
         actionsIconTheme: IconThemeData(color: Colors.white, size: 24),
         systemOverlayStyle: SystemUiOverlayStyle.light,
@@ -49,8 +48,8 @@ abstract final class AppTheme {
           fontFamily: fontFamily,
           fontSize: 20,
           fontWeight: FontWeight.w700,
+          letterSpacing: -0.3,
           color: Colors.white,
-          letterSpacing: -0.2,
         ),
       ),
 
@@ -76,6 +75,7 @@ abstract final class AppTheme {
             fontFamily: fontFamily,
             fontSize: 16,
             fontWeight: FontWeight.w600,
+            letterSpacing: 0,
           ),
         ),
       ),
@@ -86,9 +86,73 @@ abstract final class AppTheme {
           minimumSize: const Size(48, 48),
           textStyle: const TextStyle(
             fontFamily: fontFamily,
-            fontSize: 14,
+            fontSize: 15,
             fontWeight: FontWeight.w600,
+            letterSpacing: 0,
           ),
+        ),
+      ),
+
+      chipTheme: ChipThemeData(
+        backgroundColor: AppColors.surface,
+        selectedColor: AppColors.primaryContainer,
+        side: const BorderSide(color: AppColors.outline),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.pill),
+        ),
+        labelStyle: const TextStyle(
+          fontFamily: fontFamily,
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
+          letterSpacing: 0,
+          color: AppColors.textPrimary,
+        ),
+        secondaryLabelStyle: const TextStyle(
+          fontFamily: fontFamily,
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
+          letterSpacing: 0,
+          color: AppColors.primaryDark,
+        ),
+        checkmarkColor: AppColors.primaryDark,
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.sm,
+          vertical: AppSpacing.xs,
+        ),
+      ),
+
+      listTileTheme: const ListTileThemeData(
+        contentPadding: EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+        minVerticalPadding: AppSpacing.md,
+        iconColor: AppColors.primary,
+        titleTextStyle: TextStyle(
+          fontFamily: fontFamily,
+          fontSize: 16,
+          fontWeight: FontWeight.w600,
+          height: 1.35,
+          letterSpacing: -0.1,
+          color: AppColors.textPrimary,
+        ),
+        subtitleTextStyle: TextStyle(
+          fontFamily: fontFamily,
+          fontSize: 14,
+          height: 1.4,
+          letterSpacing: 0,
+          color: AppColors.textSecondary,
+        ),
+      ),
+
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: AppColors.ink,
+        contentTextStyle: const TextStyle(
+          fontFamily: fontFamily,
+          fontSize: 15,
+          letterSpacing: 0,
+          color: AppColors.onDark,
+        ),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.md),
         ),
       ),
 
@@ -110,6 +174,7 @@ abstract final class AppTheme {
           return TextStyle(
             fontFamily: fontFamily,
             fontSize: 12,
+            letterSpacing: 0,
             fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
             color: selected ? AppColors.primaryDark : AppColors.textMuted,
           );
@@ -125,58 +190,78 @@ abstract final class AppTheme {
     );
   }
 
+  // Every style sets letterSpacing explicitly. Without it, Material 3's
+  // default tracking (+0.25 to +0.5) leaks in and makes Figtree look loose.
   static const TextTheme _textTheme = TextTheme(
+    headlineMedium: TextStyle(
+      fontSize: 28,
+      fontWeight: FontWeight.w700,
+      height: 1.2,
+      letterSpacing: -0.6,
+      color: AppColors.textPrimary,
+    ),
     headlineSmall: TextStyle(
       fontSize: 24,
       fontWeight: FontWeight.w700,
       height: 1.25,
+      letterSpacing: -0.4,
       color: AppColors.textPrimary,
     ),
     titleLarge: TextStyle(
       fontSize: 20,
       fontWeight: FontWeight.w700,
       height: 1.3,
+      letterSpacing: -0.3,
       color: AppColors.textPrimary,
     ),
     titleMedium: TextStyle(
       fontSize: 17,
-      fontWeight: FontWeight.w700,
-      height: 1.3,
-      letterSpacing: -0.1,
+      fontWeight: FontWeight.w600,
+      height: 1.35,
+      letterSpacing: -0.2,
       color: AppColors.textPrimary,
     ),
     titleSmall: TextStyle(
       fontSize: 15,
       fontWeight: FontWeight.w600,
       height: 1.35,
+      letterSpacing: -0.1,
       color: AppColors.textPrimary,
     ),
     bodyLarge: TextStyle(
       fontSize: 16,
       height: 1.5,
+      letterSpacing: 0,
       color: AppColors.textSecondary,
     ),
     bodyMedium: TextStyle(
       fontSize: 14,
       height: 1.45,
+      letterSpacing: 0,
       color: AppColors.textSecondary,
     ),
-    bodySmall: TextStyle(fontSize: 13, height: 1.4, color: AppColors.textMuted),
+    bodySmall: TextStyle(
+      fontSize: 13,
+      height: 1.4,
+      letterSpacing: 0,
+      color: AppColors.textMuted,
+    ),
     labelLarge: TextStyle(
-      fontSize: 14,
+      fontSize: 15,
       fontWeight: FontWeight.w600,
+      letterSpacing: 0,
       color: AppColors.textPrimary,
     ),
     labelMedium: TextStyle(
       fontSize: 13,
       fontWeight: FontWeight.w600,
-      letterSpacing: 0.2,
+      letterSpacing: 0,
       color: AppColors.textMuted,
     ),
     labelSmall: TextStyle(
       fontSize: 12,
       fontWeight: FontWeight.w600,
-      letterSpacing: 0.4,
+      letterSpacing: 0.1,
       color: AppColors.textMuted,
     ),
   );
