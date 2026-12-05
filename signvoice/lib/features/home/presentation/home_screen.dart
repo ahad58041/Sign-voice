@@ -1,180 +1,150 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/constants/app_spacing.dart';
-import '../../../core/theme/app_colors.dart';
-import '../data/home_content.dart';
-import 'widgets/greeting_section.dart';
-import 'widgets/learning_progress_card.dart';
-import 'widgets/live_translation_card.dart';
-import 'widgets/quick_actions_row.dart';
-import 'widgets/recent_translations_list.dart';
-import 'widgets/section_header.dart';
-import 'widgets/sign_category_card.dart';
-import 'widgets/stats_row.dart';
+import 'package:signvoice/core/constants/app_spacing.dart';
+import 'package:signvoice/core/widgets/brand_mark.dart';
+import 'package:signvoice/core/widgets/empty_state.dart';
+import 'package:signvoice/core/widgets/section_header.dart';
+import 'package:signvoice/features/home/presentation/widgets/home_header.dart';
+import 'package:signvoice/features/home/presentation/widgets/sign_of_the_day_card.dart';
+import 'package:signvoice/features/home/presentation/widgets/signs_preview.dart';
+import 'package:signvoice/features/library/domain/sign_catalogue.dart';
+import 'package:signvoice/features/library/presentation/sign_detail_screen.dart';
+import 'package:signvoice/features/settings/presentation/help_screen.dart';
 
-/// Main dashboard of SignVoice.
+/// Dashboard tab: what the app does, today's sign, the supported signs and
+/// recent translations.
+///
+/// Every number shown comes from the catalogue. Live translation and history
+/// are not built yet, so their parts say so instead of showing made-up data
+/// (plan 14.10).
 class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key});
+  const HomeScreen({super.key, required this.onOpenLibrary});
+
+  /// Switches the shell to the Library tab.
+  final VoidCallback onOpenLibrary;
+
+  void _startTranslating(BuildContext context) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Live translation arrives in the next build. Until then, '
+            'explore the signs in the library.',
+          ),
+        ),
+      );
+  }
 
   @override
   Widget build(BuildContext context) {
+    final todaysSign = SignCatalogue.signOfTheDay(DateTime.now());
+
     return Scaffold(
       appBar: AppBar(
-        leadingWidth: 68,
-        leading: const Padding(
-          padding: EdgeInsets.only(
-            left: AppSpacing.screen,
-            right: AppSpacing.md,
-          ),
-          child: _LogoMark(),
-        ),
-        title: const Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text('SignVoice'),
-            Text(
-              'Sign to speech, on your device',
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w500,
-                color: AppColors.onDarkMuted,
-              ),
-            ),
-          ],
-        ),
+        title: const _BrandTitle(),
         actions: [
           IconButton(
-            onPressed: () => _showComingSoon(context, 'Notifications'),
-            tooltip: 'Notifications',
-            icon: const Icon(Icons.notifications_none_rounded),
+            tooltip: 'How to sign clearly',
+            icon: const Icon(Icons.help_outline_rounded),
+            onPressed: () => HelpScreen.open(context),
           ),
-          const Padding(
-            padding: EdgeInsets.only(right: AppSpacing.lg, left: AppSpacing.xs),
-            child: CircleAvatar(
-              radius: 18,
-              backgroundColor: AppColors.primaryDark,
-              child: Text(
-                'AM',
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: Colors.white,
+          const SizedBox(width: AppSpacing.xs),
+        ],
+      ),
+      body: ListView(
+        padding: const EdgeInsets.only(bottom: AppSpacing.xxxl),
+        children: [
+          HomeHeader(onStart: () => _startTranslating(context)),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.screen,
+              AppSpacing.section,
+              AppSpacing.screen,
+              0,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const SectionHeader(title: 'Sign of the day'),
+                SignOfTheDayCard(
+                  sign: todaysSign,
+                  onTap: () => SignDetailScreen.open(context, todaysSign),
                 ),
-              ),
+                const SizedBox(height: AppSpacing.section),
+                SectionHeader(
+                  title: 'Signs you can use',
+                  actionLabel: 'See all',
+                  onAction: onOpenLibrary,
+                ),
+                SignsPreview(
+                  onSignTap: (sign) => SignDetailScreen.open(context, sign),
+                ),
+                const SizedBox(height: AppSpacing.section),
+                const SectionHeader(title: 'Recent translations'),
+                const Card(
+                  child: EmptyState(
+                    compact: true,
+                    icon: Icons.history_rounded,
+                    title: 'No translations yet',
+                    message:
+                        'Phrases SignVoice recognises will show up here, '
+                        'newest first.',
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.xxl),
+                const _PrivacyNote(),
+              ],
             ),
           ),
         ],
       ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.screen,
-            AppSpacing.xxl,
-            AppSpacing.screen,
-            AppSpacing.xxxl,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const GreetingSection(userName: 'Abdul'),
-              const SizedBox(height: AppSpacing.xxl),
-              LiveTranslationCard(
-                onStart: () => _showComingSoon(context, 'Live translation'),
-              ),
-              const SizedBox(height: AppSpacing.xxl),
-              const StatsRow(stats: HomeContent.stats),
-              const SizedBox(height: AppSpacing.xxl),
-              const SectionHeader(title: 'Quick actions'),
-              const SizedBox(height: AppSpacing.md),
-              QuickActionsRow(
-                actions: HomeContent.quickActions,
-                onSelected: (action) => _showComingSoon(context, action.label),
-              ),
-              const SizedBox(height: AppSpacing.xxl),
-              const SectionHeader(title: 'Keep learning'),
-              const SizedBox(height: AppSpacing.md),
-              LearningProgressCard(
-                setName: 'Greetings',
-                practised: 8,
-                total: 12,
-                onContinue: () => _showComingSoon(context, 'Practice mode'),
-              ),
-              const SizedBox(height: AppSpacing.xxl),
-              SectionHeader(
-                title: 'Sign library',
-                actionLabel: 'See all',
-                onAction: () => _showComingSoon(context, 'Sign library'),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              Row(
-                children: [
-                  for (var i = 0; i < HomeContent.categories.length; i++) ...[
-                    if (i > 0) const SizedBox(width: AppSpacing.md),
-                    Expanded(
-                      child: SignCategoryCard(
-                        category: HomeContent.categories[i],
-                        onTap: () => _showComingSoon(
-                          context,
-                          HomeContent.categories[i].title,
-                        ),
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-              const SizedBox(height: AppSpacing.xxl),
-              SectionHeader(
-                title: 'Recent translations',
-                actionLabel: 'History',
-                onAction: () => _showComingSoon(context, 'History'),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              RecentTranslationsList(
-                items: HomeContent.recentTranslations,
-                onReplay: (item) => _showComingSoon(context, 'Voice replay'),
-              ),
-            ],
-          ),
-        ),
-      ),
     );
-  }
-
-  void _showComingSoon(BuildContext context, String feature) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text('$feature arrives in the next milestone.'),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
   }
 }
 
-/// Square brand mark shown in the AppBar.
-class _LogoMark extends StatelessWidget {
-  const _LogoMark();
+/// App bar title: the brand mark and the app name.
+class _BrandTitle extends StatelessWidget {
+  const _BrandTitle();
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Container(
-        width: 36,
-        height: 36,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(AppRadius.sm),
+    return const Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ExcludeSemantics(child: BrandMark()),
+        SizedBox(width: AppSpacing.md),
+        Text('SignVoice'),
+      ],
+    );
+  }
+}
+
+/// One-line reminder that nothing leaves the phone.
+class _PrivacyNote extends StatelessWidget {
+  const _PrivacyNote();
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(
+          Icons.lock_outline_rounded,
+          size: 18,
+          color: textTheme.bodySmall?.color,
         ),
-        child: const Icon(
-          Icons.sign_language_rounded,
-          color: AppColors.primary,
-          size: 22,
-          semanticLabel: 'SignVoice logo',
+        const SizedBox(width: AppSpacing.sm),
+        Expanded(
+          child: Text(
+            'Everything runs on this phone. There is no account, and no video '
+            'or audio is uploaded.',
+            style: textTheme.bodySmall,
+          ),
         ),
-      ),
+      ],
     );
   }
 }
