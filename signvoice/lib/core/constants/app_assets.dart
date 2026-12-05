@@ -1,8 +1,6 @@
 /// Paths of bundled image assets.
 abstract final class AppAssets {
-  static const String heroSigningHands = 'assets/images/hero_signing_hands.jpg';
-  static const String signOfTheDay = 'assets/images/sign_of_the_day.jpg';
-  static const String categoryFingerspelling =
-      'assets/images/category_fingerspelling.jpg';
-  static const String categoryEveryday = 'assets/images/category_everyday.jpg';
+  /// The launcher icon artwork, used as the brand mark in the app bar and on
+  /// the licence page. 1024 px source; always load it with a cache size.
+  static const String brandMark = 'assets/branding/icon.png';
 }
