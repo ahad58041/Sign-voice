@@ -2,8 +2,12 @@
 
 This file is the long-term memory for this workspace. Read it fully before doing
 any work here, and update it at the end of every session that changes the
-project (new screens, new decisions, new assignment). Keep it accurate. If
+project (new screens, packages, decisions, environment). Keep it accurate. If
 something here turns out to be wrong, fix it here rather than working around it.
+
+The roadmap and every technical detail live in `implementation.md` (plan v3.4).
+This file holds the rules and the current state; the plan holds the how.
+If the two disagree, stop and ask which one is right, then fix the wrong one.
 
 ## 1. Who and what
 
@@ -13,247 +17,357 @@ something here turns out to be wrong, fix it here rather than working around it.
   - Abdul Mateen, FA24-BCS-064
   - Abdul Ahad, FA24-BCS-115
 - Project: **SignVoice: A Real-Time Sign Language to Speech Translator**.
-  The phone camera watches a person signing, hand and pose landmarks are
-  extracted on the device, a classifier recognises one of 50 everyday signs,
-  and the phrase is shown on screen and spoken aloud with text-to-speech.
-  It works fully offline.
-- Target users: Deaf and hard-of-hearing people (primary), their families,
-  service staff (pharmacists, receptionists, shopkeepers, teachers), and
-  students learning sign language.
-- Source of truth for scope: `SignVoice Project Proposal.pdf` (Assignment 1,
-  submitted 21 September 2026). Read it with `pdftotext -layout` (see section 9).
+  The phone camera watches a person signing, hand and body landmarks are
+  extracted on the device by MediaPipe, a small sequence classifier recognises
+  the sign, and the phrase is shown on screen, spoken aloud and confirmed with
+  a vibration. Fully offline.
+- Users: Deaf and hard-of-hearing people (primary), their families, service
+  staff (pharmacists, receptionists, shopkeepers, teachers), sign language
+  learners.
+- Original scope source: `SignVoice Project Proposal.pdf` (Assignment 1).
+  The current scope is the plan in `implementation.md`, which narrows it.
 
-### Important: Flutter, not Kotlin
+### Scope decisions (final unless the user changes them)
 
-The proposal says native Android with Kotlin and Jetpack. The course
-assignments require Flutter, so **the app is built in Flutter (Dart)**. Map the
-proposal's stack to Flutter equivalents when those features are built:
+- Sign language: **ASL**. Limitation stated in the report: most Deaf users in
+  Pakistan sign PSL; the pipeline can be retrained on PSL.
+- Vocabulary: **8 core signs plus a "none" class**, stretch to 15 only while
+  accuracy holds. Candidates: Hello, Thank you, Please, Sorry, Yes, No, Help,
+  Water (plan section 3). Final list fixed at Gate 2.
+- Isolated signs only, one-way (sign to speech). No continuous sentences, no
+  speech-to-text reply.
+- **No login, no accounts, no server, no INTERNET permission** in the release
+  build. An optional display name lives in `shared_preferences` only.
+- Flutter (Dart), not Kotlin as the proposal said; the course requires
+  Flutter. A small Kotlin platform channel is allowed for MediaPipe, vibration
+  and system intents.
 
-| Proposal (Kotlin)      | Flutter direction (not yet chosen or added)        |
-|------------------------|----------------------------------------------------|
-| CameraX                | `camera` plugin                                    |
-| MediaPipe + TFLite     | MediaPipe hand/pose landmarker through a plugin or platform channel, plus `tflite_flutter` for the classifier |
-| Room (SQLite)          | `sqflite` or `drift`                               |
-| Android TTS API        | `flutter_tts`                                      |
-| Firebase (future only) | `firebase_core` / `firebase_auth` (optional, later)|
+### Work rule for this phase
 
-Do not add any of these packages until the assignment or milestone that needs
-them. Each one is a decision to confirm with the user first.
+The user approved and received the UI refresh of the existing app (plan
+9.7, done 5 Dec 2026). The feature phases (camera, MediaPipe, ML, storage,
+TTS) have **not** been cleared yet: the user reviews plan v3.4 first, then
+confirms. Do not start them or add packages until the user says so and
+approves the packages (D6). Environment work, plan
+edits and UI polish on the existing screens are fine when asked.
 
-## 2. Workspace layout
+## 2. Workspace layout (current)
 
 ```
 mobile project/
   CLAUDE.md                          <- this file
-  Assignment 02-BCS-5-MAD.pdf        <- assignment brief (given by teacher)
-  SignVoice Project Proposal.pdf/.docx  <- Assignment 1 (proposal)
-  app-project-briefs.html            <- original list of project ideas
-  signvoice/                         <- the Flutter app (see section 4)
-  assignments/
-    assignment-02/
-      build-report.js                <- generates report.html and the PDF
-      report.html                    <- generated, do not hand-edit
-      screenshots/                   <- PNGs used in the report
-      Assignment-02-SignVoice-Abdul-Mateen-Abdul-Ahad.pdf  <- submission
-  tools/
-    screenshots/shoot.js             <- headless Chrome screenshot tool
-    screenshots/package.json         <- needs `npm install` once (puppeteer-core, pdf-lib)
+  implementation.md                  <- plan v3.4, the roadmap
+  .claude/skills/                    <- project agent skills (section 11)
+  .claude/SKILLS.md                  <- skill sources, licences, exclusions
+  .mcp.json                          <- Dart MCP server (section 11)
+  SignVoice Project Proposal.pdf/.docx
+  signvoice/                         <- the Flutter app (section 4)
+  report/screenshots/ui-before|after <- phone screenshots of the UI review
 ```
 
-Put every future assignment in `assignments/assignment-NN/` with the same
-pattern: a build script, generated HTML, screenshots, and the final A4 PDF.
+Target layout after the plan is cleared (`ml/`, `tools/check.ps1`, the
+report source in `report/`, `assignments/assignment-NN/`, Kotlin channel
+files): see
+`implementation.md` section 5. Create folders only when the phase that needs
+them starts.
+
+Removed on 5 Dec 2026 (deletion of tracked files not committed yet):
+`assignments/` (Assignment 2 report and tooling, never tracked by git),
+`tools/screenshots/`, `Assignment 02-BCS-5-MAD.pdf`,
+`app-project-briefs.html`. `git show HEAD:tools/screenshots/shoot.js` can
+recover the screenshot script if the report tooling needs it. Also removed
+in plan 9.7: `signvoice/assets/images/` (stock photos, CREDITS.md), the old
+dashboard widgets, `home_content.dart` and `placeholder_screen.dart`.
 
 ## 3. Assignment log
 
-### Assignment 1: Project proposal (done, 21 Sep 2026)
-Proposal document only. No code.
-
-### Assignment 2: Material Design UI + ThemeData and TextStyle (done, 13 Oct 2026)
-Brief: `Assignment 02-BCS-5-MAD.pdf` (CLO-3, 10 marks, deadline 13 Oct 2026).
-
-- Task 1 (5 marks): professional Material Design dashboard for the project
-  using Scaffold, AppBar (title or user name plus icon), Container featured
-  sections, Image widgets, Column for information, Row for stats, features or
-  services, Material icons, custom colours, icons, images, text, text styles,
-  padding, margins and alignment. Screenshot after each major step.
-- Task 2 (5 marks): ThemeData sets primary colour and scaffold background
-  colour (1); global AppBarTheme with background colour and white title (1);
-  heading TextStyle size 24, bold, suitable colour (1); paragraph TextStyle
-  size 16 with a suitable colour (1); use `Theme.of(context).textTheme` for at
-  least one widget (1). Output must show an AppBar, heading, paragraph and a
-  button.
-- Deliverable: one PDF with step-by-step explanation, code snippets, widget
-  explanations, a screenshot of each stage and the final output.
-
-Where each requirement lives in code:
-
-| Requirement | File |
-|---|---|
-| Scaffold, AppBar with title, subtitle, logo icon, avatar | `signvoice/lib/features/home/presentation/home_screen.dart` |
-| ThemeData primaryColor + scaffoldBackgroundColor (Task 2.1) | `signvoice/lib/core/theme/app_theme.dart` |
-| AppBarTheme, white title (Task 2.2) | `signvoice/lib/core/theme/app_theme.dart` |
-| Heading 24 bold (Task 2.3), paragraph 16 (Task 2.4) | `signvoice/lib/core/theme/app_text_styles.dart`, used in `greeting_section.dart` |
-| `Theme.of(context).textTheme` (Task 2.5) | `greeting_section.dart` (date line), and every card widget |
-| Button | `live_translation_card.dart` (FilledButton "Start translating") |
-| Featured Container with Image | `live_translation_card.dart`, `learning_progress_card.dart`, `sign_category_card.dart` |
-| Row of stats / services | `stats_row.dart`, `quick_actions_row.dart` |
-| Column of information | `greeting_section.dart`, `recent_translations_list.dart` |
-
-Development steps used in the report (keep this order if the report is rebuilt):
-1. Theme + Scaffold + AppBar
-2. Greeting section (heading, paragraph, themed date line)
-3. Featured "Live translation" container with image and button
-4. Stats row and quick actions row
-5. Keep learning card, sign library image cards, recent translations list
-6. Bottom NavigationBar shell with placeholder tabs (final output)
-
-The report notes that the screenshots come from the Flutter web build in a
-phone-sized viewport (412 x 915 dp, device pixel ratio 2.625), because no
-Android emulator is set up on this machine.
+- Assignment 1: project proposal (done, 21 Sep 2026).
+- Assignment 2: Material Design dashboard + ThemeData and TextStyle (done,
+  13 Oct 2026). The dashboard was redesigned in plan 9.7, but the graded
+  parts are kept and still marked: `// Task 2.1` and `2.2` in
+  `app_theme.dart`, `// Task 2.3` to `2.5` in `home_header.dart`. Keep them.
+- Future assignments: map their requirements onto the current plan step
+  instead of starting separate work (plan section 8). Put deliverables in
+  `assignments/assignment-NN/` as an A4 PDF.
 
 ## 4. The Flutter app (`signvoice/`)
 
-- Flutter 3.47.0 stable, Dart 3.13.0, Material 3 (`useMaterial3: true`).
-- Package name `signvoice`, org `com.signvoice`, version `0.1.0+1`.
-- Platforms created: android, ios, web. Web exists only for previews and
-  screenshots. The product target is Android first.
-- No third-party packages yet. Only `flutter`, `flutter_test`, `flutter_lints`.
+- Flutter 3.47.0 stable, Dart 3.13.0, Material 3. AGP 9.1, Gradle 9.3,
+  Kotlin 2.4.
+- Package name `signvoice`, Android applicationId `com.signvoice.signvoice`
+  (never change it: that moves the app's data folder and loses clips).
+- Platforms: android (product target), ios (out of scope, untouched), web
+  (UI previews only; the camera and MediaPipe do not work there).
+- Packages: only `flutter`; dev: `flutter_test`, `flutter_lints`,
+  `flutter_launcher_icons`. The full package list is in plan section 7; each
+  one is added only in the phase that needs it, after the user approves it.
 
-### Folder structure (feature-first)
+### Current code (after the UI refresh, plan 9.7)
 
 ```
 lib/
-  main.dart                     runApp(SignVoiceApp)
-  app.dart                      MaterialApp, theme, home: AppShell
-  core/
-    constants/app_assets.dart   asset paths (never hardcode paths in widgets)
-    constants/app_spacing.dart  AppSpacing (4 dp grid) and AppRadius tokens
-    theme/app_colors.dart       colour tokens
-    theme/app_text_styles.dart  custom heading (24 bold) and paragraph (16)
-    theme/app_theme.dart        ThemeData: colour scheme, AppBar, text theme,
-                                buttons, cards, navigation bar
-  features/
-    shell/presentation/
-      app_shell.dart            NavigationBar + IndexedStack of tabs
-      placeholder_screen.dart   empty state for tabs not built yet
-    home/
-      data/home_content.dart    models + static placeholder content
-      presentation/
-        home_screen.dart        dashboard Scaffold, composes the widgets below
-        widgets/
-          greeting_section.dart
-          live_translation_card.dart
-          stats_row.dart
-          section_header.dart
-          quick_actions_row.dart
-          learning_progress_card.dart
-          sign_category_card.dart
-          recent_translations_list.dart
-assets/
-  fonts/Figtree-*.ttf (400-800) + OFL.txt
-  images/*.jpg (+ CREDITS.md)
-test/widget_test.dart           smoke test: app builds and shows "SignVoice"
+  main.dart            portrait lock, Figtree licence, runApp
+  app.dart             MaterialApp
+  core/constants/      app_spacing (AppSpacing, AppRadius), app_info, app_assets
+  core/theme/          app_colors, app_text_styles, app_theme
+  core/widgets/        brand_mark, empty_state, section_header, sign_monogram,
+                       hand_landmarks_illustration (CustomPaint, 21 points)
+  features/shell/      app_shell (4 tabs, selectTab, PopScope back to Home)
+  features/home/       home_screen + widgets/ (home_header, sign_of_the_day_card,
+                       signs_preview)
+  features/library/    domain/sign_catalogue.dart (plain Dart, the 8 signs),
+                       presentation/ (library_screen, sign_detail_screen,
+                       widgets/sign_list_tile)
+  features/history/    history_screen (empty state until plan 14.8)
+  features/settings/   settings_screen, help_screen
+assets/branding/icon.png (bundled brand mark), icon_foreground.png (not bundled)
+assets/fonts/Figtree-*.ttf, OFL.txt
+test/domain/sign_catalogue_test.dart, app_info_test.dart (version = pubspec, D15)
+test/presentation/app_test.dart, accessibility_test.dart
 ```
 
-New features go in `lib/features/<feature>/` with `data/` and `presentation/`
-(and `domain/` only if real business logic appears). Shared widgets that more
-than one feature uses move to `lib/core/widgets/`.
+Every number on screen comes from `SignCatalogue`; nothing is invented.
+Features that do not exist yet say so (empty states, a SnackBar on "Start
+translating"). Plan 14.10 lists what each part becomes.
 
-### Current behaviour
-- Home tab is the full dashboard. Library, History and Settings tabs show a
-  placeholder empty state.
-- Every action button shows a floating SnackBar "<feature> arrives in the
-  next milestone." through `HomeScreen._showComingSoon`. Replace these with
-  real navigation as screens are built.
-- All numbers on the dashboard (50 signs, 126 phrases, 0.8 s, 8 of 12
-  practised, recent phrases) are **placeholders** in `home_content.dart`.
-  They must come from real data once the database and recogniser exist.
+### Target structure
+
+Feature-first: `lib/features/<feature>/{data,domain,presentation}/`.
+Shared services in `lib/core/services/`, shared widgets in `lib/core/widgets/`,
+services reached through one `AppScope` InheritedWidget. Recognition code
+(landmark sources, contract, features, classifier, stabiliser, session) is
+one shared feature, `lib/features/recognition/`, used by translate,
+practice and capture; native plugins and anything returning a `Widget` stay
+out of its `domain/`. Full tree in plan section 5.
 
 ## 5. Coding rules
 
-- Keep logic simple and readable. This is a student project that should look
-  and feel like a shipped product, but never add architecture before it is
-  needed (no state management package, no DI, no routing package until a
-  milestone needs one; then ask first).
-- One public widget per file, small private helper widgets in the same file.
-- `const` constructors everywhere possible; `super.key` on public widgets.
+- Keep logic simple and readable. Student project that should feel like a
+  shipped product. No architecture before it is needed: no state management
+  package (ChangeNotifier + ListenableBuilder + AppScope), no DI package, no
+  routing package (Navigator + MaterialPageRoute), no code generation.
+- One public widget per file, small private helpers in the same file.
+- `const` constructors wherever possible; `super.key` on public widgets.
 - Colours only from `AppColors` or `Theme.of(context).colorScheme`; spacing
   from `AppSpacing`; radii from `AppRadius`; text styles from
   `Theme.of(context).textTheme` or `AppTextStyles`. No raw hex in feature
-  widgets except inside `app_colors.dart` (a few overlay alphas in the hero
-  card are the only exception).
-- Use `SizedBox` for gaps, not empty Containers.
-- Every `Image` gets a `semanticLabel`; icon-only buttons get a `tooltip`.
-  Touch targets at least 48 x 48 dp.
-- Lints: `flutter_lints` plus the rules in `analysis_options.yaml` (single
-  quotes, trailing commas, const, final locals). `flutter analyze` must report
-  no issues and `dart format lib test` must be clean before finishing.
-- Comments: short doc comment on each widget class saying what it is for.
-  Mark assignment-specific requirements with a short comment (for example
-  `// Task 2.3: ...`) so the report and the code stay easy to match.
+  widgets; transparency is applied to tokens with `withValues(alpha: ...)`.
+- `SizedBox` for gaps, not empty Containers.
+- Every `Image` gets a `semanticLabel`; icon-only buttons get a `tooltip`;
+  touch targets at least 48 x 48 dp. No content under the system bars
+  (target SDK 36 enforces edge-to-edge): tab screens rely on their `AppBar`
+  and the shell's `NavigationBar`; pushed screens use
+  `SafeArea(top: false)` (plan 9.3).
+- Every screen that loads or can fail has loading, empty and error states;
+  screens over bundled constant data need only the empty state.
+- Text colours must reach 4.5:1 against their background (3:1 for 18 sp
+  bold and larger); the accessibility widget tests check every tab.
+- Short doc comment on each widget and service class saying what it is for.
+- `flutter analyze` must report no issues and `dart format` must be clean
+  before finishing.
+- The Python (`ml/`) and Dart feature code implement the same written
+  contracts (plan section 4). Change the contract text first, bump its
+  version, then change both sides together; parity tests must pass.
 
-## 6. Design system
+## 6. Best practices adopted from high-star repositories
 
-Direction: calm, trustworthy, accessible. Clean Material 3 with soft depth.
-Derived from the ui-ux-pro-max skill ("Soft UI Evolution" style, calm cyan
-with a health green accent, Figtree typeface) and adjusted by hand.
+Researched 5 Dec 2026. Only repositories with more than 20k GitHub stars
+were used as sources of practice; star counts were read from the GitHub API
+that day. The star rule applies to borrowing practices only: official
+documentation and samples (Flutter docs, MediaPipe docs,
+`google-ai-edge/mediapipe-samples`) are still the reference for how an API
+works, whatever their star count. These practices do not justify adding
+packages on their own.
+
+### Sources that qualified
+
+| Repository | Stars | Why it is relevant |
+|---|---|---|
+| immich-app/immich (`mobile/`) | 120,891 | Large production Flutter app: layering, lints, local SQLite, platform channels, tests |
+| localsend/localsend (`app/`) | 102,324 | Production Flutter app that works offline on the local device; lints and contribution rules |
+| flutter/flutter | 181,611 | The framework's own style guide (`docs/contributing/Style-guide-for-Flutter-repo.md`) |
+| google-ai-edge/mediapipe | 38,036 | Hand landmarker and the Model Maker gesture recognizer, which trains a classifier on hand landmarks: the same idea as SignVoice |
+
+Checked and rejected because they are under 20k: flutter/samples (19,297),
+felangel/bloc (12,495), jonataslaw/getx (11,197), tensorflow/examples
+(8,280), rrousselGit/riverpod (7,439), google-ai-edge/mediapipe-samples
+(2,912), google/flutter-mediapipe (309), and the popular landmark-classifier
+tutorial repos (under 1k). Over 20k but not used: Solido/awesome-flutter
+(a link list, no code), ultralytics/ultralytics (image detection, not
+landmarks), tensorflow/tensorflow (nothing project-specific beyond what
+MediaPipe already covers).
+
+### Architecture (immich)
+
+- Layer rule: `domain/` (models, services, pure logic) has **no dependency
+  on presentation, Flutter widgets or platform code**. Data access sits in
+  `data/`, UI in `presentation/`. For SignVoice this means `contract.dart`,
+  `frame_features.dart`, `prediction_stabiliser.dart` and the catalogue are
+  plain Dart and fully testable on the laptop.
+- Never hand-edit generated files (icons, any future generated code).
+- Database changes: bump the schema version, add a migration step and a
+  test for it. The version 1 `CREATE` statements are never edited after a
+  team phone has installed them (matches plan 14.11).
+- Tests are organised by layer (`test/domain/`, `test/data/`,
+  `test/presentation/`), with repository tests run against a real database
+  rather than mocks (immich `test/medium/`; for us `sqflite_common_ffi`).
+- Platform channels: immich defines each channel's API in one place
+  (pigeon). We skip pigeon (code generation) but keep the idea: one Dart
+  file and one Kotlin file per channel, with the method names, argument maps
+  and result shape written in a doc comment at the top of both.
+
+### Lints (immich and localsend)
+
+Both extend `flutter_lints` with stricter rules. The rules below are in
+`analysis_options.yaml` (adopted 5 Dec 2026, plan 9.7):
+
+```
+always_use_package_imports      directives_ordering
+prefer_single_quotes            sort_pub_dependencies
+unawaited_futures               discarded_futures
+cancel_subscriptions            close_sinks
+avoid_void_async                avoid_print
+use_build_context_synchronously use_super_parameters
+prefer_final_locals             require_trailing_commas
+prefer_const_constructors       prefer_const_declarations
+sized_box_for_whitespace        use_colored_box
+use_decorated_box               avoid_unnecessary_containers
+sort_child_properties_last      use_key_in_widget_constructors
+```
+
+`cancel_subscriptions`, `close_sinks` and `unawaited_futures` matter most
+here: the camera stream, the landmark stream and the recognition event
+stream must all be closed when the live screen leaves, or the camera keeps
+running in the background.
+
+Generated files (`lib/**/*.g.dart`) are excluded from analysis, as both
+repos do.
+
+### Flutter framework style guide (flutter/flutter)
+
+- No slow synchronous work on the UI thread: MediaPipe runs on a background
+  queue in Kotlin, the classifier off the build path, file and database work
+  is async.
+- Be explicit about `dispose()` and object lifecycle: every controller,
+  stream subscription and native resource has one owner that disposes it.
+- Avoid secret global state: services come from `AppScope`, not top-level
+  singletons.
+- Avoid duplicating state: the history count shown on the dashboard is read
+  from the repository, not cached in a second place.
+- Use asserts for programmer invariants inside pure code that are fixed at
+  compile time (feature vector size of 90 for feature version 1, two hand
+  slots). Asserts are removed in release builds, so anything that depends
+  on files or the device (label count equals model output size, the model
+  input shape, the frame rate F and window length T, which come from
+  `model_info.json`, its versions, plan 4.2 and 4.5) is a runtime check
+  that shows a clear error.
+- No magic numbers without a derivation: thresholds, window length and frame
+  rate are named constants that point to the plan section or to
+  `model_info.json`.
+- Error messages must say what to do ("Step back so your shoulders are
+  visible"), and the console only gets actionable messages.
+- Prefer explicit types; avoid `dynamic` except at the platform-channel
+  boundary, where maps are converted to typed objects immediately.
+
+### Landmark classifier (mediapipe Model Maker gesture recognizer)
+
+MediaPipe's own custom gesture training is built exactly like our model, on
+hand landmarks instead of pixels. Conventions copied from it:
+
+- A **"none" class is mandatory** and is always label index 0. Training
+  fails without it. (Our `labels.txt` line 1 is `none`; plan 4.5.)
+- Model Maker drops single images with no hand. SignVoice classifies
+  windows, so it follows plan 12.1 instead: rest windows (often with no
+  hand in view) are labelled "none", and frames inside a window are never
+  dropped (missing hands are zero-filled with a presence flag, plan 4.4).
+- Hand detection confidence 0.7, and the **same** landmarker settings for
+  capture and live recognition (plan 4.1), stored in every clip and in
+  `model_info.json`. Different settings would train the model on input it
+  never sees live.
+- Model Maker's head is small: BatchNorm, ReLU, Dropout (0.05), Dense with
+  softmax; learning rate 0.001, learning-rate decay 0.99 per epoch, focal
+  loss with gamma 2. SignVoice's model is the Conv1D window model of plan
+  12.2, trained with class weights and early stopping (not a fixed 10
+  epochs). Borrow the learning rate, decay and small dropout as starting
+  values; try focal loss (gamma 2) only as a comparison against class
+  weights, and keep whichever scores better on the validation folds.
+- Model Maker keeps one folder per label. SignVoice keeps one JSONL file per
+  recording session with the sign id in each clip (plan 4.3); what is copied
+  is the other half of the rule: the label order is saved next to the model
+  (`labels.txt`) and checked at load time.
+- Difference to note in the report: Model Maker recognises static one-frame
+  gestures. ASL signs move, so SignVoice classifies a window of frames
+  (plan 4.2) and adds body anchor points for location. We adopt the
+  conventions, not the tool.
+
+### Contribution rules (localsend)
+
+- Every logic change is covered by tests; UI changes are covered by widget
+  and accessibility tests where they change behaviour.
+- Code is formatted and documented to the Dart style guide.
+- Commit messages are short, plain and describe what changed.
+
+## 7. Design system
+
+Direction: calm, trustworthy, accessible. Clean Material 3, flat cards, one
+dark brand surface. The palette comes from the launcher icon (deep teal
+ground, mint hand, warm off-white ear), so app and icon read as one brand.
+Redone in plan 9.7 after the review found the old look template-like.
 
 **Never**: purple or pink gradients, neon colours, glassmorphism, emoji as
-icons or decoration, heavy motion, generic "AI" visuals. The user explicitly
-does not want anything that looks vibe-coded or silly.
+icons or decoration, heavy motion, generic "AI" visuals, stock photos,
+all-caps eyebrow labels, invented numbers. The user explicitly does not want
+anything that looks vibe-coded or silly.
 
-### Colours (`app_colors.dart`)
+### Colours (`app_colors.dart`, the only place with hex values)
 | Token | Hex | Use |
 |---|---|---|
-| primary | #0E7490 | AppBar, icons, links, accents |
-| primaryDark | #0B4F61 | avatar, selected nav label and icon |
-| primaryContainer | #DDF1F5 | icon tiles, nav indicator |
-| ink | #082F3A | hero card background |
-| success / successContainer | #059669 / #D9F2E8 | progress, "offline ready" |
-| live | #DC2626 | errors, future live-recording indicator |
-| background | #F3F6F7 | scaffold |
+| primary | #0F766E | buttons, links, selected states, icons (5.4:1 on white) |
+| primaryDark | #115E59 | selected nav label and icon, text on primaryContainer |
+| primaryContainer | #D7F3EA | icon tiles, monograms, chips, nav indicator |
+| ink | #032A2A | app bar, home header, snack bars, adaptive icon background |
+| inkRaised | #0A3A39 | panels on the ink header |
+| mint / mintSoft | #4CC4A1 / #A8E6CF | decoration and small text on ink only |
+| cream | #F8F4EE | the main button and the phrase pill on ink |
+| success / successContainer | #059669 / #D9F2E8 | "offline ready", success states |
+| live | #DC2626 | errors, the "Live" indicator |
+| background | #F3F6F5 | scaffold |
 | surface | #FFFFFF | cards |
-| outline | #DCE4E7 | card borders, dividers |
-| textPrimary | #0B1F26 | headings |
-| textSecondary | #4A5E66 | body text |
-| textMuted | #6B7C83 | captions, labels |
-| onDark / onDarkMuted | #FFFFFF / #B9D3DA | text on ink and primary |
+| outline | #DCE5E2 | card borders, dividers |
+| textPrimary | #0B1F1E | headings |
+| textSecondary | #475A58 | body text |
+| textMuted | #5E7072 | captions, labels (4.8:1 on background; #66787A failed AA) |
+| onDark / onDarkMuted | #FFFFFF / #B5D1CA | text on ink |
 
 ### Typography
-Figtree (bundled TTFs, weights 400, 500, 600, 700, 800; never load fonts from
-the network because the app must work offline). Scale: headline 24/700,
-titleLarge 20/700, titleMedium 17/700, titleSmall 15/600, bodyLarge 16,
-bodyMedium 14, bodySmall 13, labels 12 to 14 / 600.
+Figtree, bundled TTFs, weights 400 to 800 (never load fonts from the
+network). Every style sets `letterSpacing` explicitly, because Material 3's
+default tracking otherwise leaks in and makes Figtree look loose:
+headlineMedium 28/700 (-0.6), headlineSmall 24/700 (-0.4), titleLarge
+20/700 (-0.3), titleMedium 17/600 (-0.2), titleSmall 15/600 (-0.1),
+bodyLarge 16 (0, height 1.5), bodyMedium 14 (0), bodySmall 13 (0),
+labelLarge 15/600, labelMedium 13/600, labelSmall 12/600 (0.1).
+`AppTextStyles.heading` (24/700) and `.paragraph` (16/400) are kept for the
+Assignment 2 tasks. Sentence case everywhere. The live phrase bar is at
+least 36 sp with contrast at least 7:1.
 
 ### Shape and spacing
-Cards: white, 1 px outline border, radius 20, no elevation. Hero card: ink,
-radius 24, soft shadow. Buttons: height 52, radius 14. Spacing on a 4 dp grid,
-screen padding 20, section gap 24.
+Cards: white, 1 px outline border, radius 18 (`AppRadius.lg`), no
+elevation. Buttons: height 52, radius 14. Icon tiles radius 10, panels on
+the header 24, home header bottom corners 28, chips fully rounded. 4 dp
+grid, screen padding 20, section gap 28.
 
 ### Icons and images
-Material Icons, rounded or outlined style, one style per level. Photos are
-free Unsplash images, listed in `signvoice/assets/images/CREDITS.md`. Add new
-photos there with their source URL.
+Material Icons, outlined in content and rounded in navigation (filled when
+selected). No photos. The home viewfinder is a `CustomPaint` drawing of
+MediaPipe's 21 hand landmarks. Signs show a monogram tile until the team
+records its own animations (plan 14.6; no copied dictionary clips). The
+brand mark in the app bar is `assets/branding/icon.png`.
 
-### Not done yet (design debt)
-- Dark theme (planned; tokens are centralised so it can be added in
-  `app_theme.dart`).
-- Custom app launcher icon and splash screen.
-
-## 7. Roadmap (from the proposal, in order)
-
-1. Splash and onboarding with camera permission request.
-2. Live translation screen: camera preview, recognised phrase bar, speaker
-   button, recording indicator.
-3. Recognition pipeline: landmarks + TFLite classifier, 50 signs.
-4. Text-to-speech output.
-5. Sign library: searchable grid of the 50 signs with category filter.
-6. Translation history stored locally, with replay and clear.
-7. Settings: TTS voice and rate, camera preference, about/help.
-8. Testing, polish, dark theme, final build and presentation.
-
-Only build what the current assignment asks for, unless the user says
-otherwise. Keep the dashboard consistent with new screens.
+### Design debt
+Dark theme (Should), Android 12+ splash with the ink background (plan 15.2),
+large-text check at scale 2.0 on the phone, adaptive icon mask check (plan
+9.2).
 
 ## 8. Commands
 
@@ -264,61 +378,52 @@ flutter pub get
 flutter analyze
 dart format lib test
 flutter test
-flutter run -d chrome                                   # quick preview
-flutter build web --release --no-web-resources-cdn       # for screenshots
+flutter build apk --debug                 # first build about 9 min, later much faster
+adb install -r build/app/outputs/flutter-apk/app-debug.apk   # keeps app data; avoid `flutter install`, it can uninstall first
+flutter run -d <serial>                   # wired debugging with hot reload
+flutter run -d chrome                     # UI-only preview (no camera)
 ```
 
-`--no-web-resources-cdn` is required: this network intercepts TLS for some
-hosts, so CanvasKit from the Google CDN may fail to load.
+Phone screenshots for reports: `adb exec-out screencap -p > shot.png`.
+Mirroring the phone on the laptop: `scrcpy` (to be installed, plan 9.6).
 
-Screenshots (from the workspace root, after a web build):
+## 9. Environment (Windows 11 laptop)
 
-```
-cd tools/screenshots && npm install      # once
-node shoot.js "<abs path>/signvoice/build/web" "<out prefix>" "name:height:scroll[:clickX:clickY]"
-```
+- Shells: PowerShell and Git Bash. Python is `py -3` (not `python`); `uv`
+  installed. ML venv will use Python 3.12 (plan 9.6).
+- Node 24, Chrome at `C:/Program Files/Google/Chrome/Application/chrome.exe`.
+- Android SDK at `%LOCALAPPDATA%\Android\Sdk` (no Android Studio):
+  platform 36, build-tools 36.0.0, platform-tools, cmdline-tools, NDK
+  28.2.13676358 (and 27.1). Set with `flutter config --android-sdk`.
+- JDK: Flutter uses `C:/Program Files/Java/jdk-21` (`flutter config
+  --jdk-dir`). The system `java` on PATH is 1.8; run `sdkmanager` with
+  `JAVA_HOME` set to jdk-21 or it fails.
+- Two `adb` binaries exist (`C:\platform-tools` and the SDK one). If the
+  phone disappears, run `adb kill-server` and use the SDK one.
+- `flutter doctor`: no issues (5 Dec 2026).
+- Lints: the stricter set in section 6 is active; `flutter analyze` must
+  stay at "No issues found".
+- **Disk space is tight**: about 12 GB free on C: (96 percent used, 5 Dec 2026). Check
+  `df -h /c` before large downloads (TensorFlow, Gradle caches).
+- Some HTTPS hosts fail with SEC_E_UNTRUSTED_ROOT (TLS interception); a retry
+  sometimes works. GitHub API, jsdelivr and npm work. Use
+  `--no-web-resources-cdn` for web builds.
+- `pdftotext` works; to look at PDF pages render them with PyMuPDF
+  (`py -3`), since `pdftoppm` is missing.
 
-The viewport is 412 dp wide at DPR 2.625 (Pixel 7 size). Height 915 gives a
-phone screen. A taller height (for example 1730) captures the whole dashboard
-in one image. Mouse-wheel scrolling in Flutter web is unreliable, so use a
-tall viewport instead of scrolling. Clicks are in CSS pixels, for example
-`library:915:0:154:879` taps the Library tab.
+### Test phone
 
-Report PDF (from `assignments/assignment-02/`):
+Samsung Galaxy A15 (SM-A155F), Android 17 (API 37), wired USB debugging,
+adb serial `RF8X80DT01N`. The refreshed debug app (plan 9.7) was installed
+on 5 Dec 2026 with `adb install -r`. Chipset and RAM are
+still to be recorded (`adb shell getprop ro.soc.model`,
+`adb shell cat /proc/meminfo`) at Gate 0.
 
-```
-node build-report.js
-```
+### Git
 
-It reads the real source files, so code snippets always match the code. It
-writes `report.html`, prints it to A4 through headless Chrome, then adds the
-page footer with `pdf-lib` (the cover page gets no footer). Snippets are cut by
-text markers (`cut(file, startText, endText)`). If a marker line changes in
-the code, the script throws an error that names the marker. Figure numbers
-are assigned in order of appearance. If you add or move a figure, update the
-"Figure N" references in the text.
-
-To review a PDF visually (the Read tool cannot render PDFs here), render pages
-to PNG with PyMuPDF, which is installed for `py -3`:
-`pymupdf.open(pdf)[i].get_pixmap(dpi=60).save(png)`. Placing several pages
-on one contact sheet image saves review time.
-
-The Step 5 screenshot was taken with `home: const HomeScreen()` set in
-`app.dart` for one build, so it shows the dashboard before the navigation bar
-existed. `app.dart` was restored to `AppShell` afterwards.
-
-## 9. Environment notes (Windows 11)
-
-- Shells: PowerShell and Git Bash. Python is `py -3` (not `python`).
-- Node 24 is installed. Chrome is at
-  `C:/Program Files/Google/Chrome/Application/chrome.exe`.
-- No Android emulator or AVD is configured. The Android SDK has not been
-  checked. Run `flutter doctor` before the first Android build.
-- `pdftotext` works (Git Bash mingw64). `pdftoppm` is missing, so the Read
-  tool cannot render PDF pages. Use `pdftotext -layout file.pdf -` instead.
-- Some HTTPS hosts fail with SEC_E_UNTRUSTED_ROOT in curl (Unsplash, some
-  CDNs) and sometimes work after a retry. jsdelivr and npm work.
-- No git repository yet. Do not commit unless the user asks.
+Repository on `main`, one commit so far. Uncommitted: the launcher icon
+work (plan 9.2), the UI refresh (plan 9.7), the skills setup, the plan and
+the deletions above. Commit only when the user asks.
 
 ## 10. User preferences (also in the global CLAUDE.md)
 
@@ -327,4 +432,71 @@ existed. `app.dart` was restored to `AppShell` afterwards.
 - Everything stays local. No cloud publishing, no Artifacts, no Google Docs.
   Deliverables are local files; documents to read or print are A4 PDFs.
 - The user writes casually and wants work done directly. Keep explanations
-  short and practical.
+  short and practical. Ask before installing anything on the laptop or the
+  phone.
+
+## 11. Agent skills and tools
+
+Project skills live in `.claude/skills/` (28 skills, vendored and pinned);
+sources, licences and the skills left out are in `.claude/SKILLS.md`.
+UI/UX Pro Max is installed globally as a plugin (`ui-ux-pro-max:*`). The
+official Dart MCP server is registered in `.mcp.json` as `dart`.
+
+### Which skill for which task
+
+Invoke the matching skill before starting the task. Several can apply.
+
+| Task | Skills |
+|---|---|
+| New screen, restyle, visual review | `ui-ux-pro-max:ui-ux-pro-max` (search with `--stack flutter`), `frontend-design`, then `flutter-accessibility` |
+| Overflow, layout or large-text clipping | `flutter-fix-layout-issues`, `flutter-build-responsive-layout` |
+| Camera preview, frame stream, camera lifecycle and permissions | `flutter-media` |
+| Kotlin channels (MediaPipe, vibration, intents), native lifecycle | `flutter-platform-integration` |
+| Streams, frame back-pressure, isolates, cancellation, disposal | `dart-concurrency` |
+| sqflite schema, migrations, shared_preferences, clip files | `flutter-persistence` |
+| JSONL clips, `model_info.json`, channel maps to typed objects | `flutter-implement-json-serialization`, `dart-use-pattern-matching` |
+| Domain logic (contract, features, stabiliser, repositories) | `test-driven-development`, `dart-add-unit-test` |
+| Widget tests | `flutter-add-widget-test`, `flutter-accessibility` (guideline matchers) |
+| On-device tests (TFLite parity, replay) | `flutter-add-integration-test`, `flutter-device-testing` |
+| Any bug, crash, parity mismatch or failing test | `systematic-debugging`, `dart-fix-runtime-errors` |
+| fps, jank, memory, startup, APK size | `flutter-performance` |
+| Training, evaluation, export, quantisation (laptop `ml/`) | `ml-engineer` |
+| Package version conflicts | `dart-resolve-package-conflicts` |
+| Before saying a task or gate is done | `verification-before-completion`, `dart-run-static-analysis` |
+| Before each gate, and when review feedback arrives | `requesting-code-review`, `receiving-code-review` |
+| Doc comments | `dart-write-documentation` |
+| Coverage numbers for the report | `dart-collect-coverage` |
+| Previewing widgets while building screens | `flutter-add-widget-preview` |
+
+Superpowers skills refer to each other as `superpowers:<name>`; in this
+project that means the project skill `<name>`.
+
+### This project's rules win over skill advice
+
+The skills are general. Where one conflicts with this file or
+`implementation.md`, follow this file:
+
+- No commits unless the user asks (Superpowers and others suggest frequent
+  commits). Never create branches, worktrees or pull requests on your own.
+- No new packages without the user's approval, and none of: `freezed`,
+  `built_value`, `provider`, `get_it`, `riverpod`, `go_router`, `http`,
+  `mockito`, `build_runner`, Pigeon, Patrol, Maestro. The architecture skill
+  suggests some of these; use its layering ideas only, on the structure in
+  section 4 and plan section 5.
+- Integration tests run with `flutter test integration_test` on the phone.
+  Do not add the Flutter Driver extension or `test_driver/` unless the user
+  asks.
+- `ml-engineer` is written for cloud serving. Use its evaluation and
+  reproducibility advice (session splits, untouched test set, versioned
+  artifacts, subgroup results). Ignore serving, Kubernetes, feature stores,
+  experiment-tracking services, A/B testing and anything that needs a server
+  or uploads data.
+- `frontend-design` asks for bold, distinctive choices. In this project the
+  brief is the design system in section 7: follow it exactly; change it only
+  when the user asks.
+- `flutter-device-testing`: never uninstall the app, clear its data or reset
+  the phone without asking (that deletes recorded clips, plan 11.2).
+- Plans stay in `implementation.md`; do not write plan files elsewhere.
+- The Dart MCP server needs the user's approval once (Claude Code prompts on
+  start). Its `pub_dev_search` tool queries pub.dev; prefer it over guessing
+  package facts.
