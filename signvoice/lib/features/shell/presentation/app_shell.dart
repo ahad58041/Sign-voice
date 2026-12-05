@@ -1,77 +1,83 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/theme/app_colors.dart';
-import '../../home/presentation/home_screen.dart';
-import 'placeholder_screen.dart';
+import 'package:signvoice/core/theme/app_colors.dart';
+import 'package:signvoice/features/history/presentation/history_screen.dart';
+import 'package:signvoice/features/home/presentation/home_screen.dart';
+import 'package:signvoice/features/library/presentation/library_screen.dart';
+import 'package:signvoice/features/settings/presentation/settings_screen.dart';
 
-/// Root layout with the bottom navigation bar.
+/// Root layout: four tabs behind a bottom navigation bar.
+///
+/// Tabs keep their state in an [IndexedStack]. Back on any tab other than
+/// Home returns to Home instead of closing the app.
 class AppShell extends StatefulWidget {
   const AppShell({super.key});
+
+  /// Tab indexes, used by [selectTab].
+  static const int homeTab = 0;
+  static const int libraryTab = 1;
+  static const int historyTab = 2;
+  static const int settingsTab = 3;
 
   @override
   State<AppShell> createState() => _AppShellState();
 }
 
 class _AppShellState extends State<AppShell> {
-  int _currentIndex = 0;
+  int _currentIndex = AppShell.homeTab;
 
-  static const List<Widget> _pages = [
-    HomeScreen(),
-    PlaceholderScreen(
-      title: 'Sign library',
-      icon: Icons.menu_book_outlined,
-      message:
-          'Browse and learn the 50 supported signs. '
-          'Coming in the next milestone.',
-    ),
-    PlaceholderScreen(
-      title: 'History',
-      icon: Icons.history_rounded,
-      message:
-          'Phrases you translate will be saved here so you can replay '
-          'them later.',
-    ),
-    PlaceholderScreen(
-      title: 'Settings',
-      icon: Icons.settings_outlined,
-      message: 'Voice, speaking rate and camera preferences will live here.',
-    ),
-  ];
+  void selectTab(int index) {
+    if (index == _currentIndex) return;
+    setState(() => _currentIndex = index);
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: IndexedStack(index: _currentIndex, children: _pages),
-      bottomNavigationBar: DecoratedBox(
-        decoration: const BoxDecoration(
-          border: Border(top: BorderSide(color: AppColors.outline)),
-        ),
-        child: NavigationBar(
-          selectedIndex: _currentIndex,
-          onDestinationSelected: (index) {
-            setState(() => _currentIndex = index);
-          },
-          destinations: const [
-            NavigationDestination(
-              icon: Icon(Icons.home_outlined),
-              selectedIcon: Icon(Icons.home_rounded),
-              label: 'Home',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.menu_book_outlined),
-              selectedIcon: Icon(Icons.menu_book_rounded),
-              label: 'Library',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.history_rounded),
-              label: 'History',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.settings_outlined),
-              selectedIcon: Icon(Icons.settings_rounded),
-              label: 'Settings',
-            ),
+    return PopScope(
+      canPop: _currentIndex == AppShell.homeTab,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) selectTab(AppShell.homeTab);
+      },
+      child: Scaffold(
+        body: IndexedStack(
+          index: _currentIndex,
+          children: [
+            HomeScreen(onOpenLibrary: () => selectTab(AppShell.libraryTab)),
+            const LibraryScreen(),
+            const HistoryScreen(),
+            const SettingsScreen(),
           ],
+        ),
+        bottomNavigationBar: DecoratedBox(
+          decoration: const BoxDecoration(
+            border: Border(top: BorderSide(color: AppColors.outline)),
+          ),
+          child: NavigationBar(
+            selectedIndex: _currentIndex,
+            onDestinationSelected: selectTab,
+            destinations: const [
+              NavigationDestination(
+                icon: Icon(Icons.home_outlined),
+                selectedIcon: Icon(Icons.home_rounded),
+                label: 'Home',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.menu_book_outlined),
+                selectedIcon: Icon(Icons.menu_book_rounded),
+                label: 'Library',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.history_outlined),
+                selectedIcon: Icon(Icons.history_rounded),
+                label: 'History',
+              ),
+              NavigationDestination(
+                icon: Icon(Icons.settings_outlined),
+                selectedIcon: Icon(Icons.settings_rounded),
+                label: 'Settings',
+              ),
+            ],
+          ),
         ),
       ),
     );
