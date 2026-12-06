@@ -5,7 +5,7 @@ any work here, and update it at the end of every session that changes the
 project (new screens, packages, decisions, environment). Keep it accurate. If
 something here turns out to be wrong, fix it here rather than working around it.
 
-The roadmap and every technical detail live in `implementation.md` (plan v3.4).
+The roadmap and every technical detail live in `implementation.md` (plan v3.5).
 This file holds the rules and the current state; the plan holds the how.
 If the two disagree, stop and ask which one is right, then fix the wrong one.
 
@@ -44,19 +44,22 @@ If the two disagree, stop and ask which one is right, then fix the wrong one.
 
 ### Work rule for this phase
 
-The user approved and received the UI refresh of the existing app (plan
-9.7, done 5 Dec 2026). The feature phases (camera, MediaPipe, ML, storage,
-TTS) have **not** been cleared yet: the user reviews plan v3.4 first, then
-confirms. Do not start them or add packages until the user says so and
-approves the packages (D6). Environment work, plan
-edits and UI polish on the existing screens are fine when asked.
+The user approved the UI refresh (plan 9.7, 5 Dec 2026) and on 6 Dec 2026
+said to start building the app on plan v3.5. Work goes in the plan's order
+(section 8), starting with Gate 0. Packages are still added only after the
+user approves them (D6), and each in the step that needs it.
+
+Test order (user rule, plan 16.4): every change the browser can show is
+checked first in Chrome at the phone's size, and only then installed and
+checked on the phone. Camera, MediaPipe, TFLite, TTS voices, vibration,
+sqflite, permissions, lifecycle and performance go straight to the phone.
 
 ## 2. Workspace layout (current)
 
 ```
 mobile project/
   CLAUDE.md                          <- this file
-  implementation.md                  <- plan v3.4, the roadmap
+  implementation.md                  <- plan v3.5, the roadmap
   .claude/skills/                    <- project agent skills (section 11)
   .claude/SKILLS.md                  <- skill sources, licences, exclusions
   .mcp.json                          <- Dart MCP server (section 11)
@@ -71,10 +74,10 @@ files): see
 `implementation.md` section 5. Create folders only when the phase that needs
 them starts.
 
-Removed on 5 Dec 2026 (deletion of tracked files not committed yet):
+Removed on 5 Dec 2026 (deletion committed 6 Dec 2026):
 `assignments/` (Assignment 2 report and tooling, never tracked by git),
 `tools/screenshots/`, `Assignment 02-BCS-5-MAD.pdf`,
-`app-project-briefs.html`. `git show HEAD:tools/screenshots/shoot.js` can
+`app-project-briefs.html`. `git show b2ea5d4:tools/screenshots/shoot.js` can
 recover the screenshot script if the report tooling needs it. Also removed
 in plan 9.7: `signvoice/assets/images/` (stock photos, CREDITS.md), the old
 dashboard widgets, `home_content.dart` and `placeholder_screen.dart`.
@@ -158,6 +161,11 @@ out of its `domain/`. Full tree in plan section 5.
   (target SDK 36 enforces edge-to-edge): tab screens rely on their `AppBar`
   and the shell's `NavigationBar`; pushed screens use
   `SafeArea(top: false)` (plan 9.3).
+- Keep the app compiling for the web (plan 16.4): `dart:io`, `dart:ffi`,
+  `tflite_flutter`, `sqflite` and platform channels are imported only in
+  `data/` implementations and `core/services/`, chosen in
+  `core/services/service_factory.dart`; the web gets in-memory and fake
+  implementations.
 - Every screen that loads or can fail has loading, empty and error states;
   screens over bundled constant data need only the empty state.
 - Text colours must reach 4.5:1 against their background (3:1 for 18 sp
@@ -282,13 +290,16 @@ hand landmarks instead of pixels. Conventions copied from it:
   dropped (missing hands are zero-filled with a presence flag, plan 4.4).
 - Hand detection confidence 0.7, and the **same** landmarker settings for
   capture and live recognition (plan 4.1), stored in every clip and in
-  `model_info.json`. Different settings would train the model on input it
-  never sees live.
+  `model_info.json`. The settings include the MediaPipe delegate (CPU or
+  GPU) and the camera resolution, and the live screen sends the values from
+  `model_info.json` to Kotlin. Different settings would train the model on
+  input it never sees live.
 - Model Maker's head is small: BatchNorm, ReLU, Dropout (0.05), Dense with
   softmax; learning rate 0.001, learning-rate decay 0.99 per epoch, focal
   loss with gamma 2. SignVoice's model is the Conv1D window model of plan
-  12.2, trained with class weights and early stopping (not a fixed 10
-  epochs). Borrow the learning rate, decay and small dropout as starting
+  12.2, trained with class weights; early stopping inside each CV fold (never
+  on the scored session) picks the epoch count, and the final models train
+  for that fixed count (plan 12.2), not Model Maker's fixed 10 epochs. Borrow the learning rate, decay and small dropout as starting
   values; try focal loss (gamma 2) only as a comparison against class
   weights, and keep whichever scores better on the validation folds.
 - Model Maker keeps one folder per label. SignVoice keeps one JSONL file per
@@ -381,8 +392,14 @@ flutter test
 flutter build apk --debug                 # first build about 9 min, later much faster
 adb install -r build/app/outputs/flutter-apk/app-debug.apk   # keeps app data; avoid `flutter install`, it can uninstall first
 flutter run -d <serial>                   # wired debugging with hot reload
-flutter run -d chrome                     # UI-only preview (no camera)
+flutter run -d chrome --no-web-resources-cdn   # step 1 of every UI check: browser at phone size (plan 16.4)
+flutter build web --no-web-resources-cdn  # part of tools/check.ps1: catches imports that break the web build
 ```
+
+Browser at phone size: in Chrome press F12, then Ctrl+Shift+M, and pick the
+custom device "Galaxy A15" (size from section 9; until it is measured,
+412 x 915 at DPR 2.625). Also check 360 x 640. Only then build and install
+on the phone.
 
 Phone screenshots for reports: `adb exec-out screencap -p > shot.png`.
 Mirroring the phone on the laptop: `scrcpy` (to be installed, plan 9.6).
@@ -421,16 +438,21 @@ still to be recorded (`adb shell getprop ro.soc.model`,
 
 ### Git
 
-Repository on `main`, one commit so far. Uncommitted: the launcher icon
-work (plan 9.2), the UI refresh (plan 9.7), the skills setup, the plan and
-the deletions above. Commit only when the user asks.
+Repository on `main`, remote `origin` = the team's private GitHub
+repository (`ahad58041/mobile-project`). On 6 Dec 2026 everything up to
+plan v3.4 was committed in 29 small commits and pushed. Commit and push
+only when the user asks. GitHub is allowed; the no-cloud rule in section 10
+is about Anthropic-hosted storage.
 
 ## 10. User preferences (also in the global CLAUDE.md)
 
 - No emojis or hashtags anywhere (code, comments, docs, UI, replies).
 - No AI or Claude attribution in commits, PRs or documents.
-- Everything stays local. No cloud publishing, no Artifacts, no Google Docs.
-  Deliverables are local files; documents to read or print are A4 PDFs.
+- Nothing on Claude's cloud: never publish claude.ai Artifacts, never
+  create Claude Docs, never put project work in any Anthropic-hosted
+  storage (user clarification, 6 Dec 2026). Every other service is allowed
+  (GitHub, Google tools, email) when the task calls for it. Deliverables
+  are local files by default; documents to read or print are A4 PDFs.
 - The user writes casually and wants work done directly. Keep explanations
   short and practical. Ask before installing anything on the laptop or the
   phone.

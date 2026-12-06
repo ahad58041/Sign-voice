@@ -1,4 +1,4 @@
-# SignVoice: Implementation Plan (v3.4)
+# SignVoice: Implementation Plan (v3.5)
 
 Team: Abdul Mateen (FA24-BCS-064), Abdul Ahad (FA24-BCS-115)
 Course: Mobile Application Development (CSC303), BCS-5, COMSATS University Islamabad, Wah Campus
@@ -7,7 +7,7 @@ Status: PLAN ONLY, 5 Dec 2026. v3 is the result of a senior-level review of
 v2.1 against the real repository (Flutter 3.47, AGP 9.1, Gradle 9.3,
 Kotlin 2.4, Windows 11 laptop). Appendix A lists every v2.1 flaw and the
 section that fixes it; Appendix B keeps the v1 review as history. v3.1 adds
-the project agent skills (16.4) and the improvements they brought
+the project agent skills (16.5) and the improvements they brought
 (Appendix C). v3.2 (same day) adds the UI review and refresh of the existing
 app (9.7, done and installed on the test phone), brings Phase 0 up to the
 real state of the laptop and phone, and fixes the flaws listed in
@@ -15,7 +15,8 @@ Appendix D. v3.3 is a second full critical pass over this plan and
 CLAUDE.md; its findings and fixes are Appendix E. v3.4 is a third pass,
 checked against the real code and the `camera` plugin's API; its findings
 and fixes are Appendix F, and it records two user decisions (D14 changed,
-TFLite stays first). No camera, ML or storage feature has been built yet;
+TFLite stays first). v3.5 is a fourth pass over the whole text after the
+v3.4 edits; its findings and fixes are Appendix G. No camera, ML or storage feature has been built yet;
 development starts only after the user confirms this version. Each phase
 ends at a gate that the team reviews before moving on. The plan has no
 dates on purpose (user decision): the team works until it is done, and the
@@ -147,10 +148,21 @@ Rules for the final list:
   (handshape) and Hello and Thank you (location; both are a flat hand moving
   outward). Keep each pair only if the first confusion check (11.6) shows
   less than 10 percent confusion between them; otherwise replace one sign.
-- Swap candidates (everyday ASL signs): Good, Stop, Eat, Drink, Bathroom,
-  Doctor, Again, Wait, Friend, Home.
+- Swap candidates (everyday ASL signs), with where they are made: Stop
+  (edge of one hand onto the other palm), Bathroom (neutral space, T
+  handshape shakes), Doctor (fingertips tap the other wrist), Again (bent
+  hand onto the other palm), Wait (both hands in neutral space, fingers
+  wiggle, hands apart), Friend (index fingers hook together). Avoid the
+  face and chin cluster that already holds Hello, Thank you and Water: Eat
+  and Drink (mouth), Home (mouth to cheek). Never Good while Thank you is
+  in the set: in ASL, Good starts as the same flat hand moving out from the
+  chin and is nearly the same sign. (v3.4 listed Good, Eat, Drink and Home
+  without this warning.)
 - At least one two-handed sign stays in the set, so the two-hand path is
-  really tested.
+  really tested. Help rests the dominant fist on the other palm, and
+  MediaPipe often loses one of two touching hands. The spike tests Help
+  (10.3 step 2); if one hand keeps dropping out, Help is swapped for Wait,
+  whose hands never touch.
 - All signs are treated as sequences. There is no separate static model.
 - The two categories above feed the library chips (14.5). Each category
   must keep at least 3 signs (a unit test checks this).
@@ -193,9 +205,14 @@ by line, and the parity tests (13.6) prove they agree.
   appears on the right half of the image.
 - Landmarker settings are part of the contract: hand detection, presence
   and tracking confidence 0.7 (min 0.5 only if the spike shows dropouts),
-  `numHands` 2, pose lite model. Capture and live use the same values, so
-  training data and live input come from the same detector. They are
-  written into every clip (4.3) and into `model_info.json` (4.5).
+  `numHands` 2, pose lite model, plus the camera resolution preset and the
+  MediaPipe delegate (CPU or GPU), both fixed at Gate 1 (10.3). Two
+  delegates or two resolutions give slightly different landmarks, the same
+  train/serve skew as two confidences. Capture and live use the same
+  values, so training data and live input come from the same detector.
+  They are written into every clip (4.3) and into `model_info.json` (4.5),
+  and the live screen sends the values from `model_info.json` to Kotlin at
+  `start`, so the app can only run the detector the model was trained on.
 
 ### 4.2 Frame rate and windows (contract version 1)
 
@@ -230,6 +247,21 @@ by line, and the parity tests (13.6) prove they agree.
   otherwise the age of a held pose would be unknown.
 - The stabiliser (13.3) works in seconds, never in frame counts, so it does
   not change if F changes.
+- **When a window may be classified** (one function, `canClassify`, in
+  both languages): the window holds T grid frames since the last reset,
+  and the newest frame has a pose (fresh or held, no gap over 1 s).
+  Training and evaluation use only windows that pass the same check, so
+  the model never learns from windows the app would never show it (for
+  example a "none" clip with nobody in view has no shoulders).
+- **Resets**: the window is emptied on session start, camera switch, wake
+  from idle and resume after a pause (13.3), so one window never mixes two
+  cameras or two frame rates.
+- **Ticks run on frame time, not on a timer**: a classification tick
+  happens on the first grid frame at or after the next multiple of
+  `tick_s` (4.5) on the session clock (4.6). A wall-clock `Timer` would
+  place ticks differently on every run, so the Dart event list could never
+  equal the Python simulation, and replay could not run faster than real
+  time (13.6).
 
 ### 4.3 Clip file format (schema 1)
 
@@ -241,7 +273,10 @@ the laptop (`.jsonl.gz`). Path on the phone:
 {"schema": 1, "contract": 1, "sign": "thank_you", "signer": "S01",
  "session": "s04", "camera": "front", "image_w": 480, "image_h": 640,
  "target_fps": 15, "device": "<model>", "app_version": "0.2.0+3",
- "dominant_hand": "right", "landmarker": {"hand_conf": 0.7, "pose": "lite"},
+ "dominant_hand": "right",
+ "landmarker": {"hand_det": 0.7, "hand_presence": 0.7, "hand_track": 0.7,
+                "num_hands": 2, "pose": "lite", "delegate": "cpu",
+                "resolution": "medium"},
  "recorded_at": "2026-12-20T15:04:05",
  "frames": [{"t_ms": 0,
              "hands": [{"side": "person_right", "score": 0.97,
@@ -272,9 +307,15 @@ the laptop (`.jsonl.gz`). Path on the phone:
   recollecting. Never images or video.
 - Each session also gets one row in `ml/data/sessions.csv`: signer, session,
   split, date, room, light, background, distance, sitting or standing,
-  camera, held or propped, sleeves, notes. `split` is `dev`, `test` or
-  `lefthand` and is filled in **before** the session is recorded (12.3), so
-  the test sessions are provably chosen before any model has seen data.
+  camera, held or propped, sleeves, notes. `split` is `dev`, `test`,
+  `lefthand`, `continuous_dev` or `continuous_test` and is filled in
+  **before** the session is recorded (12.3), so the test sessions are
+  provably chosen before any model has seen data.
+- Session ids: `s01` to `s08` for sign sessions, `s01b` to `s03b` for
+  make-up sessions after a sign swap (11.1), `l01` for the left-hand
+  session, `c01` to `c03` for continuous recordings, and `x01` upward for
+  the spike's sample clips, which are never trained on (their detector
+  settings may differ from the final contract).
 
 ### 4.4 Feature vector (feature version 1)
 
@@ -318,7 +359,11 @@ to at least 0.02 (normalised units) before dividing, so a hand seen edge-on
 or a side-on body never produces infinities. A frame whose shoulder width is
 below the clamp counts as "no pose" for 4.2.
 
-45 values per hand, 90 per frame. Empty slot: 45 zeros. `z` is left out at
+45 values per hand, 90 per frame. Empty slot: 45 zeros. The wrist's own
+two shape values are always 0 (the wrist minus itself); they stay so the
+layout is simple, which means the `Normalization` layer must floor the
+standard deviation (Keras does, with epsilon). The export check (12.5)
+asserts that the model gives no NaN or infinite output on the fixtures. `z` is left out at
 first; it may be added later only if held-out accuracy improves, and that
 change bumps the feature version.
 
@@ -347,7 +392,11 @@ All three are generated by `ml/src/export.py` and copied to
    "thresholds": {"hello": 0.80, ...},
    "stabiliser": {"tick_s": 0.2, "streak": 3, "gap_s": 0.5,
                   "repeat_gap_s": 1.0, "no_hands_s": 1.0},
-   "trained_at": "2027-01-05",
+   "landmarker": {"hand_det": 0.7, "hand_presence": 0.7, "hand_track": 0.7,
+                  "num_hands": 2, "pose": "lite", "delegate": "cpu",
+                  "resolution": "medium"},
+   "epochs": 40, "seed": 7, "python": "3.12.x", "tensorflow": "2.x.y",
+   "numpy": "2.x.y", "trained_at": "2027-01-05",
    "git_commit": "<hash>", "test_accuracy_dev_model": 0.93,
    "cross_signer_accuracy": 0.78}
   ```
@@ -368,9 +417,9 @@ section 6).
 
 `RecognitionEvent { signId, confidence, firedAt, processingMs }`, published
 on one stream per recognition session. The live screen, TTS, vibration and
-history all listen to it. `processingMs` is the time from the camera
-timestamp of the newest frame in the winning window to the event (used for
-the dashboard, 14.10).
+history all listen to it. `processingMs` is the time from the arrival
+of the newest frame in the winning window to the event, on the session
+clock below (shown in Settings > About, 14.10).
 
 Clocks (rewritten in v3.4): the Flutter `camera` plugin's `CameraImage` has
 **no frame timestamp** (its fields are format, size, planes, aperture,
@@ -417,7 +466,7 @@ mobile project/
       kotlin/com/signvoice/signvoice/
         MainActivity.kt             registers the channels
         LandmarkerChannel.kt        MediaPipe hand + pose on a background queue
-        DeviceChannel.kt            vibrate, keep screen on, open TTS settings
+        DeviceChannel.kt            vibrate, keep screen on, open TTS settings, media volume
     assets/
       models/signs.tflite, labels.txt, model_info.json
       signs/<id>.webp               how-to-sign animations recorded by the team
@@ -426,7 +475,7 @@ mobile project/
       branding/icon_foreground.png  adaptive icon foreground (not bundled)
       fonts/                        Figtree TTFs and OFL.txt (licence page)
     lib/
-      main.dart                     bootstrap (14.2)
+      main.dart                     bootstrap (14.1)
       app.dart                      MaterialApp, routes, AppScope
       core/
         constants/, theme/          (existing)
@@ -564,8 +613,12 @@ on the same line can be done in any order.
 | 6 | Phase 6: acceptance test, retrain if needed, performance run | Polish, dark theme, accessibility, widget tests, report | 6 |
 | 7 | Release APK, demo rehearsal, share the APK (16.3) | | |
 
-Recording sessions need two people (one signs, one operates the phone), so
-plan them with the teammate before step 3.
+Testing order for all app work: browser at phone size first, then the
+phone (16.4).
+
+Recording sessions are easier with two people (one signs, one watches the
+capture screen's warnings), but the capture loop (11.1) lets one person
+record alone. Plan the teammate's sessions before step 3.
 
 If other course assignments come up, map their requirements onto the
 current step instead of starting separate work.
@@ -579,13 +632,15 @@ current step instead of starting separate work.
 - `assignments/` was never tracked by git, so the Assignment 2 report,
   `build-report.js` and the PDF cannot be restored from the repo. If needed,
   take them from the CU portal submission or a team member's machine.
-- `tools/screenshots/` (`shoot.js`, `package.json`) and
-  `app-project-briefs.html` are tracked; their deletion is not committed yet.
-  `shoot.js` can be read back with `git show HEAD:tools/screenshots/shoot.js`
-  if the report tooling (15.5) wants to reuse it.
-- The UI refresh of 9.7 is done but not committed.
+- The deletion of `tools/screenshots/` and `app-project-briefs.html` was
+  committed on 6 Dec 2026. `shoot.js` can be read back with
+  `git show b2ea5d4:tools/screenshots/shoot.js` (the first commit) if the
+  report tooling (15.5) wants to reuse it.
+- Everything up to v3.4 (icon, UI refresh, tests, skills, plan) was
+  committed in 29 small commits and pushed to the private GitHub
+  repository (`origin`) on 6 Dec 2026 (16.2).
 
-### 9.2 Launcher icon (done 5 Dec 2026, not committed)
+### 9.2 Launcher icon (done 5 Dec 2026, committed 6 Dec 2026)
 
 The earlier state (WhatsApp JPEG source inside the bundled `assets/images/`,
 `#hexcode` placeholders, a second icon name, the package under
@@ -602,7 +657,7 @@ The earlier state (WhatsApp JPEG source inside the bundled `assets/images/`,
   `values/colors.xml`, iOS and web icons) are never edited by hand; re-run
   `dart run flutter_launcher_icons` instead.
 
-Left to check before committing: the foreground PNG has an opaque
+Still to check on the phone: the foreground PNG has an opaque
 background rather than a transparent one. It works because the background
 colour matches, but on launchers with a small mask the corners of the
 artwork could clip. Look at the icon on the phone's home screen (round and
@@ -640,10 +695,11 @@ the mark inside the central 66 percent, and regenerate.
 ### 9.4 Repository hygiene
 
 - The root `.gitignore` only lists `node_modules/`. Add: `ml/.venv/`, `**/__pycache__/`, `*.jks`,
-  `*.keystore`, `signvoice/android/key.properties`, `report/node_modules/`.
+  `*.keystore`, `signvoice/android/key.properties`, `report/node_modules/`,
+  and `ml/data/raw/incoming/` (the uncompressed pulls; only the
+  `.jsonl.gz` files are committed).
 - Create `tools/check.ps1` (16.1).
-- Then commit in small commits with plain messages: "Remove old screenshot
-  tool and project briefs", "Add launcher icon", "Add implementation plan".
+- The small commits this section asked for are done (9.1).
 
 ### 9.5 Update CLAUDE.md (stale facts)
 
@@ -704,8 +760,7 @@ State on 5 Dec 2026 (done unless marked):
 Gate 0: `flutter doctor` is green for Android (done); the current app runs
 on the phone (done, 9.7); phone model recorded (done; chipset and RAM still
 open); `build.gradle.kts` cleaned (9.3, open); `.gitignore` extended (9.4,
-open); icon work fixed (done, mask check open) and committed when the user
-asks; D6 approved; CLAUDE.md current (done); `tools/check.ps1` passes.
+open); icon work fixed and committed (done, mask check open); D6 approved; CLAUDE.md current (done); `tools/check.ps1` passes.
 
 ### 9.7 UI review and refresh of the existing app (done 5 Dec 2026)
 
@@ -799,7 +854,7 @@ this plan (CLAUDE.md keeps only the resulting rules and numbers):
 
 | Option | How | Pros | Cons |
 |---|---|---|---|
-| **A (try first)** | Flutter `camera` shows the preview and streams NV21 frames; Dart sends every k-th frame over a MethodChannel to Kotlin; MediaPipe returns landmarks | Camera, preview and UI stay in Flutter; one small Kotlin file | Each frame is copied native to Dart and back (about 0.5 MB per frame at 640 x 480); NV21 to RGB conversion in Kotlin; rotation handled by hand |
+| **A (try first)** | Flutter `camera` shows the preview and streams NV21 frames; Dart sends frames over a MethodChannel to Kotlin (one in flight, about 1.5 x F per second); MediaPipe returns landmarks | Camera, preview and UI stay in Flutter; one small Kotlin file | Each frame is copied native to Dart and back (about 0.5 MB per frame at 640 x 480); NV21 to RGB conversion in Kotlin; rotation handled by hand |
 | B (fallback) | Kotlin owns CameraX and MediaPipe; preview reaches Flutter as a `Texture`; landmarks stream over an EventChannel | Fastest, no frame copies | More Kotlin, native lifecycle code |
 | C | A pub.dev plugin for hand landmarks | Least code | Usually hands only, no pose; check maintenance and last release; most are experimental |
 
@@ -842,7 +897,9 @@ Option A implementation rules (these decide whether A passes):
 1. Option A end to end: preview, frames, hand landmarker (2 hands), pose
    landmarker lite, landmarks drawn over the preview.
 2. Rotation and mirroring: overlay lines up on both cameras. Verify the
-   handedness rule of 4.1 and write the result into 4.1.
+   handedness rule of 4.1 and write the result into 4.1. Sign Help (two
+   touching hands) 20 times and count the frames in which one hand is lost;
+   write it into 10.4 (section 3 rule).
 3. Add `tflite_flutter` and a dummy model with the right input shape; run one
    inference per window on the phone. This proves the whole native set
    (camera, MediaPipe, TFLite) builds together with AGP 9.1, Kotlin 2.4 and
@@ -850,11 +907,17 @@ Option A implementation rules (these decide whether A passes):
 4. Measure on the phone and write down: processed fps (median and 10th
    percentile over 5 minutes), per-frame time in Kotlin, CPU against GPU
    delegate, phone temperature after 5 minutes (by hand, and
-   `adb shell dumpsys thermalservice`).
+   `adb shell dumpsys thermalservice`). Also measure `low` against `medium`
+   resolution, and the processed rate of the same code in a **debug** build,
+   because the capture screen runs in debug (11.1). Fix the delegate and
+   the resolution here (4.1).
 5. Build a release APK (`flutter build apk --release`) and run it, to catch R8
    stripping MediaPipe classes now. Add keep rules to
    `android/app/proguard-rules.pro` if it crashes. Check 16 KB alignment of
-   every native library with `zipalign -c -P 16 -v 4` (section 7).
+   every native library with `zipalign -c -P 16 -v 4` (section 7). If
+   MediaPipe cannot open its `.task` files from the APK (an error saying the
+   asset "is probably compressed"), add
+   `androidResources { noCompress += "task" }` to `build.gradle.kts`.
 6. Check the merged release manifest (`build/app/intermediates/merged_manifest`):
    only CAMERA (plus VIBRATE later), no RECORD_AUDIO, no INTERNET. Remove any
    permission a library adds that the app does not use, with
@@ -875,7 +938,8 @@ clips copied to the laptop. If Option A
 fails, try B. If B also fails, drop pose and use hand-only features (weaker
 on location; the report says so).
 
-Gate 1: D5 and D12 decided; spike measurements in 10.4 and the key numbers
+Gate 1: D5 and D12 decided; delegate and resolution fixed (4.1); capture
+build mode decided (11.1); spike measurements in 10.4 and the key numbers
 (F, fps, chipset) in CLAUDE.md; spike code kept
 as the base of `platform_landmark_source.dart` and `LandmarkerChannel.kt`;
 sample clips saved.
@@ -886,6 +950,12 @@ sample clips saved.
 
 - Lives in `lib/features/capture/`, reachable only when `kDebugMode` is true
   (a hidden entry on the Settings screen), so it is compiled out of release.
+- Build mode: a debug build's Dart side is slower than release. The capture
+  screen runs in debug only if the spike measured that debug still sustains
+  at least 1.5 x F (10.3 step 4). Otherwise the entry is enabled in a
+  profile build with `--dart-define=SIGNVOICE_CAPTURE=true` (shown when
+  `kDebugMode` or that flag is true), and clips are copied with `adb pull`,
+  because `run-as` (9.6) needs a debuggable build.
 - Uses the same `PlatformLandmarkSource` as the live screen, so training and
   inference see the same landmarks.
 - Flow: choose signer (S01 Mateen, S02 Ahad), session id, dominant hand
@@ -907,6 +977,13 @@ sample clips saved.
   bottom edge of the frame or below it.
 - Shows a warning when the rate drops below F or the shoulders are not
   visible, so bad clips are noticed while recording.
+- Continuous mode (for 11.5): one recording of about 2 minutes with a stop
+  button, saved as one `"_continuous"` clip line. The screen shows the
+  script one sign at a time in large text, moving on when the operator taps
+  or, for a signer alone, every 5 to 8 s at random.
+- Make-up mode (after a sign swap, 11.6): records only the new sign (15
+  clips) plus 10 "none" clips, so sessions 1 to 3 can be repeated for the
+  new sign under their recorded conditions (`s01b` to `s03b`).
 
 ### 11.2 Getting clips off the phone
 
@@ -926,10 +1003,13 @@ sample clips saved.
   propped on a table.
 - Per signer: at least 6 sessions, 8 if time allows. Per sign per session: at
   least 15 clips. So at least 90 clips per sign per signer, 180 in total.
-- "none" clips: at least 30 per session: hands resting, moving between signs,
-  scratching the face, adjusting hair, talking with the hands, a hand partly
-  out of frame, no person in view. The rest-pose edges of every sign clip add
-  more "none" windows.
+- "none" clips: at least 30 per session, always with the shoulders in view
+  (4.2 `canClassify`): hands resting, moving between signs, scratching the
+  face, adjusting hair, talking with the hands, a hand partly out of frame,
+  half-made signs that stop early. (v3.4 also listed "no person in view";
+  such windows have no shoulders, the app never classifies them, and they
+  are left out of training. It also said the rest edges of sign clips add
+  many "none" windows, which 12.1 shows is not true with 4 s clips.)
 - At least one session per signer in the same kind of room and light as the
   final demo.
 - One session with the left-handed setting (the right-handed team member
@@ -938,7 +1018,8 @@ sample clips saved.
 - Time cost: a session holds about 8 x 15 sign clips plus 30 "none" clips,
   about 150 clips at roughly 8 s each (countdown, 4 s clip, save), so about
   20 minutes of recording plus breaks: plan 30 minutes per session; 12 to 16
-  sessions in total.
+  sign sessions in total, plus the left-hand session and 6 continuous
+  recordings.
 - Test sessions are fixed before recording starts (12.3): sessions 5 and 6
   of each signer are `test` in `sessions.csv`, and their conditions are
   planned to differ from each other and from sessions 1 to 4. Sessions 7
@@ -956,10 +1037,16 @@ conditions.
 
 ### 11.5 Continuous test recordings
 
-Per signer, 2 recordings of about 2 minutes each: the signer performs a
-written script of about 20 signs in random order with natural movement,
-pauses and fidgeting between them. The script is saved in the clip line
-(`"script"`). These are never used for training. They measure what the app
+Per signer, 3 recordings of about 2 minutes each, made after the sign list
+is final (after 11.6), so the script holds only final signs: the signer
+performs a written script of about 20 signs in random order with natural
+movement, pauses and fidgeting between them (continuous mode, 11.1). The
+script is saved in the clip line (`"script"`). These are never used for
+training. Recording `c01` of each signer is `continuous_dev`: the
+stabiliser timings (13.3) are tuned on it. `c02` and `c03` are
+`continuous_test` and only measure the event targets (12.4). v3.4 tuned and
+measured on the same recordings, which reports a tuned result as if it
+came from new data. They measure what the app
 really does: events found, wrong events and false triggers per minute
 (12.4, 13.6).
 
@@ -969,6 +1056,9 @@ After sessions 1 to 3 per signer (all `dev`, never test), run a quick
 grouped cross-validation (12) on them and look at the confusion matrix. If
 Please and Sorry, Hello and Thank you, or Thank you and Water are confused
 above 10 percent, swap one sign now (3), before recording sessions 4 to 6.
+A swapped-in sign has no clips in sessions 1 to 3, which would leave it
+one development session per signer (session 4, since 5 and 6 are test);
+the make-up mode (11.1) records it for sessions 1 to 3 first.
 The same sessions give the active-segment durations that fix the window
 length T (4.2, 12.1).
 
@@ -977,13 +1067,16 @@ length T (4.2, 12.1).
 Gzipped JSONL of landmarks is small (estimated 15 to 35 MB for the whole
 dataset with 4 s clips and 5 decimals; about 50 KB of JSON per clip before
 gzip), so `ml/data/raw/` is committed to git and versioned. Keep a second
-copy on a USB drive after every session. If it grows past 50 MB, keep it out
-of git and keep the two copies (laptop and USB drive). Nothing goes to cloud
-storage.
+copy on a USB drive after every session. The repository, data included, is
+pushed to the team's private GitHub repository, which is the normal remote
+and a third copy. The "work locally" rule (CLAUDE.md section 10) is about
+Claude only: no claude.ai Artifacts, Claude Docs or other Anthropic-hosted
+copies of project work; GitHub is allowed. If it grows past 50 MB,
+keep it out of git and keep the two local copies (laptop and USB drive).
 
 Gate 2: final sign list fixed; window length T fixed from the segment
 durations (4.2); at least 6 sessions per signer and the
-continuous recordings pulled and committed; `sessions.csv` complete;
+continuous recordings (3 per signer) pulled and committed; `sessions.csv` complete;
 `ml/reports/data-note.md` lists clip counts per sign, signer and session.
 
 ## 12. Phase 3: Training and evaluation (laptop)
@@ -993,7 +1086,10 @@ continuous recordings pulled and committed; `sessions.csv` complete;
 Each clip is rest, sign, rest. The sign's onset and offset are found
 automatically in `segment.py`: dominant wrist speed in body units
 (4.4 step 5), smoothed over 3 frames; the active segment runs from the first
-to the last frame above a speed threshold, padded by 2 frames. A plot per
+to the last frame above a speed threshold, padded by 2 frames. Speed is computed only between two frames in which the
+dominant hand is present, and the first and last frames in which it is
+present count as active, because in the rest pose the hands are often below
+the frame and appear already moving. A plot per
 sign is checked by eye; wrong segments are fixed in
 `segments_overrides.csv`. Pytest covers the segmenter.
 
@@ -1015,7 +1111,8 @@ Windows (length T, stride 1 frame) get labels by overlap:
   middle frame);
 - "none" if it contains at most 20 percent of it, and every window of a
   "none" clip;
-- between 20 and 80 percent: not used for training (ambiguous).
+- between 20 and 80 percent: not used for training (ambiguous);
+- windows that fail `canClassify` (4.2): never used.
 
 With 4 s clips and T near 2 s, few windows of a sign clip are "none", so
 the "none" class comes mainly from the "none" clips (11.3), not from the
@@ -1034,15 +1131,26 @@ than T is written in the eval report.
    flattened window is the baseline. No LSTM or GRU at first: depending on
    conversion they can need Select TF ops, which `tflite_flutter` does not
    include by default.
-3. Class weights for the large "none" class; early stopping on the
-   validation fold; fixed random seeds.
+3. Class weights for the large "none" class; fixed random seeds. Early
+   stopping never looks at the session being scored: inside each CV fold,
+   one of the fold's own training sessions per signer is held back for
+   early stopping, and the out-of-fold score comes from the untouched
+   session. The development and shipped models have no session left, so
+   they train for a fixed number of epochs: the median of the fold models'
+   early-stopping epochs, saved as `epochs` in `model_info.json`. (v3.4
+   stopped early on the scored fold, which inflates every out-of-fold
+   number, and asked the development model for an early-stopping epoch it
+   had no data to find.)
 4. Augmentation on the **raw landmarks before feature extraction** (so the
    same feature code runs): rotation of all points (hands and pose together)
-   by plus or minus 10 degrees around the shoulder midpoint, scale 0.9 to
-   1.1, Gaussian jitter, time stretch 0.8 to 1.2 on `t_ms` before
+   by plus or minus 10 degrees around the shoulder midpoint, unequal x and
+   y scaling of 0.9 to 1.1 (a camera seen slightly from the side or from
+   below), Gaussian jitter, time stretch 0.8 to 1.2 on `t_ms` before
    resampling, and dropping a few frames. No left/right mirroring: left-handed
    signers are handled by canonicalisation (4.4 step 2), and mirroring both
-   ways would be redundant and can blur direction-dependent signs.
+   ways would be redundant and can blur direction-dependent signs. Uniform
+   scaling (in v3.4) is left out: every feature is divided by palm size or
+   shoulder width, so it cancels exactly and only costs training time.
 5. Planned comparisons, each decided on the out-of-fold results only and
    written in the eval report: Conv1D against the dense baseline; class
    weights against focal loss (gamma 2, CLAUDE.md section 6); feature
@@ -1064,29 +1172,42 @@ test and gives a falsely high score.
 - **Development set**: all other sessions. Grouped cross-validation by
   session (each fold holds out one session per signer). Model choice,
   hyperparameters and the per-class thresholds are decided **only** on the
-  out-of-fold predictions. The thresholds come from the fold models but are
+  out-of-fold predictions. Each sign's threshold is the lowest value from
+  0.50 to 0.95 at which that sign's out-of-fold window precision reaches 95
+  percent (at most 1 in 20 windows that pass it is another sign or
+  "none"); a sign that never reaches 95 percent gets 0.95 and is named in
+  the eval report. (v3.4 gave no rule, which invites picking thresholds by
+  eye.) The thresholds come from the fold models but are
   used with the development and the shipped model; the test sessions check
   that they transfer to the development model, and the continuous
   recordings (never trained on) check them on the shipped model (12.4). (v2.1 chose thresholds on "validation data" that
   did not exist, which would have leaked the test set.)
-- **Cross-signer** check: train on one signer, test on the other, both ways.
-  Reported, not a gate.
+- **Cross-signer** check: train on one signer's development sessions with
+  the chosen settings, test on the other signer's test sessions, both ways,
+  once, together with the test evaluation. Reported, not a gate.
 - **Subgroups** (skill: `ml-engineer`): test accuracy per condition from
   `sessions.csv` (light, distance, camera, held or propped), so the report
   can say where the model is weak instead of quoting one average.
 - **Uncertainty**: with small test sets, report each accuracy with a 95
   percent Wilson interval (for example 9 of 10 is 60 to 98 percent), here and
   in the acceptance test (15.1).
+- **The test set is used once.** If the first test result misses a target
+  and the team then changes the model, the features or the sign list, the
+  first result is still reported, and the changed model is measured on new
+  test sessions (one per signer, marked `test` before recording), never on
+  the old ones again.
 
 ### 12.4 Targets
 
 On the test sessions (window level, windows centred in the active segment
 for signs, all "none" windows):
-- mean top-1 accuracy at least 90 percent;
+- mean per-sign accuracy at least 90 percent (one window per sign clip,
+  centred in its active segment; the mean of the per-sign rates, so a weak
+  sign is not hidden by strong ones);
 - no sign pair above 10 percent confusion (row-normalised);
 - "none" recall at least 95 percent.
 
-On the continuous recordings (event level, after `stabiliser_sim.py`, a
+On the `continuous_test` recordings (event level, after `stabiliser_sim.py`, a
 Python copy of 13.3 that the Dart tests check against), for the
 development model and again for the shipped model; both must pass:
 - at least 85 percent of scripted signs found, in the right order (edit
@@ -1103,9 +1224,8 @@ If a pair fails, change the sign list, not only the threshold.
    sessions"). Then retrain with exactly the same settings, epoch count and
    thresholds on **all** sessions (development and test, never `lefthand`
    or the continuous recordings) and ship that model (D14, changed in
-   v3.4). The number of epochs is the one early stopping chose for the
-   development model, since there is no validation fold left. Nothing is
-   tuned after the test evaluation.
+   v3.4). Both models train for the fixed `epochs` of 12.2 item 3. Nothing
+   is tuned after the test evaluation.
 2. Export through `model.export()` to a SavedModel and convert with the
    TFLite converter, float32. No quantisation: a model of about 50k weights
    is about 200 KB in float32, so quantising saves nothing that matters and
@@ -1165,7 +1285,8 @@ report saved and committed.
   isolate five times a second costs more than the inference. Pass the window
   as `TransferableTypedData` (skill: `dart-concurrency`).
 - Classification runs every `tick_s` (0.2 s, from `model_info.json`) on the
-  last T grid frames, only when the window is full and pose is present.
+  last T grid frames, only when `canClassify` (4.2) passes. Ticks follow
+  frame time (4.2), so the same frames always give the same ticks.
 
 ### 13.3 Prediction stabiliser (state machine, times in seconds)
 
@@ -1193,9 +1314,12 @@ Per classification tick:
    for 10 minutes: status `paused`, the camera stream stops and the screen
    shows "Tap to resume". (v3.3 stopped the camera after 60 s, which forces
    a Deaf user who is watching the other person's reply to walk back and
-   tap the propped phone in the middle of a conversation.)
+   tap the propped phone in the middle of a conversation.) Waking from idle
+   or resuming empties the window (4.2 resets). While `paused`, the
+   keep-screen-on flag is released, so the screen may turn off.
 
-Starting values are tuned on the phone and on the continuous recordings; the
+Starting values are tuned on the phone and on the `continuous_dev`
+recordings (11.5), never on `continuous_test`; the
 final values go into the `stabiliser` block of `model_info.json` (4.5),
 which both Dart and `stabiliser_sim.py` read. The idle timings are app
 behaviour, not model behaviour, so they are named Dart constants.
@@ -1225,7 +1349,8 @@ behaviour, not model behaviour, so they are named Dart constants.
 - Permission outcomes are kept apart: denied, permanently denied, restricted,
   no camera on the device, and initialisation failed. Each has its own
   message and action (13.5).
-- Keep the screen on only while the route is open (`DeviceChannel`).
+- Keep the screen on only while the route is open and not paused
+  (`DeviceChannel`, 13.3).
 - Default camera from settings (front by default: the Deaf user props the
   phone up and signs to it), mirrored preview for the front camera, switch
   button for the back camera (someone else holds the phone and reads the
@@ -1254,7 +1379,7 @@ Host (`flutter test`, pure Dart, no native code):
 - Feature parity: the fixtures give the same features as Python, tolerance
   1e-4.
 - Contract tests: resampling, hand hold, slot rules a to d, left-handed
-  mirror.
+  mirror, `canClassify`, window resets, tick placement on frame time.
 - Stabiliser unit tests: each rule of 13.3, plus the event list for the
   continuous fixture equals the Python simulation.
 - Label, catalogue and `model_info.json` agreement.
@@ -1265,8 +1390,13 @@ On the phone (`flutter test integration_test`, needs TFLite):
 - Replay: the test sessions' clips through the full Dart pipeline with the
   shipped model give window accuracy within 3 points of Python running the
   same model on the same clips (a parity check, so it is valid although
-  the shipped model has seen these sessions, D14); the continuous
-  recordings give the event results of 12.4 for the shipped model.
+  the shipped model has seen these sessions, D14); the
+  `continuous_test` recordings give the event results of 12.4 for the
+  shipped model.
+- Replay runs in fast mode: `ReplayLandmarkSource` emits frames as fast as
+  the pipeline takes them, which is valid because every time in the
+  pipeline comes from the frames' own timestamps (4.2 ticks). Real-time
+  replay of the test sessions would take hours.
 
 `flutter test` on the Windows laptop has no TFLite native library, which is
 why model tests run on the phone.
@@ -1362,12 +1492,18 @@ working (a phrase that cannot be saved is still shown and spoken).
 
 Three short pages: what SignVoice does (and that it is one-way, sign to
 speech); that it uses ASL and the 8 signs; how to hold or prop the phone and
-the rest pose (lighting, 0.5 to 1.5 m, shoulders visible). Then the camera
-permission step:
+the rest pose (lighting, 0.5 to 1.5 m, shoulders visible), with the choice
+"Which hand do you sign with?" (right or left, saved as `dominant_hand`;
+without it a left-handed signer gets poor results and never learns why).
+Then the camera permission step:
 - granted: go to the dashboard;
 - denied: explain why the camera is needed, "Try again";
-- permanently denied (`permission_handler` status): "Open settings".
-No account or sign-in step (2.3).
+- permanently denied (`permission_handler` status): "Open settings";
+- "Not now" on any of these: go to the dashboard. The library, history and
+  settings work without the camera, and the live screen asks again (13.5).
+The onboarding flag is set when the user leaves the permission step,
+whatever the answer, so onboarding never traps the user. No account or
+sign-in step (2.3).
 
 ### 14.4 Live translation screen
 
@@ -1378,7 +1514,10 @@ contrast at least 7:1, readable from 1.5 m by whoever faces the screen,
 indicator; "Live" indicator (the camera is processing; nothing is recorded,
 so it is not called a recording indicator); hand and shoulder hints from
 `RecognitionStatus`; speaker button to replay the last phrase; camera
-switch; mute toggle; error states of 13.5.
+switch; mute toggle (it changes the `auto_speak` setting itself, so there
+is one source of truth); a "Volume is off" hint when the media volume is 0
+(`DeviceChannel` reads it), because then the hearing person hears nothing;
+error states of 13.5.
 
 On each event: show the text with the highlight, speak the catalogue's
 `spokenText` if auto-speak is on, vibrate 80 ms if vibration is on
@@ -1449,7 +1588,7 @@ Stored in `shared_preferences` with these keys and defaults:
 | `sensitivity` | normal | low, normal, high (13.3) |
 | `language` | en | only if Urdu is added |
 | `theme_mode` | system | only if dark theme is done |
-| `last_processing_ms` | none | rolling mean for the dashboard |
+| `last_processing_ms` | none | rolling mean shown in Settings > About (14.10) |
 
 Also: About (version from `AppInfo.version`, which a unit test keeps equal
 to `pubspec.yaml` (D15), training date and the test accuracy of the method
@@ -1519,8 +1658,9 @@ Schema changes after the first install on a team phone go through
 ### 14.12 Practice mode (Should)
 
 Pick a sign (or "next unpractised"), watch the animation, then sign it in
-front of the camera (a `RecognitionSession` on the practice route). The
-screen shows "Recognised" when that sign fires within 10 s; otherwise "Not
+front of the camera (a `RecognitionSession` on the practice route). After a
+3-2-1 countdown, the screen shows "Recognised" when that sign fires within
+10 s; otherwise "Not
 yet, try again" with a tip from the sign spec. Other signs firing are shown
 as "That looked like <sign>". Each attempt is a row in `practice_attempts`.
 
@@ -1537,7 +1677,8 @@ plain search for "50" would match unrelated code); `tools/check.ps1` passes.
 - Unit (host): contract, features, parity, stabiliser, catalogue and label
   match, settings store (`SharedPreferences.setMockInitialValues`), history
   and practice repositories (`sqflite_common_ffi`).
-- Widget (host): onboarding pages and all three permission outcomes, live
+- Widget (host): onboarding pages, the dominant-hand choice, all three
+  permission outcomes and "Not now", live
   screen with `ReplayLandmarkSource` and `FakeSignClassifier` (event shows
   the text and adds history; with `save_history` off it adds nothing),
   the idle and paused states of 13.3, each error state of 13.5, empty
@@ -1637,9 +1778,12 @@ rehearsed twice.
 
 ### 16.1 Definition of done (every feature)
 
-- Works on the phone, not only in tests.
+- Checked in the browser at phone size first, then works on the phone, not
+  only in tests (16.4).
 - `tools/check.ps1` passes: `flutter analyze` with no issues,
-  `dart format --set-exit-if-changed lib test integration_test`,
+  `dart format --set-exit-if-changed` on `lib`, `test` and
+  `integration_test` (each only if it exists, since `dart format` fails on
+  a missing path),
   `flutter test`, and `pytest ml/tests` (skipped with a message while `ml/`
   does not exist yet).
 - New widgets follow CLAUDE.md section 5 (const, tokens, semantic labels,
@@ -1651,6 +1795,8 @@ rehearsed twice.
 Small commits with plain messages, only when the user asks. Claude never
 creates branches, worktrees or pull requests on its own (CLAUDE.md
 section 11); the developer may use feature branches if they want to.
+Pushing goes to `origin`, the private GitHub repository, and also happens
+only when the user asks.
 
 ### 16.3 Sharing the finished app (D8)
 
@@ -1665,10 +1811,61 @@ needed while building. When the project is complete:
 4. Any later fixed version must be signed with the same release key and have
    a higher build number (`1.0.0+N`), so it installs as an update without
    deleting the teammate's history.
-5. If the teammate also needs the source code, give a `git bundle` of `main`
-   on a USB drive.
+5. If the teammate also needs the source code, give them access to the
+   private GitHub repository, or a `git bundle` of `main` on a USB drive.
 
-### 16.4 Agent skills and tools
+### 16.4 Test order: browser first, then the phone (user rule, 6 Dec 2026)
+
+Building and installing on the phone is slow (a debug APK build, `adb
+install`, then finding the screen again), so every change that the browser
+can show is checked there first, at the phone's size, and only then on the
+phone.
+
+1. `tools/check.ps1` passes (analyze, format, host tests).
+2. **Browser at phone size**: `flutter run -d chrome --no-web-resources-cdn`
+   (hot reload with `r`), with Chrome's device toolbar (F12, then
+   Ctrl+Shift+M) set to a custom device "Galaxy A15" whose width and height
+   are the phone's `adb shell wm size` divided by `adb shell wm density` /
+   160, and that same ratio as the device pixel ratio. These are read once
+   at Gate 0 and written in CLAUDE.md section 9; until then use 412 x 915 at
+   2.625. Also look at one small phone (360 x 640) for overflow. Fix
+   everything visible here before moving on.
+3. **Then the phone**: `flutter build apk --debug`, `adb install -r` (never
+   `flutter install`, 9.6), and repeat the same checks on the real screen,
+   plus everything the browser cannot show.
+
+What the browser cannot test, so these always go straight to the phone:
+the camera, MediaPipe, TFLite, Android TTS voices and the TTS settings
+intent, vibration, keep-screen-on, sqflite, runtime permissions, app
+lifecycle (pause, resume), the system bars and predictive back, the
+splash, real fonts at the phone's density, and every performance number.
+The spike (10), capture (11), on-device recognition (13) and performance
+work (15.2) are phone-first steps.
+
+What this needs from the code, so the app keeps compiling and running on
+the web:
+- Code that imports `dart:io`, `dart:ffi`, `tflite_flutter`, `sqflite` or
+  a platform channel lives only in `data/` implementations (and
+  `core/services/`) behind interfaces; nothing in `domain/` or
+  `presentation/` imports it.
+- One place, `core/services/service_factory.dart`, picks the
+  implementations with a conditional import (`if (dart.library.io)`): on
+  Android the real ones; on the web an in-memory `HistoryRepository` and
+  `PracticeRepository`, a `DeviceChannel` that does nothing, the
+  `FakeSignClassifier`, and a `ReplayLandmarkSource` that plays one short
+  sample clip from the spike (`assets/demo/sample_clip.jsonl`, under
+  100 KB, also used by widget previews). So the live screen, history and
+  practice can all be clicked through in the browser with fake data.
+- `shared_preferences` and `flutter_tts` work on the web as they are;
+  `permission_handler` and `path_provider` are only called through the
+  Android implementations.
+- `tools/check.ps1` also runs `flutter build web --no-web-resources-cdn`,
+  so an import that breaks the web build is caught at once, not when
+  someone next opens the browser.
+- The web build is a development tool only (CLAUDE.md section 4); it is
+  never shipped or hosted.
+
+### 16.5 Agent skills and tools
 
 The project has 28 vendored agent skills in `.claude/skills/` (sources and
 exclusions in `.claude/SKILLS.md`), UI/UX Pro Max as a global plugin, and the
@@ -1681,7 +1878,7 @@ unless asked, no extra packages, no Flutter Driver, no cloud ML services).
 | 0 Housekeeping | `dart-run-static-analysis` (stricter lints), `dart-resolve-package-conflicts` (icon package move), `verification-before-completion` |
 | 1 Spike | `flutter-media` (camera stream and lifecycle), `flutter-platform-integration` (Kotlin channel), `dart-concurrency` (back-pressure, generations), `flutter-performance` (fps and frame cost in profile mode), `flutter-device-testing` (phone runs), `systematic-debugging` (rotation, handedness, R8 crashes) |
 | 2 Capture and data | `flutter-media`, `flutter-persistence` (clip files), `flutter-implement-json-serialization` (JSONL), `ml-engineer` (session design) |
-| 3 Training | `ml-engineer` (grouped CV, untouched test set, subgroups, export, quantisation), `systematic-debugging` |
+| 3 Training | `ml-engineer` (grouped CV, untouched test set, subgroups, export), `systematic-debugging` |
 | 4 On-device recognition | `test-driven-development` (contract, features, stabiliser), `dart-add-unit-test`, `dart-concurrency` (streams, isolate decision), `flutter-add-integration-test` and `flutter-device-testing` (TFLite parity and replay on the phone), `flutter-performance` (latency, fps) |
 | 5 Screens | `ui-ux-pro-max`, `frontend-design`, `flutter-accessibility`, `flutter-fix-layout-issues`, `flutter-build-responsive-layout`, `flutter-add-widget-preview`, `flutter-add-widget-test`, `flutter-persistence` (sqflite, settings), `flutter-apply-architecture-best-practices` (layering only), `dart-use-pattern-matching` |
 | 6 Testing, release, report | `flutter-add-widget-test`, `flutter-accessibility`, `flutter-device-testing`, `flutter-performance`, `dart-collect-coverage` (numbers for the report), `dart-write-documentation` |
@@ -1716,7 +1913,9 @@ unless asked, no extra packages, no Flutter Driver, no cloud ML services).
 - If the teammate cannot join the recordings, all sessions are by one signer
   (the capture screen's countdown lets one person record with the phone
   propped up). The cross-signer check (12.3) is then dropped and the report
-  states that the model was trained on one person.
+  states that the model was trained on one person. Gate 4 and the
+  acceptance test then use that one signer, plus at least one other person
+  who learns the 8 signs, reported separately as an untrained-signer check.
 
 ## 19. Risks and mitigations
 
@@ -1733,6 +1932,8 @@ unless asked, no extra packages, no Flutter Driver, no cloud ML services).
 | Latency number wrong because clocks differ, or frame times missing (`CameraImage` has no timestamp) | Low | One session stopwatch for every frame time (4.6); latency gate measured from the screen recording (13.7), not from in-app numbers |
 | Clips cannot be copied off the phone (`adb` access to `Android/data` on Android 17) | Low to medium | Checked in the spike with the sample clips (10.3 step 7); `run-as` fallback (9.6) |
 | Labels from speed-based segmentation are wrong because the window is shorter than the sign plus its approach | Medium | T fixed from measured segment durations at Gate 2 (4.2, 12.1), 4 s clips, plots checked by eye |
+| Help's two touching hands make MediaPipe lose one hand | Medium | Tested in the spike (10.3 step 2); swap for Wait (section 3) |
+| Tuning and testing on the same data inflates results | Medium | Test sessions fixed before recording and used once, early stopping inside folds, threshold rule, `continuous_dev` against `continuous_test` (11.5, 12.2, 12.3) |
 | Python and Dart features differ | Medium | Written contracts (4), parity fixtures and tests, version checks at load |
 | Coordinate or handedness mistakes (mirroring, rotation) | Medium | Contract 4.1, verified in the spike with the overlay, slot rules robust to label noise |
 | Clips lost (uninstall, id change, signing change, laptop failure) | Medium | Pull after every session, data committed to git plus a USB copy (11.2, 11.7) |
@@ -1959,7 +2160,7 @@ plan. These changes came out of it:
 10. A design pass for every screen: UI/UX Pro Max lookup, design system as
     the brief, widget previews for every state, `frontend-design` critique
     (14, `ui-ux-pro-max`, `frontend-design`).
-11. Verification and a code review before every gate (16.4, Superpowers).
+11. Verification and a code review before every gate (16.5, Superpowers).
 12. Test phone, disk space and Android 17 facts updated from the
     environment check (1, 6, 9.6).
 
@@ -2191,3 +2392,120 @@ CLAUDE.md fixes in the same pass: plan version, the test list
 only for compile-time sizes (F and T are runtime values from
 `model_info.json`), disk space, and the shared `recognition/` feature in
 the target structure.
+
+## Appendix G: Fourth critical pass (v3.5)
+
+Done on 6 Dec 2026 over the whole plan after the v3.4 edits, and over
+CLAUDE.md. Many of these came from v3.4's own changes, which is why the
+whole text was read again rather than only the changed parts.
+
+Would have produced wrong or inflated results:
+
+1. **Stabiliser tuned and tested on the same recordings.** 13.3 tuned on
+   the continuous recordings and 12.4 measured the event targets on them.
+   Fixed: 3 recordings per signer, `c01` for tuning (`continuous_dev`),
+   `c02` and `c03` for the targets (`continuous_test`) (4.3, 11.5, 12.4,
+   13.3, 13.6).
+2. **Early stopping on the scored fold.** 12.2 stopped training on the
+   "validation fold", which in grouped CV is the session being scored, so
+   every out-of-fold number would be optimistic; and 12.5 asked the
+   development model for an early-stopping epoch with no session left to
+   find it. Fixed: early stopping on a session inside each fold, fixed
+   `epochs` for the final models (12.2, 12.5, 4.5).
+3. **Thresholds had no selection rule.** Fixed: lowest value with 95
+   percent out-of-fold precision, capped at 0.95 (12.3).
+4. **No rule after a failed test.** Re-testing a changed model on the same
+   test sessions would quietly turn them into development data. Fixed: the
+   test set is used once; a changed model gets new test sessions (12.3).
+5. **Training on windows the app never classifies.** "None" clips with
+   nobody in view have no shoulders, so their features are undefined and
+   the live app never classifies such windows. Fixed: one `canClassify`
+   rule shared by live, training and evaluation; those clips dropped (4.2,
+   11.3, 12.1).
+6. **Ticks on a wall-clock timer.** 13.2 classified "every 0.2 s", which
+   with a timer places ticks differently on each run: the Dart event list
+   could never equal the Python simulation, and replay could not run faster
+   than real time, so replaying hours of test sessions on the phone was
+   impractical. Fixed: ticks on frame time, fast replay (4.2, 13.2, 13.6).
+7. **Windows mixing cameras or frame rates** after a camera switch or a
+   wake from idle (3 frames per second). Fixed: window resets (4.2, 13.3).
+8. **Uniform scale augmentation did nothing**: every feature is divided by
+   palm size or shoulder width, so it cancels. Fixed: unequal x and y
+   scaling instead (12.2).
+9. **Delegate and resolution were not part of the detector contract**,
+   although CPU against GPU and low against medium were measured and give
+   different landmarks. Fixed: fixed at Gate 1, stored in clips and
+   `model_info.json`, and the live screen sends the model's settings to
+   Kotlin (4.1, 4.3, 4.5, 10.3).
+10. **A swapped-in sign would have one development session per signer**,
+    because the swap happens after session 3 and sessions 5 and 6 are test.
+    Fixed: make-up mode for sessions 1 to 3 (11.1, 11.6).
+11. **Swap list included Good**, which in ASL is nearly the same sign as
+    Thank you, and Eat, Drink and Home, which sit in the chin cluster that
+    already causes the risk pairs. Fixed (section 3).
+12. **Help's touching hands** are a known MediaPipe weakness that nothing
+    tested. Fixed: spike check and a swap rule (3, 10.3, 19).
+13. **Segmentation undefined when the hand enters the frame already
+    moving** (the rest pose is below the frame). Fixed (12.1).
+14. **"Mean top-1 accuracy" was ambiguous** (per window, per clip, or per
+    class). Fixed: mean of per-sign rates, one centred window per clip
+    (12.4).
+15. **Cross-signer check had no data rule.** Fixed: development sessions of
+    one signer against test sessions of the other, once (12.3).
+16. **Capture in a debug build** can run slower than the release app,
+    giving training data a different frame rate. Fixed: measured in the
+    spike, profile-build fallback with a `--dart-define` flag (10.3, 11.1).
+
+Would have caused build, runtime or product trouble:
+
+17. **Continuous recordings had no capture mode** (the loop only records
+    4 s clips) and could be recorded before the sign list was final.
+    Fixed (11.1, 11.5).
+18. **Onboarding never asked for the dominant hand**, so a left-handed
+    user would get poor results without knowing why. Fixed (14.3).
+19. **Onboarding could trap a user who refuses the camera.** Fixed: "Not
+    now", flag set either way (14.3).
+20. **Two sources of truth for speech** (live mute toggle and `auto_speak`).
+    Fixed: the toggle is the setting (14.4).
+21. **Silent speech with the media volume at 0.** Fixed: hint on the live
+    screen (14.4, section 5).
+22. **Screen kept on while paused.** Fixed (13.3, 13.4).
+23. **`.task` models may fail to open from a compressed APK asset.**
+    Fixed: release-build check and the `noCompress` rule (10.3 step 5).
+24. **`dart format` on a missing `integration_test/` folder** would fail
+    `tools/check.ps1` until step 5. Fixed (16.1).
+25. **Spike sample clips could leak into training** with different
+    detector settings. Fixed: `x` session ids, never trained on (4.3).
+26. **The wrist's shape values are always zero**, which needs a
+    standard-deviation floor in the `Normalization` layer. Fixed: stated and
+    checked at export (4.4).
+
+Contradictions and stale text:
+
+27. 4.6 still defined `processingMs` from "the camera timestamp", which
+    v3.4 itself showed does not exist; and said it was for the dashboard.
+28. 8 said recording needs two people; 11.1 lets one person record alone.
+29. 11.3 said sign-clip rest edges add "none" windows; 12.1 says they do
+    not.
+30. 14.9 said `last_processing_ms` is for the dashboard; 14.10 puts it in
+    About.
+31. 9.1, 9.2, 9.4 and Gate 0 still said the icon, the UI refresh and the
+    deletions were not committed; all were committed and pushed on 6 Dec
+    2026. `git show HEAD:...` would no longer find the deleted script; the
+    first commit `b2ea5d4` does.
+32. 11.7 said "nothing goes to cloud storage" while the repository,
+    including the committed data, is pushed to the private GitHub
+    repository. The user clarified (6 Dec 2026) that the no-cloud rule
+    means nothing goes to Anthropic-hosted storage (claude.ai Artifacts,
+    Claude Docs); GitHub is fine. 11.7, 16.2, 16.3 and CLAUDE.md updated.
+33. 16.4 (now 16.5) still listed quantisation, which v3.4 removed.
+34. 10.2 still said "every k-th frame", against the 1.5 x F rule.
+35. `ml/data/raw/incoming/` was not in the planned `.gitignore` (9.4).
+36. Section 5 pointed `main.dart` at 14.2 instead of 14.1.
+37. 18 dropped the cross-signer check for one signer but left Gate 4 and
+    the acceptance test asking for "each team member".
+
+CLAUDE.md fixes in the same pass: plan version, the git state (pushed,
+private remote), the `git show` commit for the deleted script, the
+detector-settings rule (delegate and resolution), and the early-stopping
+rule.
