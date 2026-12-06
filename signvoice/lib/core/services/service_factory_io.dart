@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:path_provider/path_provider.dart';
+import 'package:signvoice/core/services/app_database.dart';
 import 'package:signvoice/core/services/camera_permissions.dart';
 import 'package:signvoice/core/services/device_channel.dart';
 import 'package:signvoice/core/services/flutter_tts_service.dart';
@@ -11,6 +12,8 @@ import 'package:signvoice/core/services/system_camera_permissions.dart';
 import 'package:signvoice/core/services/tts_service.dart';
 import 'package:signvoice/features/history/data/sqlite_history_repository.dart';
 import 'package:signvoice/features/history/domain/history_repository.dart';
+import 'package:signvoice/features/practice/data/sqlite_practice_repository.dart';
+import 'package:signvoice/features/practice/domain/practice_repository.dart';
 import 'package:signvoice/features/recognition/data/landmark_source.dart';
 import 'package:signvoice/features/recognition/data/platform_landmark_source.dart';
 import 'package:signvoice/features/recognition/data/sign_classifier.dart';
@@ -50,9 +53,17 @@ class _IoServiceFactory implements ServiceFactory {
   TtsService createTts() => FlutterTtsService();
 
   @override
-  HistoryRepository createHistoryRepository() =>
-      // sqflite puts a relative path in the app's databases folder.
-      SqliteHistoryRepository(factory: databaseFactory, path: 'signvoice.db');
+  HistoryRepository createHistoryRepository() => SqliteHistoryRepository(_db);
+
+  @override
+  PracticeRepository createPracticeRepository() =>
+      SqlitePracticeRepository(_db);
+
+  /// One database for history and practice, opened on first use.
+  late final AppDatabase _db = AppDatabase(
+    factory: databaseFactory,
+    path: 'signvoice.db',
+  );
 }
 
 class _FileCaptureStorage implements CaptureStorage {

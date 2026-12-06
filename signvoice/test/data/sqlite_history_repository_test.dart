@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:signvoice/core/services/app_database.dart';
 import 'package:signvoice/features/history/data/sqlite_history_repository.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -9,27 +10,23 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 void main() {
   sqfliteFfiInit();
 
+  late AppDatabase db;
   late SqliteHistoryRepository repo;
 
   setUp(() {
-    repo = SqliteHistoryRepository(
-      factory: databaseFactoryFfi,
-      path: inMemoryDatabasePath,
-    );
+    db = AppDatabase(factory: databaseFactoryFfi, path: inMemoryDatabasePath);
+    repo = SqliteHistoryRepository(db);
   });
 
-  tearDown(() => repo.close());
+  tearDown(() => db.close());
 
   test('creates version 1 with both tables and the index', () async {
     final folder = await Directory.systemTemp.createTemp('signvoice_db');
     addTearDown(() => folder.delete(recursive: true));
     final path = '${folder.path}/history.db';
-    final fileRepo = SqliteHistoryRepository(
-      factory: databaseFactoryFfi,
-      path: path,
-    );
-    expect(await fileRepo.count(), 0);
-    await fileRepo.close();
+    final fileDb = AppDatabase(factory: databaseFactoryFfi, path: path);
+    expect(await SqliteHistoryRepository(fileDb).count(), 0);
+    await fileDb.close();
 
     final db = await databaseFactoryFfi.openDatabase(path);
     final names = (await db.rawQuery(
@@ -88,6 +85,6 @@ void main() {
   });
 
   test('schema version 1 is the current version', () async {
-    expect(SqliteHistoryRepository.schemaVersion, 1);
+    expect(AppDatabase.schemaVersion, 1);
   });
 }

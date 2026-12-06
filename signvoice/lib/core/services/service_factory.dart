@@ -5,6 +5,7 @@ import 'package:signvoice/core/services/service_factory_stub.dart'
     as platform;
 import 'package:signvoice/core/services/tts_service.dart';
 import 'package:signvoice/features/history/domain/history_repository.dart';
+import 'package:signvoice/features/practice/domain/practice_repository.dart';
 import 'package:signvoice/features/recognition/data/landmark_source.dart';
 import 'package:signvoice/features/recognition/data/sign_classifier.dart';
 
@@ -42,6 +43,9 @@ abstract interface class ServiceFactory {
 
   /// The history store (one per app); the database opens on first use.
   HistoryRepository createHistoryRepository();
+
+  /// The practice store (one per app), in the same database as history.
+  PracticeRepository createPracticeRepository();
 }
 
 /// Appends clips and writes measurement files in the app's external files

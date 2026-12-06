@@ -10,6 +10,7 @@ import 'package:signvoice/core/services/settings_store.dart';
 import 'package:signvoice/core/services/tts_service.dart';
 import 'package:signvoice/features/history/domain/history_repository.dart';
 import 'package:signvoice/features/library/domain/sign_catalogue.dart';
+import 'package:signvoice/features/practice/domain/practice_repository.dart';
 import 'package:signvoice/features/recognition/data/landmark_source.dart';
 import 'package:signvoice/features/recognition/data/sign_classifier.dart';
 import 'package:signvoice/features/recognition/domain/landmark_frame.dart';
@@ -183,6 +184,9 @@ class FakeServiceFactory implements ServiceFactory {
 
   @override
   HistoryRepository createHistoryRepository() => InMemoryHistoryRepository();
+
+  @override
+  PracticeRepository createPracticeRepository() => InMemoryPracticeRepository();
 }
 
 /// App services over fakes, with onboarding done unless [onboarded] is
@@ -192,6 +196,7 @@ Future<AppServices> testServices({
   bool onboarded = true,
   Map<String, Object> prefs = const {},
   HistoryRepository? history,
+  PracticeRepository? practice,
   TtsService? tts,
 }) async {
   SharedPreferences.setMockInitialValues({
@@ -203,6 +208,7 @@ Future<AppServices> testServices({
     platform: factory,
     settings: await SettingsStore.load(),
     history: history ?? factory.createHistoryRepository(),
+    practice: practice ?? factory.createPracticeRepository(),
     tts: tts ?? factory.createTts(),
   );
 }
