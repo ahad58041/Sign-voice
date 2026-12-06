@@ -2,39 +2,33 @@ import 'package:flutter/material.dart';
 
 import 'package:signvoice/core/constants/app_spacing.dart';
 import 'package:signvoice/core/widgets/brand_mark.dart';
-import 'package:signvoice/core/widgets/empty_state.dart';
 import 'package:signvoice/core/widgets/section_header.dart';
 import 'package:signvoice/features/home/presentation/widgets/home_header.dart';
+import 'package:signvoice/features/home/presentation/widgets/recent_translations.dart';
 import 'package:signvoice/features/home/presentation/widgets/sign_of_the_day_card.dart';
 import 'package:signvoice/features/home/presentation/widgets/signs_preview.dart';
 import 'package:signvoice/features/library/domain/sign_catalogue.dart';
 import 'package:signvoice/features/library/presentation/sign_detail_screen.dart';
 import 'package:signvoice/features/settings/presentation/help_screen.dart';
+import 'package:signvoice/features/translate/presentation/live_translate_screen.dart';
 
 /// Dashboard tab: what the app does, today's sign, the supported signs and
 /// recent translations.
 ///
-/// Every number shown comes from the catalogue. Live translation and history
-/// are not built yet, so their parts say so instead of showing made-up data
-/// (plan 14.10).
+/// Every number shown comes from the catalogue or the history repository;
+/// nothing is invented (plan 14.10).
 class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key, required this.onOpenLibrary});
+  const HomeScreen({
+    super.key,
+    required this.onOpenLibrary,
+    required this.onOpenHistory,
+  });
 
   /// Switches the shell to the Library tab.
   final VoidCallback onOpenLibrary;
 
-  void _startTranslating(BuildContext context) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Live translation arrives in the next build. Until then, '
-            'explore the signs in the library.',
-          ),
-        ),
-      );
-  }
+  /// Switches the shell to the History tab.
+  final VoidCallback onOpenHistory;
 
   @override
   Widget build(BuildContext context) {
@@ -55,7 +49,7 @@ class HomeScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.only(bottom: AppSpacing.xxxl),
         children: [
-          HomeHeader(onStart: () => _startTranslating(context)),
+          HomeHeader(onStart: () => LiveTranslateScreen.open(context)),
           Padding(
             padding: const EdgeInsets.fromLTRB(
               AppSpacing.screen,
@@ -81,17 +75,12 @@ class HomeScreen extends StatelessWidget {
                   onSignTap: (sign) => SignDetailScreen.open(context, sign),
                 ),
                 const SizedBox(height: AppSpacing.section),
-                const SectionHeader(title: 'Recent translations'),
-                const Card(
-                  child: EmptyState(
-                    compact: true,
-                    icon: Icons.history_rounded,
-                    title: 'No translations yet',
-                    message:
-                        'Phrases SignVoice recognises will show up here, '
-                        'newest first.',
-                  ),
+                SectionHeader(
+                  title: 'Recent translations',
+                  actionLabel: 'See all',
+                  onAction: onOpenHistory,
                 ),
+                const RecentTranslations(),
                 const SizedBox(height: AppSpacing.xxl),
                 const _PrivacyNote(),
               ],

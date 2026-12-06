@@ -42,7 +42,10 @@ class _AppShellState extends State<AppShell> {
         body: IndexedStack(
           index: _currentIndex,
           children: [
-            HomeScreen(onOpenLibrary: () => selectTab(AppShell.libraryTab)),
+            HomeScreen(
+              onOpenLibrary: () => selectTab(AppShell.libraryTab),
+              onOpenHistory: () => selectTab(AppShell.historyTab),
+            ),
             const LibraryScreen(),
             const HistoryScreen(),
             const SettingsScreen(),

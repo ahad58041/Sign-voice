@@ -2,9 +2,23 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:path_provider/path_provider.dart';
+import 'package:signvoice/core/services/app_database.dart';
+import 'package:signvoice/core/services/camera_permissions.dart';
+import 'package:signvoice/core/services/device_channel.dart';
+import 'package:signvoice/core/services/flutter_tts_service.dart';
+import 'package:signvoice/core/services/platform_device_channel.dart';
 import 'package:signvoice/core/services/service_factory.dart';
+import 'package:signvoice/core/services/system_camera_permissions.dart';
+import 'package:signvoice/core/services/tts_service.dart';
+import 'package:signvoice/features/history/data/sqlite_history_repository.dart';
+import 'package:signvoice/features/history/domain/history_repository.dart';
+import 'package:signvoice/features/practice/data/sqlite_practice_repository.dart';
+import 'package:signvoice/features/practice/domain/practice_repository.dart';
 import 'package:signvoice/features/recognition/data/landmark_source.dart';
 import 'package:signvoice/features/recognition/data/platform_landmark_source.dart';
+import 'package:signvoice/features/recognition/data/sign_classifier.dart';
+import 'package:signvoice/features/recognition/data/tflite_sign_classifier.dart';
+import 'package:sqflite/sqflite.dart';
 import 'package:tflite_flutter/tflite_flutter.dart';
 
 /// Android implementations.
@@ -18,6 +32,9 @@ class _IoServiceFactory implements ServiceFactory {
   LandmarkSource createLandmarkSource() => PlatformLandmarkSource();
 
   @override
+  SignClassifier createSignClassifier() => TfliteSignClassifier();
+
+  @override
   Future<String> deviceModel() => PlatformLandmarkSource.deviceModel();
 
   @override
@@ -25,6 +42,28 @@ class _IoServiceFactory implements ServiceFactory {
 
   @override
   final ClassifierProbe classifierProbe = _TfliteProbe();
+
+  @override
+  final CameraPermissions cameraPermissions = const SystemCameraPermissions();
+
+  @override
+  final DeviceChannel device = PlatformDeviceChannel();
+
+  @override
+  TtsService createTts() => FlutterTtsService();
+
+  @override
+  HistoryRepository createHistoryRepository() => SqliteHistoryRepository(_db);
+
+  @override
+  PracticeRepository createPracticeRepository() =>
+      SqlitePracticeRepository(_db);
+
+  /// One database for history and practice, opened on first use.
+  late final AppDatabase _db = AppDatabase(
+    factory: databaseFactory,
+    path: 'signvoice.db',
+  );
 }
 
 class _FileCaptureStorage implements CaptureStorage {
@@ -57,9 +96,8 @@ class _FileCaptureStorage implements CaptureStorage {
 }
 
 class _TfliteProbe implements ClassifierProbe {
-  /// Random-weight model with the real input shape, made by
-  /// `ml/tools/make_spike_model.py`. Spike only; replaced by signs.tflite.
-  static const String asset = 'assets/models/spike_dummy.tflite';
+  /// The shipped sign model (plan 4.5).
+  static const String asset = TfliteSignClassifier.modelAsset;
 
   @override
   Future<String> run({int runs = 20}) async {

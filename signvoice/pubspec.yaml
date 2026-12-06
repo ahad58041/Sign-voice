@@ -10,7 +10,11 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_tts: 4.2.5
   path_provider: 2.1.6
+  permission_handler: 12.0.1
+  shared_preferences: 2.5.6
+  sqflite: 2.4.6
   tflite_flutter: 0.12.1
 
 dev_dependencies:
@@ -18,6 +22,7 @@ dev_dependencies:
   flutter_lints: ^6.0.0
   flutter_test:
     sdk: flutter
+  sqflite_common_ffi: 2.4.7
 
 flutter:
   uses-material-design: true
@@ -25,8 +30,11 @@ flutter:
   assets:
     - assets/branding/icon.png
     - assets/fonts/OFL.txt
-    # Spike only (plan 10.3 step 3); replaced by signs.tflite in step 4.
-    - assets/models/spike_dummy.tflite
+    # The sign model and its description (plan 4.5), copied from
+    # ml/models/<run>/ by hand after each training run.
+    - assets/models/signs.tflite
+    - assets/models/model_info.json
+    - assets/models/labels.txt
 
   fonts:
     - family: Figtree

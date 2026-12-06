@@ -3,6 +3,9 @@
     <!-- The only runtime permission SignVoice needs (plan 10.3 step 6). -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera.any" android:required="true" />
+    <!-- Install-time permission (not asked at runtime): one short vibration
+         per recognised phrase (plan 14.4). -->
+    <uses-permission android:name="android.permission.VIBRATE" />
     <!-- SignVoice is offline (plan 10.3 step 6): strip what libraries add.
          INTERNET and ACCESS_NETWORK_STATE come from MediaPipe's datatransport
          telemetry; the other three are implied by the TFLite GPU library,
@@ -55,6 +58,11 @@
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
+        </intent>
+        <!-- Lets flutter_tts find the speech engine on Android 11 and newer
+             (plan 14.7). -->
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE"/>
         </intent>
     </queries>
 </manifest>

@@ -4,16 +4,16 @@ import 'package:signvoice/features/library/domain/sign_catalogue.dart';
 
 void main() {
   group('SignCatalogue', () {
-    test('holds the 8 candidate signs from plan section 3', () {
+    test('holds the 8 signs in model label order (plan 12.0)', () {
       expect(SignCatalogue.all.map((sign) => sign.id), [
         'hello',
         'thank_you',
         'please',
-        'sorry',
         'yes',
         'no',
-        'help',
         'water',
+        'bye',
+        'sick',
       ]);
       expect(SignCatalogue.length, 8);
     });
@@ -52,10 +52,10 @@ void main() {
       }
     });
 
-    test('Help is shown as "Help" and spoken as a full phrase', () {
-      final help = SignCatalogue.all.firstWhere((sign) => sign.id == 'help');
-      expect(help.displayText, 'Help');
-      expect(help.spokenText, 'I need help');
+    test('Sick is shown as "Sick" and spoken as a full phrase', () {
+      final sick = SignCatalogue.all.firstWhere((sign) => sign.id == 'sick');
+      expect(sick.displayText, 'Sick');
+      expect(sick.spokenText, 'I feel sick');
     });
 
     test('sign of the day is stable within a day and changes the next', () {
@@ -78,7 +78,7 @@ void main() {
 
     test('hands label', () {
       expect(byId('hello').handsLabel, 'One hand');
-      expect(byId('help').handsLabel, 'Two hands');
+      expect(byId('sick').handsLabel, 'Two hands');
     });
   });
 }

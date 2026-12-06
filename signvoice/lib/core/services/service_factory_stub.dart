@@ -1,11 +1,18 @@
+import 'package:signvoice/core/services/camera_permissions.dart';
+import 'package:signvoice/core/services/device_channel.dart';
+import 'package:signvoice/core/services/flutter_tts_service.dart';
 import 'package:signvoice/core/services/service_factory.dart';
+import 'package:signvoice/core/services/tts_service.dart';
+import 'package:signvoice/features/history/domain/history_repository.dart';
+import 'package:signvoice/features/practice/domain/practice_repository.dart';
 import 'package:signvoice/features/recognition/data/landmark_source.dart';
+import 'package:signvoice/features/recognition/data/sign_classifier.dart';
 
 /// Browser implementations: no camera, no files, no TFLite (plan 16.4).
-ServiceFactory createServiceFactory() => const _WebServiceFactory();
+ServiceFactory createServiceFactory() => _WebServiceFactory();
 
 class _WebServiceFactory implements ServiceFactory {
-  const _WebServiceFactory();
+  _WebServiceFactory();
 
   @override
   bool get supportsCamera => false;
@@ -15,6 +22,10 @@ class _WebServiceFactory implements ServiceFactory {
       throw UnsupportedError('The camera works only on the phone.');
 
   @override
+  SignClassifier createSignClassifier() =>
+      throw UnsupportedError('The sign model runs only on the phone.');
+
+  @override
   Future<String> deviceModel() async => 'browser';
 
   @override
@@ -22,6 +33,25 @@ class _WebServiceFactory implements ServiceFactory {
 
   @override
   ClassifierProbe get classifierProbe => const _NoProbe();
+
+  @override
+  final CameraPermissions cameraPermissions = FixedCameraPermissions(
+    CameraPermission.restricted,
+  );
+
+  @override
+  final DeviceChannel device = NoDeviceChannel();
+
+  /// The browser's own speech synthesis, so the preview can speak.
+  @override
+  TtsService createTts() => FlutterTtsService();
+
+  /// History lasts until the tab is closed (the preview has no database).
+  @override
+  HistoryRepository createHistoryRepository() => InMemoryHistoryRepository();
+
+  @override
+  PracticeRepository createPracticeRepository() => InMemoryPracticeRepository();
 }
 
 class _NoStorage implements CaptureStorage {

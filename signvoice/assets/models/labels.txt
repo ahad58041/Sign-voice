@@ -1,0 +1,9 @@
+none
+hello
+thank_you
+please
+yes
+no
+water
+bye
+sick

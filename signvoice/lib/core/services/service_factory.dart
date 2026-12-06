@@ -1,7 +1,13 @@
+import 'package:signvoice/core/services/camera_permissions.dart';
+import 'package:signvoice/core/services/device_channel.dart';
 import 'package:signvoice/core/services/service_factory_stub.dart'
     if (dart.library.io) 'package:signvoice/core/services/service_factory_io.dart'
     as platform;
+import 'package:signvoice/core/services/tts_service.dart';
+import 'package:signvoice/features/history/domain/history_repository.dart';
+import 'package:signvoice/features/practice/domain/practice_repository.dart';
 import 'package:signvoice/features/recognition/data/landmark_source.dart';
+import 'package:signvoice/features/recognition/data/sign_classifier.dart';
 
 /// The one place that picks platform implementations (plan 16.4). On
 /// Android it returns the camera, file and TFLite implementations; in the
@@ -20,8 +26,26 @@ abstract interface class ServiceFactory {
   /// Storage for recorded clips and measurement files.
   CaptureStorage get captureStorage;
 
-  /// Runs the spike's dummy TFLite model (plan 10.3 step 3).
+  /// A new sign classifier. Only call when [supportsCamera].
+  SignClassifier createSignClassifier();
+
+  /// Times the sign model (spike tool, plan 10.3 step 3).
   ClassifierProbe get classifierProbe;
+
+  /// The camera permission.
+  CameraPermissions get cameraPermissions;
+
+  /// Vibration, keep-screen-on, TTS settings and media volume.
+  DeviceChannel get device;
+
+  /// The text-to-speech service (one per app).
+  TtsService createTts();
+
+  /// The history store (one per app); the database opens on first use.
+  HistoryRepository createHistoryRepository();
+
+  /// The practice store (one per app), in the same database as history.
+  PracticeRepository createPracticeRepository();
 }
 
 /// Appends clips and writes measurement files in the app's external files
@@ -36,7 +60,7 @@ abstract interface class CaptureStorage {
 
 /// Loads a TFLite model and times one inference per call.
 abstract interface class ClassifierProbe {
-  /// Loads the dummy model, runs it [runs] times on zeros, and returns a
+  /// Loads the sign model, runs it [runs] times on zeros, and returns a
   /// one-line summary (input shape, output size, median time).
   Future<String> run({int runs = 20});
 }

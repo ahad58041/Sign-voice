@@ -1,15 +1,17 @@
 import 'package:flutter/material.dart';
 
+import 'package:signvoice/core/app_scope.dart';
 import 'package:signvoice/core/constants/app_spacing.dart';
 import 'package:signvoice/core/widgets/section_header.dart';
 import 'package:signvoice/core/widgets/sign_monogram.dart';
 import 'package:signvoice/features/library/domain/sign_catalogue.dart';
+import 'package:signvoice/features/practice/presentation/practice_screen.dart';
 
 /// How to perform one sign: steps, and the handshape, location and movement
 /// the recogniser looks for.
 ///
-/// The recorded animation (plan 14.6) and the "Practise this sign" button
-/// (plan 14.12) are added here when those phases start.
+/// "Practise this sign" opens practice mode (plan 14.12). The recorded
+/// animation (plan 14.6) is added when the team has recorded it.
 class SignDetailScreen extends StatelessWidget {
   const SignDetailScreen({super.key, required this.sign});
 
@@ -73,6 +75,14 @@ class SignDetailScreen extends StatelessWidget {
                 _Tag(label: sign.handsLabel),
               ],
             ),
+            const SizedBox(height: AppSpacing.xl),
+            FilledButton.icon(
+              onPressed: () => PracticeScreen.open(context, sign),
+              icon: const Icon(Icons.fitness_center_rounded),
+              label: const Text('Practise this sign'),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            _PracticeCount(signId: sign.id),
             const SizedBox(height: AppSpacing.section),
             const SectionHeader(title: 'How to sign'),
             Card(
@@ -248,6 +258,36 @@ class _Feature extends StatelessWidget {
       leading: Icon(icon),
       title: Text(label),
       subtitle: Text(value),
+    );
+  }
+}
+
+/// How often this sign was practised successfully, from the repository.
+class _PracticeCount extends StatelessWidget {
+  const _PracticeCount({required this.signId});
+
+  final String signId;
+
+  @override
+  Widget build(BuildContext context) {
+    final practice = AppScope.of(context).practice;
+    return ListenableBuilder(
+      listenable: practice,
+      builder: (context, _) => FutureBuilder<Map<String, int>>(
+        future: practice.successCounts(),
+        builder: (context, snapshot) {
+          final count = snapshot.data?[signId] ?? 0;
+          return Text(
+            switch (count) {
+              0 => 'Not practised yet',
+              1 => 'Signed correctly once in practice',
+              _ => 'Signed correctly $count times in practice',
+            },
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.bodySmall,
+          );
+        },
+      ),
     );
   }
 }
