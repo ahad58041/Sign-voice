@@ -105,62 +105,88 @@ dashboard widgets, `home_content.dart` and `placeholder_screen.dart`.
 - minSdk 28 (MediaPipe 1.3.0 requires it), targetSdk 36. The release
   manifest strips the INTERNET, network-state, phone-state and storage
   permissions that MediaPipe and the TFLite GPU library add; the release
-  APK asks for CAMERA only.
+  APK asks for CAMERA only at runtime (VIBRATE is an install-time
+  permission). The manifest `<queries>` lists `TTS_SERVICE` (plan 14.7).
 - Packages (pinned exactly): `tflite_flutter` 0.12.1, `path_provider`
-  2.1.6; dev: `flutter_test`, `flutter_lints`, `flutter_launcher_icons`.
+  2.1.6, `shared_preferences` 2.5.6, `flutter_tts` 4.2.5,
+  `permission_handler` 13.0.2, `sqflite` 2.4.6 (added 6 Dec 2026, D6);
+  dev: `flutter_test`, `flutter_lints`, `flutter_launcher_icons`,
+  `sqflite_common_ffi` 2.4.7.
   The `camera` package was removed in the spike (Option B, D5): Kotlin owns
   CameraX. Android Gradle: `com.google.mediapipe:tasks-vision:1.3.0`,
   `androidx.camera:camera-core`, `camera-camera2`, `camera-lifecycle`
   1.6.2. MediaPipe models
   (`hand_landmarker.task`, `pose_landmarker_lite.task`, float16, fetched
   6 Dec 2026) live in `android/app/src/main/assets/models/`, stored
-  uncompressed (`noCompress += "task"`). The rest of plan section 7 is
-  approved (D6) and added in the step that needs it.
+  uncompressed (`noCompress += "task"`). Still to add from plan section 7:
+  `integration_test` (SDK, step 5).
 
-### Current code (UI refresh 9.7 plus the step 2 spike)
+### Current code (step 4: recognition and the app screens)
 
 ```
 lib/
-  main.dart            portrait lock, Figtree licence, runApp
-  app.dart             MaterialApp
+  main.dart            portrait lock, Figtree licence, AppServices.create, runApp
+  app.dart             AppScope + MaterialApp; onboarding until onboarding_done
+  core/app_scope.dart  AppServices (platform factory, settings, history, tts)
+                       and the AppScope InheritedWidget (plan 14.2)
   core/constants/      app_spacing (AppSpacing, AppRadius), app_info, app_assets
   core/theme/          app_colors, app_text_styles, app_theme
   core/widgets/        brand_mark, empty_state, section_header, sign_monogram,
                        hand_landmarks_illustration (CustomPaint, 21 points)
-  features/shell/      app_shell (4 tabs, selectTab, PopScope back to Home)
-  features/home/       home_screen + widgets/ (home_header, sign_of_the_day_card,
-                       signs_preview)
-  features/library/    domain/sign_catalogue.dart (plain Dart, the 8 signs),
-                       presentation/ (library_screen, sign_detail_screen,
-                       widgets/sign_list_tile)
-  features/history/    history_screen (empty state until plan 14.8)
-  features/settings/   settings_screen (hidden Developer group in debug or
-                       with --dart-define=SIGNVOICE_CAPTURE=true), help_screen
   core/services/       service_factory (+ _io, _stub): the one conditional
-                       import (plan 16.4); camera source, clip storage, TFLite
-                       probe, device model
-  features/recognition/ domain/ (landmark_frame with clip JSON, landmarker_settings,
-                       contract_versions, hand_topology), data/ (landmark_source
-                       interface and errors, platform_landmark_source, channel
-                       codec), presentation/landmark_overlay
+                       import (plan 16.4); settings_store (shared_preferences,
+                       plan 14.9 keys), tts_service (+ flutter_tts_service),
+                       device_channel (+ platform_device_channel), camera_
+                       permissions (+ system_camera_permissions)
+  features/shell/      app_shell (4 tabs, selectTab, PopScope back to Home)
+  features/onboarding/ onboarding_screen (3 pages, signing hand, camera step)
+  features/home/       home_screen + widgets/ (home_header, sign_of_the_day_card,
+                       signs_preview, recent_translations)
+  features/library/    domain/sign_catalogue.dart (plain Dart, the 8 signs,
+                       byId), presentation/ (library_screen, sign_detail_screen,
+                       widgets/sign_list_tile)
+  features/history/    domain/ (translation_record, history_repository with
+                       InMemoryHistoryRepository, day_label), data/
+                       sqlite_history_repository (schema v1, plan 14.11),
+                       presentation/ (history_screen, widgets/translation_tile)
+  features/settings/   settings_screen (speech, recognition, history, about
+                       with model accuracy from model_info.json; Developer
+                       group in debug or SIGNVOICE_CAPTURE), help_screen
+  features/recognition/ domain/ (landmark_frame, landmarker_settings,
+                       contract_versions, hand_topology,
+                       landmark_contract (GridSampler, FeatureExtractor),
+                       model_info, model_assets, prediction_stabiliser,
+                       recognition_engine), data/ (landmark_source,
+                       platform_landmark_source, sign_classifier + Fake,
+                       tflite_sign_classifier), presentation/
+                       (recognition_session, landmark_overlay)
+  features/translate/  presentation/live_translate_screen + widgets/
+                       (phrase_bar, recognition_message)
   features/capture/    domain/ (clip_record, spike_stats), presentation/
                        landmark_spike_screen (debug only, plan 10.3)
 android/.../kotlin/    MainActivity (registers channels), LandmarkerChannel
-                       (MediaPipe on one background thread; contract in the
-                       doc comment, same text as platform_landmark_source.dart)
-assets/models/spike_dummy.tflite (random weights, [1,24,90] -> [1,9];
-                       spike only, made by ml/tools/make_spike_model.py)
+                       (MediaPipe on one background thread), DeviceChannel
+                       (signvoice/device: vibrate, keepScreenOn,
+                       openTtsSettings, mediaVolume); each contract is in the
+                       doc comment, same text as the Dart side
+assets/models/         signs.tflite, model_info.json, labels.txt (ISLR model,
+                       copied from ml/models/islr-2026-12-06/)
 assets/branding/icon.png (bundled brand mark), icon_foreground.png (not bundled)
 assets/fonts/Figtree-*.ttf, OFL.txt
-test/domain/sign_catalogue_test.dart, app_info_test.dart (version = pubspec, D15)
-test/domain/landmark_frame_test.dart (+ clip record), spike_stats_test.dart
-test/data/landmarker_channel_codec_test.dart
-test/presentation/app_test.dart, accessibility_test.dart
+test/helpers/fakes.dart  FakeLandmarkSource, FakeServiceFactory, testServices
+test/domain/           catalogue, app_info, landmark_frame, spike_stats,
+                       contract parity (fixtures from ml/), recognition_engine,
+                       model_assets, day_label
+test/data/             landmarker_channel_codec, settings_store,
+                       sqlite_history_repository (sqflite_common_ffi)
+test/presentation/     app, accessibility (every tab), recognition_session,
+                       live_translate_screen, history_screen
 ```
 
-Every number on screen comes from `SignCatalogue`; nothing is invented.
-Features that do not exist yet say so (empty states, a SnackBar on "Start
-translating"). Plan 14.10 lists what each part becomes.
+Every number on screen comes from `SignCatalogue`, the history repository
+or `model_info.json`; nothing is invented. Plan 14.10 lists what each part
+of the dashboard became. Not built yet: practice mode (14.12, Should),
+sign animations (14.6, needs team recordings), dark theme.
 
 ### Target structure
 
