@@ -25,8 +25,11 @@ flutter:
   assets:
     - assets/branding/icon.png
     - assets/fonts/OFL.txt
-    # Spike only (plan 10.3 step 3); replaced by signs.tflite in step 4.
-    - assets/models/spike_dummy.tflite
+    # The sign model and its description (plan 4.5), copied from
+    # ml/models/<run>/ by hand after each training run.
+    - assets/models/signs.tflite
+    - assets/models/model_info.json
+    - assets/models/labels.txt
 
   fonts:
     - family: Figtree

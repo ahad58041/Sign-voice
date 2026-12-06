@@ -1,5 +1,6 @@
 import 'package:signvoice/core/services/service_factory.dart';
 import 'package:signvoice/features/recognition/data/landmark_source.dart';
+import 'package:signvoice/features/recognition/data/sign_classifier.dart';
 
 /// Browser implementations: no camera, no files, no TFLite (plan 16.4).
 ServiceFactory createServiceFactory() => const _WebServiceFactory();
@@ -13,6 +14,10 @@ class _WebServiceFactory implements ServiceFactory {
   @override
   LandmarkSource createLandmarkSource() =>
       throw UnsupportedError('The camera works only on the phone.');
+
+  @override
+  SignClassifier createSignClassifier() =>
+      throw UnsupportedError('The sign model runs only on the phone.');
 
   @override
   Future<String> deviceModel() async => 'browser';

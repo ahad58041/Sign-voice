@@ -5,6 +5,8 @@ import 'package:path_provider/path_provider.dart';
 import 'package:signvoice/core/services/service_factory.dart';
 import 'package:signvoice/features/recognition/data/landmark_source.dart';
 import 'package:signvoice/features/recognition/data/platform_landmark_source.dart';
+import 'package:signvoice/features/recognition/data/sign_classifier.dart';
+import 'package:signvoice/features/recognition/data/tflite_sign_classifier.dart';
 import 'package:tflite_flutter/tflite_flutter.dart';
 
 /// Android implementations.
@@ -16,6 +18,9 @@ class _IoServiceFactory implements ServiceFactory {
 
   @override
   LandmarkSource createLandmarkSource() => PlatformLandmarkSource();
+
+  @override
+  SignClassifier createSignClassifier() => TfliteSignClassifier();
 
   @override
   Future<String> deviceModel() => PlatformLandmarkSource.deviceModel();
@@ -57,9 +62,8 @@ class _FileCaptureStorage implements CaptureStorage {
 }
 
 class _TfliteProbe implements ClassifierProbe {
-  /// Random-weight model with the real input shape, made by
-  /// `ml/tools/make_spike_model.py`. Spike only; replaced by signs.tflite.
-  static const String asset = 'assets/models/spike_dummy.tflite';
+  /// The shipped sign model (plan 4.5).
+  static const String asset = TfliteSignClassifier.modelAsset;
 
   @override
   Future<String> run({int runs = 20}) async {
