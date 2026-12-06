@@ -38,6 +38,7 @@ class FrameTiming {
   const FrameTiming({
     required this.tMs,
     required this.nativeMs,
+    this.stageMs = const [],
     required this.roundTripMs,
     required this.droppedSinceLast,
   });
@@ -47,6 +48,10 @@ class FrameTiming {
 
   /// Time spent in Kotlin (NV21 conversion and MediaPipe).
   final double nativeMs;
+
+  /// Kotlin time per stage (NV21 conversion, hands, pose); empty when the
+  /// source has no stages (replay).
+  final List<double> stageMs;
 
   /// Time from the frame's arrival in Dart to its result.
   final double roundTripMs;

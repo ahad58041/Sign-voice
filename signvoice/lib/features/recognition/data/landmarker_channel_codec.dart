@@ -6,11 +6,15 @@ class ChannelResult {
     required this.generation,
     required this.frame,
     required this.nativeMs,
+    required this.stageMs,
   });
 
   final int generation;
   final LandmarkFrame frame;
   final double nativeMs;
+
+  /// Kotlin time per stage: NV21 conversion, hands, pose.
+  final List<double> stageMs;
 }
 
 /// Turns the untyped maps of the landmarker channel into typed objects
@@ -28,13 +32,18 @@ abstract final class LandmarkerChannelCodec {
       'hands': final List<Object?> hands,
       'pose': final Object? pose,
       'nativeMs': final num nativeMs,
+      'stageMs': final List<Object?> stageMs,
     }) {
+      if (stageMs.length != 3) {
+        throw const FormatException('stageMs has three values');
+      }
       if (imageW <= 0 || imageH <= 0) {
         throw FormatException('Bad image size ${imageW}x$imageH');
       }
       return ChannelResult(
         generation: generation,
         nativeMs: nativeMs.toDouble(),
+        stageMs: [for (final v in stageMs) _number(v)],
         frame: LandmarkFrame(
           tMs: tMs,
           imageWidth: imageW,

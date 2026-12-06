@@ -107,6 +107,7 @@ class _LandmarkSpikeScreenState extends State<LandmarkSpikeScreen>
       tMs: timing.tMs,
       nativeMs: timing.nativeMs,
       roundTripMs: timing.roundTripMs,
+      stageMs: timing.stageMs,
       dropped: timing.droppedSinceLast,
       handCount: frame?.hands.length ?? 0,
       hasPose: frame?.pose != null,
@@ -387,6 +388,8 @@ class _LandmarkSpikeScreenState extends State<LandmarkSpikeScreen>
         'median ${fmt(s.medianFps)} fps, 10th pct ${fmt(s.p10Fps)} fps.\n'
         'Kotlin median ${fmt(s.medianNativeMs)} ms, 90th pct '
         '${fmt(s.p90NativeMs)} ms; round trip ${fmt(s.medianRoundTripMs)} ms.\n'
+        'Stages: convert ${fmt(s.medianStageMs[0])}, hands '
+        '${fmt(s.medianStageMs[1])}, pose ${fmt(s.medianStageMs[2])} ms.\n'
         'Frames ${s.frames}, dropped ${s.dropped}. Hands 0/1/2: '
         '${counts[0]}/${counts[1]}/${counts[2]}. Pose frames ${s.poseFrames}.';
   }

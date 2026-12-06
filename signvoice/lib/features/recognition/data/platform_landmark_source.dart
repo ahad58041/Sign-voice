@@ -30,6 +30,8 @@
 ///     pose: null, or { nose, l_shoulder, r_shoulder: Float64List of 3 (x, y, v) }
 ///           null on frames where pose did not run (every second frame, plan 4.2)
 ///     nativeMs: double      time spent in Kotlin for this call
+///     stageMs: Float64List of 3: NV21 conversion, hand landmarker, pose
+///                           landmarker (0 when pose did not run)
 ///   Errors: "not_started", "bad_args", "process_failed"
 ///
 /// close() -> null           releases both landmarkers; safe to call twice
@@ -198,6 +200,7 @@ class PlatformLandmarkSource implements LandmarkSource {
         FrameTiming(
           tMs: tMs,
           nativeMs: result.nativeMs,
+          stageMs: result.stageMs,
           roundTripMs: _clock.elapsedMicroseconds / 1000 - tMs,
           droppedSinceLast: dropped,
         ),

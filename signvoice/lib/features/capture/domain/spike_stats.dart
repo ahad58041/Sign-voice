@@ -8,6 +8,7 @@ class SpikeStats {
   final Map<int, int> _framesPerSecond = {};
   final List<double> _nativeMs = [];
   final List<double> _roundTripMs = [];
+  final List<List<double>> _stageMs = [[], [], []];
   final List<int> _handCounts = [0, 0, 0];
   int _dropped = 0;
   int _poseFrames = 0;
@@ -22,7 +23,12 @@ class SpikeStats {
     required int dropped,
     required int handCount,
     required bool hasPose,
+    List<double> stageMs = const [],
   }) {
+    for (var i = 0; i < stageMs.length && i < 3; i++) {
+      // Pose runs on every second frame; count only frames where it ran.
+      if (i < 2 || stageMs[i] > 0) _stageMs[i].add(stageMs[i]);
+    }
     final second = tMs ~/ 1000;
     if (_firstSecond == -1) _firstSecond = second;
     _lastSecond = second;
@@ -65,6 +71,12 @@ class SpikeStats {
   double? get p90NativeMs => _percentile(_nativeMs, 0.9);
   double? get medianRoundTripMs => _percentile(_roundTripMs, 0.5);
 
+  /// Median Kotlin time of NV21 conversion, hands and pose (pose over the
+  /// frames where it ran).
+  List<double?> get medianStageMs => [
+    for (final stage in _stageMs) _percentile(stage, 0.5),
+  ];
+
   List<double> _completeSeconds() => [
     for (var s = _firstSecond + 1; s < _lastSecond; s++)
       (_framesPerSecond[s] ?? 0).toDouble(),
@@ -87,6 +99,9 @@ class SpikeStats {
     'median_native_ms': medianNativeMs,
     'p90_native_ms': p90NativeMs,
     'median_round_trip_ms': medianRoundTripMs,
+    'median_convert_ms': medianStageMs[0],
+    'median_hands_ms': medianStageMs[1],
+    'median_pose_ms': medianStageMs[2],
     'dropped': dropped,
     'frames_no_hand': _handCounts[0],
     'frames_one_hand': _handCounts[1],

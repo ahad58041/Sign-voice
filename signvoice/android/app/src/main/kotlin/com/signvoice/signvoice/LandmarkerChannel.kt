@@ -51,6 +51,8 @@ import java.util.concurrent.Executors
  *     pose: null, or { nose, l_shoulder, r_shoulder: DoubleArray of 3 (x, y, v) }
  *           null on frames where pose did not run (every second frame, plan 4.2)
  *     nativeMs: Double      time spent in this call (conversion and MediaPipe)
+ *     stageMs: DoubleArray of 3: NV21 conversion, hand landmarker, pose
+ *                           landmarker (0 when pose did not run)
  *   Errors: "not_started", "bad_args", "process_failed"
  *
  * close() -> null           releases both landmarkers; safe to call twice
@@ -209,6 +211,7 @@ class LandmarkerChannel(private val context: Context, messenger: BinaryMessenger
         lastTMs = tMs
 
         val image = BitmapImageBuilder(toBitmap(bytes, width, height)).build()
+        val converted = SystemClock.elapsedRealtimeNanos()
         val options = ImageProcessingOptions.builder().setRotationDegrees(rotation).build()
 
         val handResult = handLandmarker.detectForVideo(image, options, tMs)
@@ -230,6 +233,7 @@ class LandmarkerChannel(private val context: Context, messenger: BinaryMessenger
             handList.add(mapOf("side" to side, "score" to category.score().toDouble(), "lm" to lm))
         }
 
+        val handsDone = SystemClock.elapsedRealtimeNanos()
         var poseMap: Map<String, DoubleArray>? = null
         if (frameCount % 2 == 0L) {
             val poseResult = poseLandmarker.detectForVideo(image, options, tMs)
@@ -248,6 +252,7 @@ class LandmarkerChannel(private val context: Context, messenger: BinaryMessenger
             }
         }
         frameCount++
+        val poseDone = SystemClock.elapsedRealtimeNanos()
 
         val upright = rotation == 90 || rotation == 270
         return mapOf(
@@ -257,7 +262,12 @@ class LandmarkerChannel(private val context: Context, messenger: BinaryMessenger
             "imageH" to if (upright) width else height,
             "hands" to handList,
             "pose" to poseMap,
-            "nativeMs" to (SystemClock.elapsedRealtimeNanos() - started) / 1e6,
+            "nativeMs" to (poseDone - started) / 1e6,
+            "stageMs" to doubleArrayOf(
+                (converted - started) / 1e6,
+                (handsDone - converted) / 1e6,
+                (poseDone - handsDone) / 1e6,
+            ),
         )
     }
 

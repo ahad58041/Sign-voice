@@ -26,6 +26,7 @@ Map<String, Object?> _reply({Object? pose = _noPose, Object? lm}) => {
         }
       : pose,
   'nativeMs': 21.5,
+  'stageMs': Float64List.fromList([8, 10, 3.5]),
 };
 
 const Object _noPose = Object();
@@ -35,6 +36,7 @@ void main() {
     final result = LandmarkerChannelCodec.parseProcessResult(_reply());
     expect(result.generation, 3);
     expect(result.nativeMs, 21.5);
+    expect(result.stageMs, [8, 10, 3.5]);
     final frame = result.frame;
     expect(frame.tMs, 1234);
     expect(frame.imageWidth, 480);
