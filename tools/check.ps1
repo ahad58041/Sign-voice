@@ -1,8 +1,8 @@
 # SignVoice project check (plan 16.1 and 16.4).
 #
 # Runs, in order: flutter analyze, dart format check, flutter test, a web
-# build (catches imports that break the browser preview), and pytest for
-# ml/ once it exists. Stops at the first failure and exits with code 1.
+# build (catches imports that break the browser preview), and the ml/
+# unit tests (stdlib unittest, so no extra package) once they exist. Stops at the first failure and exits with code 1.
 #
 # Usage, from anywhere:
 #   powershell -ExecutionPolicy Bypass -File tools/check.ps1
@@ -56,10 +56,10 @@ if (Test-Path $mlTests) {
         Write-Host "FAILED: ml/tests exists but ml/.venv is missing (plan 9.6)" -ForegroundColor Red
         exit 1
     }
-    Invoke-Step 'pytest ml/tests' { & $python -m pytest $mlTests -q }
+    Invoke-Step 'ml unit tests' { & $python -I -m unittest discover -s $mlTests }
 } else {
     Write-Host ''
-    Write-Host '== pytest skipped: ml/tests does not exist yet' -ForegroundColor Yellow
+    Write-Host '== ml unit tests skipped: ml/tests does not exist yet' -ForegroundColor Yellow
 }
 
 Write-Host ''

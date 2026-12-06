@@ -102,10 +102,16 @@ dashboard widgets, `home_content.dart` and `placeholder_screen.dart`.
   (never change it: that moves the app's data folder and loses clips).
 - Platforms: android (product target), ios (out of scope, untouched), web
   (UI previews only; the camera and MediaPipe do not work there).
-- Packages (pinned exactly): `camera` 0.12.2 (CameraX backend),
-  `tflite_flutter` 0.12.1, `path_provider` 2.1.6; dev: `flutter_test`,
-  `flutter_lints`, `flutter_launcher_icons`. Android Gradle:
-  `com.google.mediapipe:tasks-vision:1.3.0`. MediaPipe models
+- minSdk 28 (MediaPipe 1.3.0 requires it), targetSdk 36. The release
+  manifest strips the INTERNET, network-state, phone-state and storage
+  permissions that MediaPipe and the TFLite GPU library add; the release
+  APK asks for CAMERA only.
+- Packages (pinned exactly): `tflite_flutter` 0.12.1, `path_provider`
+  2.1.6; dev: `flutter_test`, `flutter_lints`, `flutter_launcher_icons`.
+  The `camera` package was removed in the spike (Option B, D5): Kotlin owns
+  CameraX. Android Gradle: `com.google.mediapipe:tasks-vision:1.3.0`,
+  `androidx.camera:camera-core`, `camera-camera2`, `camera-lifecycle`
+  1.6.2. MediaPipe models
   (`hand_landmarker.task`, `pose_landmarker_lite.task`, float16, fetched
   6 Dec 2026) live in `android/app/src/main/assets/models/`, stored
   uncompressed (`noCompress += "task"`). The rest of plan section 7 is
@@ -405,8 +411,8 @@ large-text check at scale 2.0 on the phone, adaptive icon mask check (plan
 
 ## 8. Commands
 
-Full check from the project root (analyze, format, tests, web build, pytest
-once `ml/` exists; about 4 minutes, `-SkipWeb` for a quick run):
+Full check from the project root (analyze, format, tests, web build, and
+the `ml/tests` unit tests with stdlib `unittest` (pytest is not installed); about 4 minutes, `-SkipWeb` for a quick run):
 
 ```
 powershell -ExecutionPolicy Bypass -File tools/check.ps1
@@ -439,8 +445,12 @@ Mirroring the phone on the laptop: `scrcpy` (to be installed, plan 9.6).
 - Shells: PowerShell and Git Bash. Python is `py -3` (not `python`); `uv`
   installed. ML venv: `ml/.venv`, Python 3.12.13, TensorFlow 2.22.0, numpy
   2.5.5, Keras 3.16 (created 6 Dec 2026, pinned in `ml/requirements.txt`;
-  run with `ml/.venv/Scripts/python.exe`). The first TensorFlow import takes
+  run with `ml/.venv/Scripts/python.exe -I`). `pyarrow` 26.0.1 added
+  6 Dec 2026 to read the ISLR dataset. The first TensorFlow import takes
   a minute or two.
+- Kaggle key at `~/.kaggle/kaggle.json` (Ahad's account; never print it).
+  The ISLR dataset (plan 12.0) lives in `ml/data/external/` (git-ignored,
+  about 2 GB with caches); `ml/tools/fetch_islr.py` refetches it.
 - Node 24, Chrome at `C:/Program Files/Google/Chrome/Application/chrome.exe`.
 - Android SDK at `%LOCALAPPDATA%\Android\Sdk` (no Android Studio):
   platform 36, build-tools 36.0.0, platform-tools, cmdline-tools, NDK
