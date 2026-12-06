@@ -112,6 +112,7 @@ class SettingsScreen extends StatelessWidget {
                   subtitle: Padding(
                     padding: const EdgeInsets.only(top: AppSpacing.sm),
                     child: SegmentedButton<DominantHand>(
+                      showSelectedIcon: false,
                       segments: const [
                         ButtonSegment(
                           value: DominantHand.right,
@@ -134,6 +135,7 @@ class SettingsScreen extends StatelessWidget {
                   subtitle: Padding(
                     padding: const EdgeInsets.only(top: AppSpacing.sm),
                     child: SegmentedButton<CameraFacing>(
+                      showSelectedIcon: false,
                       segments: const [
                         ButtonSegment(
                           value: CameraFacing.front,
@@ -156,6 +158,7 @@ class SettingsScreen extends StatelessWidget {
                   subtitle: Padding(
                     padding: const EdgeInsets.only(top: AppSpacing.sm),
                     child: SegmentedButton<Sensitivity>(
+                      showSelectedIcon: false,
                       segments: const [
                         ButtonSegment(
                           value: Sensitivity.low,

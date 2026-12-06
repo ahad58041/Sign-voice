@@ -109,7 +109,10 @@ dashboard widgets, `home_content.dart` and `placeholder_screen.dart`.
   permission). The manifest `<queries>` lists `TTS_SERVICE` (plan 14.7).
 - Packages (pinned exactly): `tflite_flutter` 0.12.1, `path_provider`
   2.1.6, `shared_preferences` 2.5.6, `flutter_tts` 4.2.5,
-  `permission_handler` 13.0.2, `sqflite` 2.4.6 (added 6 Dec 2026, D6);
+  `permission_handler` 12.0.1, `sqflite` 2.4.6 (added 6 Dec 2026, D6;
+  permission_handler stays on 12.x because 13.x needs compileSdk 37 and
+  only SDK platform 36 is installed; `flutter_tts` 4.2.5 still applies the
+  Kotlin Gradle plugin, a warning under AGP 9, recheck before release);
   dev: `flutter_test`, `flutter_lints`, `flutter_launcher_icons`,
   `sqflite_common_ffi` 2.4.7.
   The `camera` package was removed in the spike (Option B, D5): Kotlin owns

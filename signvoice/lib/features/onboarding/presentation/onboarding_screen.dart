@@ -198,6 +198,7 @@ class _HandChoice extends StatelessWidget {
         ),
         const SizedBox(height: AppSpacing.md),
         SegmentedButton<DominantHand>(
+          showSelectedIcon: false,
           segments: const [
             ButtonSegment(value: DominantHand.right, label: Text('Right')),
             ButtonSegment(value: DominantHand.left, label: Text('Left')),
