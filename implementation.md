@@ -1,4 +1,4 @@
-# SignVoice: Implementation Plan (v3.5)
+# SignVoice: Implementation Plan (v3.6)
 
 Team: Abdul Mateen (FA24-BCS-064), Abdul Ahad (FA24-BCS-115)
 Course: Mobile Application Development (CSC303), BCS-5, COMSATS University Islamabad, Wah Campus
@@ -18,7 +18,9 @@ and fixes are Appendix F, and it records two user decisions (D14 changed,
 TFLite stays first). v3.5 is a fourth pass over the whole text after the
 v3.4 edits; its findings and fixes are Appendix G. No camera, ML or storage feature has been built yet;
 development starts only after the user confirms this version. Each phase
-ends at a gate that the team reviews before moving on. The plan has no
+ends at a gate that the team reviews before moving on. v3.6 (6 Dec 2026)
+records the spike results (10.4) and the switch to the public ISLR dataset
+(D17, 12.0). The plan has no
 dates on purpose (user decision): the team works until it is done, and the
 cut order of 2.2 applies only if the user calls for it.
 
@@ -190,11 +192,12 @@ by line, and the parity tests (13.6) prove they agree.
 - MediaPipe returns x and y normalised to [0, 1] by image width and height
   separately. Nothing else is applied in Kotlin.
 - **Handedness**: MediaPipe documents its handedness label as if the input
-  were a mirrored selfie image. On the unmirrored canonical frame the label is
-  therefore expected to be swapped. Kotlin converts it to the signer's real
-  hand and sends `"person_right"` or `"person_left"`. The spike verifies this
-  empirically (raise only the right hand, check the label on both cameras)
-  and records the result here.
+  were a mirrored selfie image, so v3.5 expected it to be swapped on the
+  unmirrored canonical frame. The spike showed otherwise (10.4, 6 Dec 2026):
+  on the upright unmirrored frame the label already names the signer's real
+  hand on both cameras. Kotlin maps `Right` to `"person_right"` and `Left`
+  to `"person_left"`, with no swap. The ISLR data (12.0) follows the same
+  convention.
 - The app is locked to portrait (14.1), so the canonical frame is always
   portrait.
 - Image sides: in the canonical frame the signer faces the camera, so the
@@ -535,14 +538,15 @@ widgets and `home_content.dart`, and the whole `assets/images/` folder
 | D2 | Android applicationId | Done: keep `com.signvoice.signvoice`. Never change it later: that moves the app's data folder and loses unpulled clips. TODO comments removed 6 Dec 2026 (9.3) |
 | D3 | Test phone | Done: Samsung Galaxy A15 (SM-A155F), Android 17, API 37; chipset (expected MediaTek Helio G99) and RAM recorded at Gate 0 with `getprop` |
 | D4 | Spoken and displayed language | English first; Urdu as a Could item |
-| D5 | How landmarks reach Flutter | Decided at Gate 1 (try Option A first, 10.2) |
+| D5 | How landmarks reach Flutter | Done (spike, 6 Dec 2026): Option B. Kotlin owns CameraX, the preview is a Flutter texture, only landmarks cross the channel (10.4) |
 | D6 | Packages (section 7) | Done (user, 6 Dec 2026): the whole section 7 list approved as a set; each package is still added only in the step that needs it, with its version pinned |
 | D7 | Who builds what | Done: one developer builds the whole app; the teammate is the second signer for recordings and tests (section 18) |
 | D8 | How the finished app is shared | Done: release APK file given to the teammate when the project is complete (16.3) |
 | D9 | (number retired in v3; not reused, so older notes stay unambiguous) | |
 | D10 | Permission handling | Done: add `permission_handler` (7) |
 | D11 | No login or accounts | Done (2.3) |
-| D12 | Model rate F | Decided at Gate 1 from measurement (4.2) |
+| D12 | Model rate F | Done (spike, 6 Dec 2026): F = 10 Hz, T = 16, from the measured p10 of 10 to 12 fps (10.4) |
+| D17 | Training data | Done (user, 6 Dec 2026): train on the public Google ISLR dataset (Kaggle `asl-signs`, 21 signers, about 380 clips per sign) instead of recording 180 clips per sign ourselves. Sorry and Help are not in it and were swapped for Bye and Sick. The team records only what the dataset lacks, and only if live testing shows the need (12.0) |
 | D13 | Visual direction | Done (9.7): palette taken from the launcher icon (deep teal, mint, cream), no stock photos, a drawn hand-landmark illustration instead, honest placeholder content only |
 | D14 | Which model ships | Done (changed in v3.4 by the user): choose everything on the development sessions, evaluate that model once on the untouched test sessions, then retrain with the same settings on **all** sessions and ship that model. The test numbers are reported as the estimate for the method; the acceptance test (15.1) and the continuous recordings (never trained on) give the numbers of the shipped app. The replay test (13.6) compares Python and Dart on the same model, so it stays valid. v3.3 shipped the development-only model, which threw away a third of the data of a two-signer model for no gain in honesty |
 | D15 | App version shown in About | Done: `AppInfo.version` constant, kept equal to `pubspec.yaml` by a unit test (`test/domain/app_info_test.dart`); no `package_info_plus` |
@@ -941,6 +945,59 @@ clips copied to the laptop. If Option A
 fails, try B. If B also fails, drop pose and use hand-only features (weaker
 on location; the report says so).
 
+### 10.4 Spike findings
+
+Started 6 Dec 2026 on branch `feature/s2-landmark-spike`. Phone results are
+filled in as each step is run on the Galaxy A15.
+
+Setup facts (from the package sources and Maven, 6 Dec 2026):
+- Versions: `camera` 0.12.2 with `camera_android_camerax` 0.7.6+4,
+  `tflite_flutter` 0.12.1, `path_provider` 2.1.6, MediaPipe
+  `tasks-vision` 1.3.0 (released 3 Dec 2026; the 0.10.x line is
+  superseded). Models: `hand_landmarker.task` (float16, 7.8 MB) and
+  `pose_landmarker_lite.task` (float16, 5.8 MB) from
+  `storage.googleapis.com/mediapipe-models/.../latest/`.
+- With `ImageFormatGroup.nv21`, the CameraX backend converts each
+  YUV_420_888 frame to one NV21 plane in Kotlin and copies it to Dart
+  (`ImageProxyUtils.getNv21Buffer`), row stride equal to the width. Option
+  A therefore costs two copies per frame (native to Dart, Dart to the
+  landmarker channel), as 10.2 expected.
+- Rotation sent to MediaPipe: the camera's `sensorOrientation`, since the
+  app is locked to portrait (device rotation 0) for both cameras.
+- Handedness: Kotlin swaps MediaPipe's label (`Left` becomes
+  `person_right`). Still to verify on the phone (step 2). The overlay draws
+  the signer's right hand in mint and the left in cream to make the check
+  quick.
+- Dummy model for step 3: `ml/tools/make_spike_model.py`, Conv1D body with
+  random weights, 49,993 parameters, 203 KB, input `[1, 24, 90]`, output
+  `[1, 9]`.
+
+Spike tool: Settings > Developer > Landmark spike (debug builds, or any
+build with `--dart-define=SIGNVOICE_CAPTURE=true`). It switches camera,
+resolution and delegate, shows processed fps (now, median, 10th
+percentile), Kotlin time, round trip, dropped frames and frames with 0, 1
+or 2 hands, saves the figures to `measurements/` in the app's external
+files folder, runs the TFLite probe, and records 4 s sample clips into
+`clips/<signer>_x01.jsonl` (4.3 format).
+
+Results:
+
+| Step | Result |
+|---|---|
+| 1 Option A end to end | Works, too slow: 6 fps median (debug), 6 / p10 4 (profile); the `camera` plugin delivered only 10 to 14 frames a second to Dart and convert plus hands cost about 80 ms. Replaced by Option B (D5) |
+| 2 Rotation, mirroring, handedness; Help hand loss | MediaPipe returns coordinates in the unrotated image even with a rotation option, so Kotlin now draws each frame upright into a reused bitmap first. On the upright unmirrored frame MediaPipe's handedness label **already** names the signer's real hand (checked with the right hand raised, both cameras): no swap (4.1 corrected). Help, phone propped: 578 of 601 frames had two hands, so Help was kept (later swapped for dataset reasons, 12.0) |
+| 3 TFLite builds and runs | Builds with AGP 9.1 after forcing `tflite_flutter`'s Kotlin target to JVM 11; dummy model inference 4.37 ms median on the main isolate |
+| 4 fps, Kotlin time, CPU/GPU, low/medium, debug vs release, heat | Option B, profile build, medium (640 x 480), CPU, pose every second frame on its own thread, camera asked for 30 fps (Camera2 AE target range): with hands in view median 14 fps, p10 12 (78 s); later runs 12 / 10 to 11. Stages: upright conversion 5 ms, hands 60 ms, pose 60 ms (parallel). GPU delegate slower on the Mali GPU (4 fps). Without the 30 fps request the sensor ran at about 15 fps indoors and processing halved it to 8. Measurements in `ml/reports/spike/` |
+| 5 Release build, R8, 16 KB alignment | `flutter build apk --release` works with MediaPipe after R8; `zipalign -c -P 16 -v 4` passes; both `.task` files are stored uncompressed |
+| 6 Merged manifest permissions | MediaPipe's `datatransport` telemetry added INTERNET and ACCESS_NETWORK_STATE, and the TFLite GPU library (no targetSdkVersion) implied READ_PHONE_STATE and storage permissions. All five removed with `tools:node="remove"`; the release APK now asks for CAMERA only |
+| 7 Sample clips and `adb pull` | Clips write in the 4.3 format at about 14 frames a second with pose on every second frame; `adb pull` from the external files folder works on Android 17. The test clips were deleted (signs not selected) |
+
+Gate 1 decisions from these results: Option B (D5), CPU delegate, medium
+resolution, minSdk 28 (MediaPipe 1.3.0 requires it), and F = 10 Hz with
+T = 16 (D12). The `camera` package is removed; CameraX 1.6.2 is a Gradle
+dependency of the app module instead (section 7).
+| 8 F decided | open |
+
 Gate 1: D5 and D12 decided; delegate and resolution fixed (4.1); capture
 build mode decided (11.1); spike measurements in 10.4 and the key numbers
 (F, fps, chipset) in CLAUDE.md; spike code kept
@@ -1083,6 +1140,53 @@ continuous recordings (3 per signer) pulled and committed; `sessions.csv` comple
 `ml/reports/data-note.md` lists clip counts per sign, signer and session.
 
 ## 12. Phase 3: Training and evaluation (laptop)
+
+### 12.0 Public dataset (v3.6, D17)
+
+Decided 6 Dec 2026 by the user: the model trains on the Google Isolated
+Sign Language Recognition dataset (Kaggle competition `asl-signs`, 2023):
+94,477 clips of 250 ASL signs by 21 Deaf signers, recorded on phones and
+already reduced to MediaPipe Holistic landmarks (no video). Licence: use is
+governed by the competition rules the team accepted on kaggle.com; the
+underlying PopSign videos are CC BY 4.0. The data stays in
+`ml/data/external/` (git-ignored) and is fetched with `ml/tools/fetch_islr.py`,
+which reads only the needed files out of the 40 GB zip with HTTP range
+requests (Kaggle's per-file API allows only a few files a minute).
+
+- **Sign set**: Hello, Thank you, Please, Yes, No, Water, **Bye**, **Sick**
+  plus "none". Sorry and Help are not in the dataset; the other public sets
+  that have them (ASL Citizen, WLASL) give about 30 clips per sign or less
+  and ASL Citizen only comes as one 42.8 GB archive. Bye pairs with Hello;
+  Sick fits the pharmacy and reception users. Drink and Hungry were not
+  chosen because they sit at the mouth next to Water and Thank you.
+- **Checked against our contract (6 Dec 2026, 461 clips)**: same 21 hand and
+  33 pose points; upright and unmirrored like 4.1 (pose point 11 has the
+  larger x; `right_hand` is the person's right hand, so no label swap);
+  frames have no timestamps, taken as 30 fps (`ISLR_FPS`); image size not
+  given, estimated from finger bone lengths at an aspect of 0.80, so the
+  clips are taken as 3:4 portrait (480 x 640), the shape of the app's camera
+  image; no handedness score and no pose visibility (both set to 1.0). 8 of
+  the 21 signers sign mainly with the left hand; each signer's dominant hand
+  is the hand seen in more frames, and 4.4 step 2 mirrors them.
+- **Clips are trimmed to the sign** (median 18 frames, about 0.6 s). Training
+  windows place the sign inside empty-hand lead-in and lead-out frames with
+  the pose held, and label windows by the overlap rule below. Segmentation
+  (12.1 first part) is not needed for ISLR clips.
+- **Splits by signer**, fixed by seed 7 before any training and saved in
+  `ml/data/islr_splits.json`: 4 test signers (the report's numbers), 3
+  validation signers (epoch count and per-sign thresholds, 12.3 rule), 14
+  training signers. This replaces the session splits of 12.3 for the
+  dataset model.
+- **"none"**: windows holding at most 20 percent of a sign, empty windows,
+  and clips of other ISLR signs (5 per sign for the 242 signs we do not use).
+  Resting and fidgeting hands are in no public dataset (Jester and HaGRID
+  were checked: low-resolution close-up video without shoulders, and single
+  photos without body points). If the live app fires on such movements, the
+  team records about 40 "none" clips in the capture screen.
+- **Time stretch** is widened to 0.7 to 1.4 because the ISLR frame rate is
+  assumed, not known.
+- Code: `ml/src/contract.py` (4.2, 4.4), `ml/src/islr.py` (conversion),
+  `ml/src/train_islr.py` (training, test, export to `ml/models/islr-<date>/`).
 
 ### 12.1 Segmentation and window labels
 

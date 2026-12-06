@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:signvoice/core/theme/app_colors.dart';
+import 'package:signvoice/features/recognition/domain/hand_topology.dart';
 
 /// Drawing of an open hand as MediaPipe sees it: 21 landmarks joined by the
 /// hand connections, inside camera viewfinder corners.
@@ -49,32 +50,9 @@ class _HandPainter extends CustomPainter {
     Offset(0.79, 0.34),
   ];
 
-  // MediaPipe HAND_CONNECTIONS.
-  static const List<(int, int)> _connections = [
-    (0, 1),
-    (1, 2),
-    (2, 3),
-    (3, 4),
-    (0, 5),
-    (5, 6),
-    (6, 7),
-    (7, 8),
-    (5, 9),
-    (9, 10),
-    (10, 11),
-    (11, 12),
-    (9, 13),
-    (13, 14),
-    (14, 15),
-    (15, 16),
-    (13, 17),
-    (0, 17),
-    (17, 18),
-    (18, 19),
-    (19, 20),
-  ];
+  static const List<(int, int)> _connections = HandTopology.connections;
 
-  static const List<int> _fingertips = [4, 8, 12, 16, 20];
+  static const List<int> _fingertips = HandTopology.fingertips;
 
   @override
   void paint(Canvas canvas, Size size) {
