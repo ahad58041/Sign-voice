@@ -15,11 +15,12 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
+        // Never change the application id: it would move the app's data folder
+        // and lose recorded clips (plan D2).
         applicationId = "com.signvoice.signvoice"
-        // You can update the following values to match your application needs.
-        // For more information, see: https://flutter.dev/to/review-gradle-config.
-        minSdk = flutter.minSdkVersion
+        // MediaPipe Tasks needs API 24. Pinned so a future Flutter default
+        // cannot change it silently (plan 9.3).
+        minSdk = 24
         targetSdk = flutter.targetSdkVersion
         // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION
         // is added automatically by Flutter. (https://developer.android.com/studio/build/configure-apk-splits#configure-APK-versions)
@@ -31,8 +32,8 @@ android {
 
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
+            // Debug keys until the release keystore exists (plan 15.3). Switching
+            // keys needs an uninstall, so pull all clips first (plan 11.2).
             signingConfig = signingConfigs.getByName("debug")
         }
     }
