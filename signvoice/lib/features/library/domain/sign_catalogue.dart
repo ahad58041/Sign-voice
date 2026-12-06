@@ -41,7 +41,7 @@ class SignEntry {
   final String displayText;
 
   /// Text spoken aloud. Usually the same as [displayText], but can be a
-  /// fuller phrase (Help is shown as "Help" and spoken as "I need help").
+  /// fuller phrase (Sick is shown as "Sick" and spoken as "I feel sick").
   final String spokenText;
 
   final SignCategory category;
@@ -120,21 +120,6 @@ abstract final class SignCatalogue {
       ],
     ),
     SignEntry(
-      id: 'sorry',
-      displayText: 'Sorry',
-      spokenText: 'Sorry',
-      category: SignCategory.greetings,
-      hands: 1,
-      handshape: 'Closed fist, thumb resting along the side',
-      location: 'Centre of the chest',
-      movement: 'Small circles',
-      steps: [
-        'Make a fist with your thumb resting along its side.',
-        'Place it on the centre of your chest.',
-        'Rub it in a small circle once or twice.',
-      ],
-    ),
-    SignEntry(
       id: 'yes',
       displayText: 'Yes',
       spokenText: 'Yes',
@@ -164,21 +149,6 @@ abstract final class SignCatalogue {
       ],
     ),
     SignEntry(
-      id: 'help',
-      displayText: 'Help',
-      spokenText: 'I need help',
-      category: SignCategory.needs,
-      hands: 2,
-      handshape: 'Thumbs-up fist resting on the open palm of the other hand',
-      location: 'In front of the chest',
-      movement: 'Both hands lift upward together',
-      steps: [
-        'Make a thumbs-up fist with your dominant hand.',
-        'Rest it on the flat, upturned palm of your other hand.',
-        'Lift both hands upward together.',
-      ],
-    ),
-    SignEntry(
       id: 'water',
       displayText: 'Water',
       spokenText: 'Water',
@@ -192,6 +162,38 @@ abstract final class SignCatalogue {
       steps: [
         'Hold up three fingers in a W shape.',
         'Tap the side of the index finger against your chin twice.',
+      ],
+    ),
+    SignEntry(
+      id: 'bye',
+      displayText: 'Bye',
+      spokenText: 'Bye',
+      category: SignCategory.greetings,
+      hands: 1,
+      handshape: 'Open hand, palm facing the other person',
+      location: 'Beside the head, at shoulder height',
+      movement: 'The fingers fold down and up together, a small wave',
+      steps: [
+        'Raise your open hand beside your head, palm facing out.',
+        'Fold the fingers down together and lift them again.',
+        'Repeat the fold two or three times.',
+      ],
+    ),
+    SignEntry(
+      id: 'sick',
+      displayText: 'Sick',
+      spokenText: 'I feel sick',
+      category: SignCategory.needs,
+      hands: 2,
+      handshape: 'Middle finger bent forward on both hands, other fingers open',
+      location: 'Forehead and stomach',
+      movement:
+          'Both middle fingers touch at the same time, with a small twist',
+      steps: [
+        'Bend the middle finger of each hand forward.',
+        'Touch your forehead with the dominant middle finger.',
+        'Touch your stomach with the other middle finger at the same time.',
+        'Give both hands a small twist.',
       ],
     ),
   ];
