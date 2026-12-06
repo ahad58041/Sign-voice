@@ -1,18 +1,22 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-
+import 'package:signvoice/core/app_scope.dart';
 import 'package:signvoice/core/constants/app_info.dart';
 import 'package:signvoice/core/constants/app_spacing.dart';
-import 'package:signvoice/core/services/service_factory.dart';
+import 'package:signvoice/core/services/settings_store.dart';
 import 'package:signvoice/core/widgets/brand_mark.dart';
 import 'package:signvoice/features/capture/presentation/landmark_spike_screen.dart';
 import 'package:signvoice/features/library/domain/sign_catalogue.dart';
+import 'package:signvoice/features/recognition/domain/landmarker_settings.dart';
+import 'package:signvoice/features/recognition/domain/model_assets.dart';
+import 'package:signvoice/features/recognition/domain/prediction_stabiliser.dart';
 import 'package:signvoice/features/settings/presentation/help_screen.dart';
 
-/// Settings tab: recognition facts, help, privacy and about.
-///
-/// Voice, vibration and camera preferences (plan 14.9) are added here when
-/// the features they control exist; nothing is shown that does not work.
+/// Settings tab (plan 14.9): speech, recognition and history preferences,
+/// help, privacy and about. Every switch is saved at once.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
@@ -35,83 +39,323 @@ class SettingsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final services = AppScope.of(context);
+    final settings = services.settings;
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.screen,
-          AppSpacing.md,
-          AppSpacing.screen,
-          AppSpacing.xxxl,
+      body: ListenableBuilder(
+        listenable: settings,
+        builder: (context, _) => ListView(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.screen,
+            AppSpacing.md,
+            AppSpacing.screen,
+            AppSpacing.xxxl,
+          ),
+          children: [
+            _Group(
+              title: 'Speech',
+              children: [
+                SwitchListTile(
+                  secondary: const Icon(Icons.record_voice_over_outlined),
+                  title: const Text('Speak phrases'),
+                  subtitle: const Text('Say each recognised sign out loud'),
+                  value: settings.autoSpeak,
+                  onChanged: (v) => settings.autoSpeak = v,
+                ),
+                _SliderTile(
+                  icon: Icons.speed_rounded,
+                  title: 'Speaking rate',
+                  value: settings.ttsRate,
+                  min: SettingsStore.minRate,
+                  max: SettingsStore.maxRate,
+                  describe: (v) => v < 0.42
+                      ? 'Slow'
+                      : v > 0.58
+                      ? 'Fast'
+                      : 'Normal',
+                  onChanged: (v) => settings.ttsRate = v,
+                ),
+                _SliderTile(
+                  icon: Icons.graphic_eq_rounded,
+                  title: 'Voice pitch',
+                  value: settings.ttsPitch,
+                  min: SettingsStore.minPitch,
+                  max: SettingsStore.maxPitch,
+                  describe: (v) => v < 0.9
+                      ? 'Lower'
+                      : v > 1.1
+                      ? 'Higher'
+                      : 'Normal',
+                  onChanged: (v) => settings.ttsPitch = v,
+                ),
+                ListTile(
+                  leading: const Icon(Icons.play_circle_outline_rounded),
+                  title: const Text('Test the voice'),
+                  subtitle: const Text('Says "Hello"'),
+                  onTap: () => unawaited(
+                    services.tts.speak(
+                      'Hello',
+                      rate: settings.ttsRate,
+                      pitch: settings.ttsPitch,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            _Group(
+              title: 'Recognition',
+              children: [
+                ListTile(
+                  leading: const Icon(Icons.back_hand_outlined),
+                  title: const Text('Signing hand'),
+                  subtitle: Padding(
+                    padding: const EdgeInsets.only(top: AppSpacing.sm),
+                    child: SegmentedButton<DominantHand>(
+                      segments: const [
+                        ButtonSegment(
+                          value: DominantHand.right,
+                          label: Text('Right'),
+                        ),
+                        ButtonSegment(
+                          value: DominantHand.left,
+                          label: Text('Left'),
+                        ),
+                      ],
+                      selected: {settings.dominantHand},
+                      onSelectionChanged: (c) =>
+                          settings.dominantHand = c.first,
+                    ),
+                  ),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.cameraswitch_outlined),
+                  title: const Text('Start with'),
+                  subtitle: Padding(
+                    padding: const EdgeInsets.only(top: AppSpacing.sm),
+                    child: SegmentedButton<CameraFacing>(
+                      segments: const [
+                        ButtonSegment(
+                          value: CameraFacing.front,
+                          label: Text('Front camera'),
+                        ),
+                        ButtonSegment(
+                          value: CameraFacing.back,
+                          label: Text('Back camera'),
+                        ),
+                      ],
+                      selected: {settings.defaultCamera},
+                      onSelectionChanged: (c) =>
+                          settings.defaultCamera = c.first,
+                    ),
+                  ),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.tune_rounded),
+                  title: const Text('Sensitivity'),
+                  subtitle: Padding(
+                    padding: const EdgeInsets.only(top: AppSpacing.sm),
+                    child: SegmentedButton<Sensitivity>(
+                      segments: const [
+                        ButtonSegment(
+                          value: Sensitivity.low,
+                          label: Text('Careful'),
+                        ),
+                        ButtonSegment(
+                          value: Sensitivity.normal,
+                          label: Text('Normal'),
+                        ),
+                        ButtonSegment(
+                          value: Sensitivity.high,
+                          label: Text('Eager'),
+                        ),
+                      ],
+                      selected: {settings.sensitivity},
+                      onSelectionChanged: (c) => settings.sensitivity = c.first,
+                    ),
+                  ),
+                ),
+                SwitchListTile(
+                  secondary: const Icon(Icons.vibration_rounded),
+                  title: const Text('Vibrate on each phrase'),
+                  value: settings.vibration,
+                  onChanged: (v) => settings.vibration = v,
+                ),
+                SwitchListTile(
+                  secondary: const Icon(Icons.scatter_plot_outlined),
+                  title: const Text('Show tracking points'),
+                  subtitle: const Text('Draw the hand and shoulder points'),
+                  value: settings.showOverlay,
+                  onChanged: (v) => settings.showOverlay = v,
+                ),
+                const ListTile(
+                  leading: Icon(Icons.sign_language_outlined),
+                  title: Text('Sign language'),
+                  subtitle: Text('American Sign Language (ASL)'),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.format_list_bulleted_rounded),
+                  title: const Text('Vocabulary'),
+                  subtitle: Text(
+                    '${SignCatalogue.length} signs, recognised one at a time',
+                  ),
+                ),
+              ],
+            ),
+            _Group(
+              title: 'History',
+              children: [
+                SwitchListTile(
+                  secondary: const Icon(Icons.history_rounded),
+                  title: const Text('Save phrases to history'),
+                  subtitle: const Text(
+                    'Off keeps no record of what was signed',
+                  ),
+                  value: settings.saveHistory,
+                  onChanged: (v) => settings.saveHistory = v,
+                ),
+              ],
+            ),
+            _Group(
+              title: 'Help',
+              children: [
+                ListTile(
+                  leading: const Icon(Icons.help_outline_rounded),
+                  title: const Text('How to sign clearly'),
+                  subtitle: const Text('Light, distance and background'),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => HelpScreen.open(context),
+                ),
+              ],
+            ),
+            const _Group(
+              title: 'Privacy',
+              children: [
+                ListTile(
+                  leading: Icon(Icons.lock_outline_rounded),
+                  title: Text('Everything stays on this phone'),
+                  subtitle: Text(
+                    'No account and no internet connection. Camera frames are '
+                    'processed on the phone and never saved or uploaded.',
+                  ),
+                ),
+              ],
+            ),
+            _Group(
+              title: 'About',
+              children: [
+                const ListTile(
+                  leading: Icon(Icons.info_outline_rounded),
+                  title: Text('Version'),
+                  subtitle: Text(AppInfo.version),
+                ),
+                const _ModelTile(),
+                const ListTile(
+                  leading: Icon(Icons.school_outlined),
+                  title: Text('Made by'),
+                  subtitle: Text(
+                    '${AppInfo.team}\n${AppInfo.course}\n${AppInfo.institution}',
+                  ),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.description_outlined),
+                  title: const Text('Open-source licences'),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => _showLicences(context),
+                ),
+              ],
+            ),
+            if (showDeveloperTools) const _DeveloperGroup(),
+          ],
         ),
-        children: [
-          _Group(
-            title: 'Recognition',
-            children: [
-              const ListTile(
-                leading: Icon(Icons.sign_language_outlined),
-                title: Text('Sign language'),
-                subtitle: Text('American Sign Language (ASL)'),
-              ),
-              ListTile(
-                leading: const Icon(Icons.format_list_bulleted_rounded),
-                title: const Text('Vocabulary'),
-                subtitle: Text(
-                  '${SignCatalogue.length} signs, recognised one at a time',
-                ),
-              ),
-            ],
-          ),
-          _Group(
-            title: 'Help',
-            children: [
-              ListTile(
-                leading: const Icon(Icons.help_outline_rounded),
-                title: const Text('How to sign clearly'),
-                subtitle: const Text('Light, distance and background'),
-                trailing: const Icon(Icons.chevron_right_rounded),
-                onTap: () => HelpScreen.open(context),
-              ),
-            ],
-          ),
-          const _Group(
-            title: 'Privacy',
-            children: [
-              ListTile(
-                leading: Icon(Icons.lock_outline_rounded),
-                title: Text('Everything stays on this phone'),
-                subtitle: Text(
-                  'No account and no internet connection. Camera frames are '
-                  'processed on the phone and never saved or uploaded.',
-                ),
-              ),
-            ],
-          ),
-          _Group(
-            title: 'About',
-            children: [
-              const ListTile(
-                leading: Icon(Icons.info_outline_rounded),
-                title: Text('Version'),
-                subtitle: Text(AppInfo.version),
-              ),
-              const ListTile(
-                leading: Icon(Icons.school_outlined),
-                title: Text('Made by'),
-                subtitle: Text(
-                  '${AppInfo.team}\n${AppInfo.course}\n${AppInfo.institution}',
-                ),
-              ),
-              ListTile(
-                leading: const Icon(Icons.description_outlined),
-                title: const Text('Open-source licences'),
-                trailing: const Icon(Icons.chevron_right_rounded),
-                onTap: () => _showLicences(context),
-              ),
-            ],
-          ),
-          if (showDeveloperTools) const _DeveloperGroup(),
-        ],
+      ),
+    );
+  }
+}
+
+/// Training date and test accuracy of the shipped model (plan 14.9), read
+/// from `model_info.json` so the number is never typed in by hand.
+class _ModelTile extends StatefulWidget {
+  const _ModelTile();
+
+  @override
+  State<_ModelTile> createState() => _ModelTileState();
+}
+
+class _ModelTileState extends State<_ModelTile> {
+  Future<String>? _summary;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _summary ??= _describe(DefaultAssetBundle.of(context));
+  }
+
+  static Future<String> _describe(AssetBundle bundle) async {
+    final json = jsonDecode(
+      await bundle.loadString(ModelAssets.info),
+    ) as Map<String, Object?>;
+    final date = json['trained_at'];
+    final accuracy = json['test_mean_sign_accuracy'];
+    final percent = accuracy is num ? (accuracy * 100).round() : null;
+    return [
+      if (date is String) 'Trained $date.',
+      if (percent != null)
+        'In testing it recognised about $percent percent of signs from '
+            'people it had never seen.',
+    ].join(' ');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<String>(
+      future: _summary,
+      builder: (context, snapshot) => ListTile(
+        leading: const Icon(Icons.model_training_outlined),
+        title: const Text('Sign model'),
+        subtitle: Text(
+          snapshot.hasError
+              ? 'Model details could not be read.'
+              : snapshot.data ?? 'Loading',
+        ),
+      ),
+    );
+  }
+}
+
+/// A labelled slider inside a list tile.
+class _SliderTile extends StatelessWidget {
+  const _SliderTile({
+    required this.icon,
+    required this.title,
+    required this.value,
+    required this.min,
+    required this.max,
+    required this.describe,
+    required this.onChanged,
+  });
+
+  final IconData icon;
+  final String title;
+  final double value;
+  final double min;
+  final double max;
+  final String Function(double) describe;
+  final ValueChanged<double> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      leading: Icon(icon),
+      title: Text('$title: ${describe(value)}'),
+      subtitle: Slider(
+        value: value,
+        min: min,
+        max: max,
+        divisions: 6,
+        label: describe(value),
+        semanticFormatterCallback: describe,
+        onChanged: onChanged,
       ),
     );
   }
@@ -123,7 +367,7 @@ class _DeveloperGroup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final services = createServiceFactory();
+    final services = AppScope.of(context).platform;
     return _Group(
       title: 'Developer',
       children: [

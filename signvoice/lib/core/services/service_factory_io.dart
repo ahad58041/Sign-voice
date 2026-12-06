@@ -2,11 +2,20 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:path_provider/path_provider.dart';
+import 'package:signvoice/core/services/camera_permissions.dart';
+import 'package:signvoice/core/services/device_channel.dart';
+import 'package:signvoice/core/services/flutter_tts_service.dart';
+import 'package:signvoice/core/services/platform_device_channel.dart';
 import 'package:signvoice/core/services/service_factory.dart';
+import 'package:signvoice/core/services/system_camera_permissions.dart';
+import 'package:signvoice/core/services/tts_service.dart';
+import 'package:signvoice/features/history/data/sqlite_history_repository.dart';
+import 'package:signvoice/features/history/domain/history_repository.dart';
 import 'package:signvoice/features/recognition/data/landmark_source.dart';
 import 'package:signvoice/features/recognition/data/platform_landmark_source.dart';
 import 'package:signvoice/features/recognition/data/sign_classifier.dart';
 import 'package:signvoice/features/recognition/data/tflite_sign_classifier.dart';
+import 'package:sqflite/sqflite.dart';
 import 'package:tflite_flutter/tflite_flutter.dart';
 
 /// Android implementations.
@@ -30,6 +39,20 @@ class _IoServiceFactory implements ServiceFactory {
 
   @override
   final ClassifierProbe classifierProbe = _TfliteProbe();
+
+  @override
+  final CameraPermissions cameraPermissions = const SystemCameraPermissions();
+
+  @override
+  final DeviceChannel device = PlatformDeviceChannel();
+
+  @override
+  TtsService createTts() => FlutterTtsService();
+
+  @override
+  HistoryRepository createHistoryRepository() =>
+      // sqflite puts a relative path in the app's databases folder.
+      SqliteHistoryRepository(factory: databaseFactory, path: 'signvoice.db');
 }
 
 class _FileCaptureStorage implements CaptureStorage {

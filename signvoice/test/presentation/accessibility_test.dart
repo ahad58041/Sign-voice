@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:signvoice/app.dart';
 
+import '../helpers/fakes.dart';
+
 /// Checks every tab against Flutter's accessibility guidelines: 48 dp tap
 /// targets, labelled tap targets and text contrast (CLAUDE.md section 5).
 void main() {
@@ -13,7 +15,7 @@ void main() {
       tester.view.devicePixelRatio = 2.625;
       addTearDown(tester.view.reset);
 
-      await tester.pumpWidget(const SignVoiceApp());
+      await tester.pumpWidget(SignVoiceApp(services: await testServices()));
       await tester.pumpAndSettle();
       await tester.tap(
         find.descendant(

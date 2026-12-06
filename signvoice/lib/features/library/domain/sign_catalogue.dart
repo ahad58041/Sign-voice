@@ -201,6 +201,14 @@ abstract final class SignCatalogue {
   /// Number of supported signs, shown on the dashboard and in Settings.
   static int get length => all.length;
 
+  /// The sign with [id] (a model label), or null for "none" or an unknown id.
+  static SignEntry? byId(String id) {
+    for (final sign in all) {
+      if (sign.id == id) return sign;
+    }
+    return null;
+  }
+
   /// Signs in [category], in catalogue order.
   static List<SignEntry> inCategory(SignCategory category) =>
       all.where((sign) => sign.category == category).toList();

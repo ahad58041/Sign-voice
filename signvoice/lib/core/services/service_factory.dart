@@ -1,6 +1,10 @@
+import 'package:signvoice/core/services/camera_permissions.dart';
+import 'package:signvoice/core/services/device_channel.dart';
 import 'package:signvoice/core/services/service_factory_stub.dart'
     if (dart.library.io) 'package:signvoice/core/services/service_factory_io.dart'
     as platform;
+import 'package:signvoice/core/services/tts_service.dart';
+import 'package:signvoice/features/history/domain/history_repository.dart';
 import 'package:signvoice/features/recognition/data/landmark_source.dart';
 import 'package:signvoice/features/recognition/data/sign_classifier.dart';
 
@@ -26,6 +30,18 @@ abstract interface class ServiceFactory {
 
   /// Times the sign model (spike tool, plan 10.3 step 3).
   ClassifierProbe get classifierProbe;
+
+  /// The camera permission.
+  CameraPermissions get cameraPermissions;
+
+  /// Vibration, keep-screen-on, TTS settings and media volume.
+  DeviceChannel get device;
+
+  /// The text-to-speech service (one per app).
+  TtsService createTts();
+
+  /// The history store (one per app); the database opens on first use.
+  HistoryRepository createHistoryRepository();
 }
 
 /// Appends clips and writes measurement files in the app's external files

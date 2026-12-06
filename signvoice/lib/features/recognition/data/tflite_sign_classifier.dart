@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/services.dart';
 import 'package:signvoice/features/recognition/data/sign_classifier.dart';
+import 'package:signvoice/features/recognition/domain/model_assets.dart';
 import 'package:signvoice/features/recognition/domain/model_info.dart';
 import 'package:tflite_flutter/tflite_flutter.dart';
 
@@ -13,9 +14,9 @@ import 'package:tflite_flutter/tflite_flutter.dart';
 class TfliteSignClassifier implements SignClassifier {
   TfliteSignClassifier({AssetBundle? bundle}) : _bundle = bundle ?? rootBundle;
 
-  static const String modelAsset = 'assets/models/signs.tflite';
-  static const String infoAsset = 'assets/models/model_info.json';
-  static const String labelsAsset = 'assets/models/labels.txt';
+  static const String modelAsset = ModelAssets.model;
+  static const String infoAsset = ModelAssets.info;
+  static const String labelsAsset = ModelAssets.labels;
 
   final AssetBundle _bundle;
   Interpreter? _interpreter;

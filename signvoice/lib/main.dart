@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'package:signvoice/app.dart';
+import 'package:signvoice/core/app_scope.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -18,5 +19,8 @@ Future<void> main() async {
     yield LicenseEntryWithLineBreaks(const ['Figtree'], licence);
   });
 
-  runApp(const SignVoiceApp());
+  // Settings load here (a few milliseconds, covered by the splash). The
+  // database, camera and model open later, on first use (plan 14.1).
+  final services = await AppServices.create();
+  runApp(SignVoiceApp(services: services));
 }

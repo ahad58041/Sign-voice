@@ -1,12 +1,17 @@
+import 'package:signvoice/core/services/camera_permissions.dart';
+import 'package:signvoice/core/services/device_channel.dart';
+import 'package:signvoice/core/services/flutter_tts_service.dart';
 import 'package:signvoice/core/services/service_factory.dart';
+import 'package:signvoice/core/services/tts_service.dart';
+import 'package:signvoice/features/history/domain/history_repository.dart';
 import 'package:signvoice/features/recognition/data/landmark_source.dart';
 import 'package:signvoice/features/recognition/data/sign_classifier.dart';
 
 /// Browser implementations: no camera, no files, no TFLite (plan 16.4).
-ServiceFactory createServiceFactory() => const _WebServiceFactory();
+ServiceFactory createServiceFactory() => _WebServiceFactory();
 
 class _WebServiceFactory implements ServiceFactory {
-  const _WebServiceFactory();
+  _WebServiceFactory();
 
   @override
   bool get supportsCamera => false;
@@ -27,6 +32,22 @@ class _WebServiceFactory implements ServiceFactory {
 
   @override
   ClassifierProbe get classifierProbe => const _NoProbe();
+
+  @override
+  final CameraPermissions cameraPermissions = FixedCameraPermissions(
+    CameraPermission.restricted,
+  );
+
+  @override
+  final DeviceChannel device = NoDeviceChannel();
+
+  /// The browser's own speech synthesis, so the preview can speak.
+  @override
+  TtsService createTts() => FlutterTtsService();
+
+  /// History lasts until the tab is closed (the preview has no database).
+  @override
+  HistoryRepository createHistoryRepository() => InMemoryHistoryRepository();
 }
 
 class _NoStorage implements CaptureStorage {
