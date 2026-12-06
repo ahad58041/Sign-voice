@@ -102,11 +102,16 @@ dashboard widgets, `home_content.dart` and `placeholder_screen.dart`.
   (never change it: that moves the app's data folder and loses clips).
 - Platforms: android (product target), ios (out of scope, untouched), web
   (UI previews only; the camera and MediaPipe do not work there).
-- Packages: only `flutter`; dev: `flutter_test`, `flutter_lints`,
-  `flutter_launcher_icons`. The full package list is in plan section 7; each
-  one is added only in the phase that needs it, after the user approves it.
+- Packages (pinned exactly): `camera` 0.12.2 (CameraX backend),
+  `tflite_flutter` 0.12.1, `path_provider` 2.1.6; dev: `flutter_test`,
+  `flutter_lints`, `flutter_launcher_icons`. Android Gradle:
+  `com.google.mediapipe:tasks-vision:1.3.0`. MediaPipe models
+  (`hand_landmarker.task`, `pose_landmarker_lite.task`, float16, fetched
+  6 Dec 2026) live in `android/app/src/main/assets/models/`, stored
+  uncompressed (`noCompress += "task"`). The rest of plan section 7 is
+  approved (D6) and added in the step that needs it.
 
-### Current code (after the UI refresh, plan 9.7)
+### Current code (UI refresh 9.7 plus the step 2 spike)
 
 ```
 lib/
@@ -123,10 +128,27 @@ lib/
                        presentation/ (library_screen, sign_detail_screen,
                        widgets/sign_list_tile)
   features/history/    history_screen (empty state until plan 14.8)
-  features/settings/   settings_screen, help_screen
+  features/settings/   settings_screen (hidden Developer group in debug or
+                       with --dart-define=SIGNVOICE_CAPTURE=true), help_screen
+  core/services/       service_factory (+ _io, _stub): the one conditional
+                       import (plan 16.4); camera source, clip storage, TFLite
+                       probe, device model
+  features/recognition/ domain/ (landmark_frame with clip JSON, landmarker_settings,
+                       contract_versions, hand_topology), data/ (landmark_source
+                       interface and errors, platform_landmark_source, channel
+                       codec), presentation/landmark_overlay
+  features/capture/    domain/ (clip_record, spike_stats), presentation/
+                       landmark_spike_screen (debug only, plan 10.3)
+android/.../kotlin/    MainActivity (registers channels), LandmarkerChannel
+                       (MediaPipe on one background thread; contract in the
+                       doc comment, same text as platform_landmark_source.dart)
+assets/models/spike_dummy.tflite (random weights, [1,24,90] -> [1,9];
+                       spike only, made by ml/tools/make_spike_model.py)
 assets/branding/icon.png (bundled brand mark), icon_foreground.png (not bundled)
 assets/fonts/Figtree-*.ttf, OFL.txt
 test/domain/sign_catalogue_test.dart, app_info_test.dart (version = pubspec, D15)
+test/domain/landmark_frame_test.dart (+ clip record), spike_stats_test.dart
+test/data/landmarker_channel_codec_test.dart
 test/presentation/app_test.dart, accessibility_test.dart
 ```
 
@@ -415,7 +437,10 @@ Mirroring the phone on the laptop: `scrcpy` (to be installed, plan 9.6).
 ## 9. Environment (Windows 11 laptop)
 
 - Shells: PowerShell and Git Bash. Python is `py -3` (not `python`); `uv`
-  installed. ML venv will use Python 3.12 (plan 9.6).
+  installed. ML venv: `ml/.venv`, Python 3.12.13, TensorFlow 2.22.0, numpy
+  2.5.5, Keras 3.16 (created 6 Dec 2026, pinned in `ml/requirements.txt`;
+  run with `ml/.venv/Scripts/python.exe`). The first TensorFlow import takes
+  a minute or two.
 - Node 24, Chrome at `C:/Program Files/Google/Chrome/Application/chrome.exe`.
 - Android SDK at `%LOCALAPPDATA%\Android\Sdk` (no Android Studio):
   platform 36, build-tools 36.0.0, platform-tools, cmdline-tools, NDK
@@ -428,7 +453,8 @@ Mirroring the phone on the laptop: `scrcpy` (to be installed, plan 9.6).
 - `flutter doctor`: no issues (5 Dec 2026).
 - Lints: the stricter set in section 6 is active; `flutter analyze` must
   stay at "No issues found".
-- **Disk space is tight**: about 12 GB free on C: (96 percent used, 5 Dec 2026). Check
+- **Disk space is tight**: about 8.7 GB free on C: after the ML venv and the
+  first MediaPipe build (97 percent used, 6 Dec 2026). Check
   `df -h /c` before large downloads (TensorFlow, Gradle caches).
 - Some HTTPS hosts fail with SEC_E_UNTRUSTED_ROOT (TLS interception); a retry
   sometimes works. GitHub API, jsdelivr and npm work. Use

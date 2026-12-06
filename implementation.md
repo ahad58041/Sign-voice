@@ -941,6 +941,54 @@ clips copied to the laptop. If Option A
 fails, try B. If B also fails, drop pose and use hand-only features (weaker
 on location; the report says so).
 
+### 10.4 Spike findings
+
+Started 6 Dec 2026 on branch `feature/s2-landmark-spike`. Phone results are
+filled in as each step is run on the Galaxy A15.
+
+Setup facts (from the package sources and Maven, 6 Dec 2026):
+- Versions: `camera` 0.12.2 with `camera_android_camerax` 0.7.6+4,
+  `tflite_flutter` 0.12.1, `path_provider` 2.1.6, MediaPipe
+  `tasks-vision` 1.3.0 (released 3 Dec 2026; the 0.10.x line is
+  superseded). Models: `hand_landmarker.task` (float16, 7.8 MB) and
+  `pose_landmarker_lite.task` (float16, 5.8 MB) from
+  `storage.googleapis.com/mediapipe-models/.../latest/`.
+- With `ImageFormatGroup.nv21`, the CameraX backend converts each
+  YUV_420_888 frame to one NV21 plane in Kotlin and copies it to Dart
+  (`ImageProxyUtils.getNv21Buffer`), row stride equal to the width. Option
+  A therefore costs two copies per frame (native to Dart, Dart to the
+  landmarker channel), as 10.2 expected.
+- Rotation sent to MediaPipe: the camera's `sensorOrientation`, since the
+  app is locked to portrait (device rotation 0) for both cameras.
+- Handedness: Kotlin swaps MediaPipe's label (`Left` becomes
+  `person_right`). Still to verify on the phone (step 2). The overlay draws
+  the signer's right hand in mint and the left in cream to make the check
+  quick.
+- Dummy model for step 3: `ml/tools/make_spike_model.py`, Conv1D body with
+  random weights, 49,993 parameters, 203 KB, input `[1, 24, 90]`, output
+  `[1, 9]`.
+
+Spike tool: Settings > Developer > Landmark spike (debug builds, or any
+build with `--dart-define=SIGNVOICE_CAPTURE=true`). It switches camera,
+resolution and delegate, shows processed fps (now, median, 10th
+percentile), Kotlin time, round trip, dropped frames and frames with 0, 1
+or 2 hands, saves the figures to `measurements/` in the app's external
+files folder, runs the TFLite probe, and records 4 s sample clips into
+`clips/<signer>_x01.jsonl` (4.3 format).
+
+Results:
+
+| Step | Result |
+|---|---|
+| 1 Option A end to end | open (phone) |
+| 2 Rotation, mirroring, handedness; Help hand loss | open (phone) |
+| 3 TFLite builds and runs | debug build: see below; inference time open (phone) |
+| 4 fps, Kotlin time, CPU/GPU, low/medium, debug vs release, heat | open (phone) |
+| 5 Release build, R8, 16 KB alignment | open |
+| 6 Merged manifest permissions | open |
+| 7 Sample clips and `adb pull` | open (phone) |
+| 8 F decided | open |
+
 Gate 1: D5 and D12 decided; delegate and resolution fixed (4.1); capture
 build mode decided (11.1); spike measurements in 10.4 and the key numbers
 (F, fps, chipset) in CLAUDE.md; spike code kept
