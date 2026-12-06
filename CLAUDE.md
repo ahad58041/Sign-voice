@@ -44,10 +44,12 @@ If the two disagree, stop and ask which one is right, then fix the wrong one.
 
 ### Work rule for this phase
 
-The user approved the UI refresh (plan 9.7, 5 Dec 2026) and on 6 Dec 2026
-said to start building the app on plan v3.5. Work goes in the plan's order
-(section 8), starting with Gate 0. Packages are still added only after the
-user approves them (D6), and each in the step that needs it.
+The user approved the UI refresh (plan 9.7, 5 Dec 2026). Building the
+features starts only after the user confirms plan v3.5 (said again on
+6 Dec 2026). Until then: plan edits, environment and Gate 0 setup (done:
+`build.gradle.kts`, `.gitignore`, `tools/check.ps1`) and UI polish on the
+existing screens when asked. Packages are added only after the user
+approves them (D6), each in the step that needs it.
 
 Test order (user rule, plan 16.4): every change the browser can show is
 checked first in Chrome at the phone's size, and only then installed and
@@ -382,6 +384,13 @@ large-text check at scale 2.0 on the phone, adaptive icon mask check (plan
 
 ## 8. Commands
 
+Full check from the project root (analyze, format, tests, web build, pytest
+once `ml/` exists; about 4 minutes, `-SkipWeb` for a quick run):
+
+```
+powershell -ExecutionPolicy Bypass -File tools/check.ps1
+```
+
 Run from `signvoice/`:
 
 ```
@@ -438,11 +447,27 @@ still to be recorded (`adb shell getprop ro.soc.model`,
 
 ### Git
 
-Repository on `main`, remote `origin` = the team's private GitHub
-repository (`ahad58041/mobile-project`). On 6 Dec 2026 everything up to
-plan v3.4 was committed in 29 small commits and pushed. Commit and push
-only when the user asks. GitHub is allowed; the no-cloud rule in section 10
-is about Anthropic-hosted storage.
+Remote `origin` = the team's private GitHub repository
+(`ahad58041/mobile-project`). On 6 Dec 2026 everything up to plan v3.4 was
+committed to `main` in 29 small commits and pushed; from then on the branch
+rule applies (user decision, 6 Dec 2026, plan 16.2):
+
+- `main` is the stable branch. Nothing is committed or pushed to `main`
+  directly; it only receives a merge from `develop` when the user confirms
+  (normally at a gate).
+- `develop` is the integration branch. All work starts from it.
+- Each piece of work gets its own branch from `develop`: `docs/<topic>`
+  for plan and CLAUDE.md changes, `chore/<topic>` for setup and tooling,
+  `feature/<step>-<topic>` for app and ML work (for example
+  `feature/s2-landmark-spike`), `fix/<topic>` for bugs.
+- On its own branch Claude commits at every checkpoint (small commits,
+  plain messages, no attribution) and pushes the branch to `origin`.
+- A branch is merged into `develop` (with `--no-ff`) only after
+  `tools/check.ps1` passes and, for anything the browser or phone can show,
+  after the 16.4 checks. Merging `develop` into `main` waits for the user.
+
+GitHub is allowed; the no-cloud rule in section 10 is about
+Anthropic-hosted storage.
 
 ## 10. User preferences (also in the global CLAUDE.md)
 
@@ -498,8 +523,10 @@ project that means the project skill `<name>`.
 The skills are general. Where one conflicts with this file or
 `implementation.md`, follow this file:
 
-- No commits unless the user asks (Superpowers and others suggest frequent
-  commits). Never create branches, worktrees or pull requests on your own.
+- Git follows the branch rule in section 9 (user, 6 Dec 2026): never
+  commit or push to `main`; work on a branch from `develop`, commit at
+  checkpoints there, push the branch. No worktrees. Pull requests only when
+  the user asks.
 - No new packages without the user's approval, and none of: `freezed`,
   `built_value`, `provider`, `get_it`, `riverpod`, `go_router`, `http`,
   `mockito`, `build_runner`, Pigeon, Patrol, Maestro. The architecture skill

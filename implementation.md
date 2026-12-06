@@ -532,7 +532,7 @@ widgets and `home_content.dart`, and the whole `assets/images/` folder
 |----|----------|--------|
 | D0 | Vocabulary size and choice | Done: 8 core everyday signs, stretch 15 |
 | D1 | Sign language | Done: ASL (limitation noted in 2.4) |
-| D2 | Android applicationId | Done: keep `com.signvoice.signvoice`. Never change it later: that moves the app's data folder and loses unpulled clips. Still open: delete the template TODO comments in `build.gradle.kts` (9.3) |
+| D2 | Android applicationId | Done: keep `com.signvoice.signvoice`. Never change it later: that moves the app's data folder and loses unpulled clips. TODO comments removed 6 Dec 2026 (9.3) |
 | D3 | Test phone | Done: Samsung Galaxy A15 (SM-A155F), Android 17, API 37; chipset (expected MediaTek Helio G99) and RAM recorded at Gate 0 with `getprop` |
 | D4 | Spoken and displayed language | English first; Urdu as a Could item |
 | D5 | How landmarks reach Flutter | Decided at Gate 1 (try Option A first, 10.2) |
@@ -671,9 +671,8 @@ the mark inside the central 66 percent, and regenerate.
   `android/app/build.gradle.kts` so a future Flutter default cannot silently
   change it.
 - `applicationId`: keep `com.signvoice.signvoice` (D2). Delete the template
-  TODO comments. (Both this and the explicit `minSdk = 24` above are still
-  open on 5 Dec 2026: `build.gradle.kts` still reads
-  `minSdk = flutter.minSdkVersion` and has the TODOs. Gate 0 item.)
+  TODO comments. (Both this and the explicit `minSdk = 24` above were done
+  on 6 Dec 2026.)
 - Portrait lock: done in 9.7 (`android:screenOrientation="portrait"` on the
   activity and `SystemChrome.setPreferredOrientations` in `main.dart`). Note: from Android 16 with target SDK 36 the system
   ignores orientation locks on large screens (600 dp and wider); phones are
@@ -759,8 +758,12 @@ State on 5 Dec 2026 (done unless marked):
 
 Gate 0: `flutter doctor` is green for Android (done); the current app runs
 on the phone (done, 9.7); phone model recorded (done; chipset and RAM still
-open); `build.gradle.kts` cleaned (9.3, open); `.gitignore` extended (9.4,
-open); icon work fixed and committed (done, mask check open); D6 approved; CLAUDE.md current (done); `tools/check.ps1` passes.
+open); phone screen size and density for the browser preview recorded
+(16.4, open); `build.gradle.kts` cleaned (9.3, done 6 Dec 2026);
+`.gitignore` extended (9.4, done 6 Dec 2026); icon work fixed and committed
+(done, mask check on the phone open); D6 approved (open); CLAUDE.md current
+(done); `tools/check.ps1` passes (done 6 Dec 2026: 22 tests and the web
+build).
 
 ### 9.7 UI review and refresh of the existing app (done 5 Dec 2026)
 
@@ -1792,11 +1795,24 @@ rehearsed twice.
 
 ### 16.2 Git
 
-Small commits with plain messages, only when the user asks. Claude never
-creates branches, worktrees or pull requests on its own (CLAUDE.md
-section 11); the developer may use feature branches if they want to.
-Pushing goes to `origin`, the private GitHub repository, and also happens
-only when the user asks.
+Branch rule (user, 6 Dec 2026; replaces the v3.5 text that forbade Claude
+from creating branches):
+
+- `main` is the stable branch. Nothing is committed or pushed to `main`
+  directly; it only receives a merge from `develop` when the user confirms
+  (normally at a gate).
+- `develop` is the integration branch. All work starts from it.
+- Each piece of work gets its own branch from `develop`: `docs/<topic>`
+  for plan and CLAUDE.md changes, `chore/<topic>` for setup and tooling,
+  `feature/<step>-<topic>` for app and ML work (for example
+  `feature/s2-landmark-spike`), `fix/<topic>` for bugs.
+- On its own branch Claude commits at every checkpoint (small commits,
+  plain messages, no attribution) and pushes the branch to `origin`.
+- A branch is merged into `develop` (with `--no-ff`) only after
+  `tools/check.ps1` passes and, for anything the browser or phone can show,
+  after the 16.4 checks. Merging `develop` into `main` waits for the user.
+
+`origin` is the team's private GitHub repository.
 
 ### 16.3 Sharing the finished app (D8)
 
@@ -1829,7 +1845,12 @@ phone.
    160, and that same ratio as the device pixel ratio. These are read once
    at Gate 0 and written in CLAUDE.md section 9; until then use 412 x 915 at
    2.625. Also look at one small phone (360 x 640) for overflow. Fix
-   everything visible here before moving on.
+   everything visible here before moving on. For automated looks (by
+   Claude, or before a commit): serve `build/web` locally and screenshot it
+   with headless Chrome inside a page that holds the app in an `<iframe>` of
+   exactly the phone's size. Chrome will not make a window narrower than
+   about 500 px, so a plain `--window-size=412,...` screenshot lays the app
+   out wider than the phone and gives a false result (seen on 6 Dec 2026).
 3. **Then the phone**: `flutter build apk --debug`, `adb install -r` (never
    `flutter install`, 9.6), and repeat the same checks on the real screen,
    plus everything the browser cannot show.
