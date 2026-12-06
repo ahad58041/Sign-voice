@@ -359,8 +359,10 @@ def val_score(model, by_split, clips, dominant, thresholds) -> dict[str, float]:
 def main() -> int:
     import tensorflow as tf
 
-    variant = sys.argv[1] if len(sys.argv) > 1 else VARIANT
-    copies = int(sys.argv[2]) if len(sys.argv) > 2 else COPIES
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    ship = "--ship" in sys.argv
+    variant = args[0] if args else VARIANT
+    copies = int(args[1]) if len(args) > 1 else COPIES
     clips, dominant, by_split, rng, (train_x, train_y, val_x, val_y) = prepare(copies)
     model, epochs = fit(train_x, train_y, val_x, val_y, variant)
 
@@ -397,6 +399,22 @@ def main() -> int:
     for i, row in enumerate(confusion):
         print(f"  {LABELS[i]:10s}", row.tolist())
 
+    if ship:
+        # D14: the shipped model trains on every signer with the same
+        # settings for the fixed epoch count; thresholds stay the ones
+        # chosen on the validation signers.
+        extra = by_split["val"] + by_split["test"]
+        ex, ey = build_set(extra, clips, dominant, rng, copies)
+        all_x = np.concatenate([train_x, ex])
+        all_y = np.concatenate([train_y, ey])
+        tf.keras.utils.set_random_seed(SEED)
+        counts = Counter(all_y.tolist())
+        weights = {c: len(all_y) / (len(LABELS) * counts[c]) for c in counts}
+        model = make_model(all_x, variant)
+        model.fit(all_x, one_hot(all_y), epochs=epochs, batch_size=128,
+                  class_weight=weights, verbose=2)
+        print(f"shipped model trained on all signers for {epochs} epochs", flush=True)
+
     # ---- export (plan 12.5)
     stamp = dt.date.today().isoformat()
     out = ML / "models" / f"islr-{stamp}"
@@ -407,7 +425,7 @@ def main() -> int:
     interpreter.allocate_tensors()
     inp = interpreter.get_input_details()[0]
     outp = interpreter.get_output_details()[0]
-    keras_out = model.predict(tx[:20], verbose=0)
+    keras_out = model.predict(tx[:20], verbose=0)  # the exported model
     worst = 0.0
     for i in range(min(20, len(tx))):
         interpreter.set_tensor(inp["index"], tx[i:i + 1])
@@ -435,6 +453,8 @@ def main() -> int:
         "tensorflow": tf.__version__, "numpy": np.__version__,
         "trained_at": stamp, "git_commit": commit,
         "data": "Google ISLR (Kaggle asl-signs), signer split in ml/data/islr_splits.json",
+        "shipped": "all signers (D14)" if ship else "development model",
+        "test_scores_from": "development model (trained without the test signers)",
         "test_mean_sign_accuracy": float(np.mean(list(per_sign.values()))),
         "test_per_sign_accuracy": per_sign,
         "test_none_recall": none_recall,
