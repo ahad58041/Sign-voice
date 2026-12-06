@@ -37,6 +37,18 @@ android {
             signingConfig = signingConfigs.getByName("debug")
         }
     }
+
+    // MediaPipe memory-maps its .task model files, which fails on compressed
+    // assets ("is probably compressed", plan 10.3 step 5).
+    androidResources {
+        noCompress += "task"
+    }
+}
+
+dependencies {
+    // Hand and pose landmarks (plan 7). One exact version, checked for 16 KB
+    // aligned native libraries in the release APK (plan 10.3 step 5).
+    implementation("com.google.mediapipe:tasks-vision:1.3.0")
 }
 
 kotlin {
