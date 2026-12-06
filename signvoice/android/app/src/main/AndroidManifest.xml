@@ -1,4 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- The only runtime permission SignVoice needs (plan 10.3 step 6). -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera.any" android:required="true" />
     <application
         android:label="SignVoice"
         android:name="${applicationName}"

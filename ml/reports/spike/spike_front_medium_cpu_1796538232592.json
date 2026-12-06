@@ -1,0 +1,27 @@
+{
+  "started": "2026-12-06T11:23:16.722165",
+  "saved": "2026-12-06T11:23:52.592598",
+  "camera": "front",
+  "landmarker": {
+    "hand_det": 0.7,
+    "hand_presence": 0.7,
+    "hand_track": 0.7,
+    "num_hands": 2,
+    "pose": "lite",
+    "delegate": "cpu",
+    "resolution": "medium"
+  },
+  "build": "debug",
+  "frames": 225,
+  "seconds": 34,
+  "median_fps": 6.0,
+  "p10_fps": 6.0,
+  "median_native_ms": 90.729153,
+  "p90_native_ms": 133.513308,
+  "median_round_trip_ms": 104.95399999999972,
+  "dropped": 264,
+  "frames_no_hand": 225,
+  "frames_one_hand": 0,
+  "frames_two_hands": 0,
+  "pose_frames": 0
+}

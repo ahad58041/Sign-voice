@@ -1,47 +1,53 @@
-/// Landmark source backed by the phone camera and the Kotlin MediaPipe
-/// channel (plan 10.2, Option A).
+/// Landmark source backed by Kotlin: CameraX and MediaPipe run natively, the
+/// preview arrives as a Flutter texture and only landmarks cross the channel
+/// (plan 10.2, Option B, chosen in the spike, 10.4).
 ///
 /// Channel contract (keep identical to the doc comment at the top of
 /// android/app/src/main/kotlin/com/signvoice/signvoice/LandmarkerChannel.kt):
 ///
-/// Channel name: "signvoice/landmarker", standard method codec, served in
-/// Kotlin on a background task queue and one single-thread executor.
+/// Method channel "signvoice/landmarker" (standard codec, main thread; all
+/// MediaPipe work runs on one single-thread executor that owns both
+/// landmarkers):
 ///
-/// start(args) -> null
+/// start(args) -> Map
 ///   contract: int           must equal Kotlin's CONTRACT_VERSION (plan 4.1)
+///   generation: int         echoed in every frame event (plan 10.2)
+///   facing: String          "front" or "back"
+///   resolution: String      "low" (320 x 240) or "medium" (640 x 480), 4:3
 ///   handDet, handPresence, handTrack: double   confidences, 0.0 to 1.0
 ///   numHands: int           1 or 2
 ///   delegate: String        "cpu" or "gpu"
-///   rotation: int           0, 90, 180 or 270: clockwise degrees that make
-///                           the camera image upright (sensor orientation)
-///   Errors: "contract_mismatch", "bad_args", "init_failed"
-///
-/// process(args) -> Map
-///   bytes: Uint8List        NV21, width * height * 3 / 2 bytes, row stride = width
-///   width, height: int      size of the unrotated camera image
-///   tMs: int                frame time on the session clock (plan 4.6),
-///                           strictly increasing within one start
-///   generation: int         echoed back unchanged (plan 10.2)
 ///   result:
-///     generation: int, tMs: int
+///     textureId: int        Flutter texture with the camera preview
+///     previewW, previewH: int   size of the preview buffer, unrotated
+///     quarterTurns: int     clockwise quarter turns Flutter applies to the
+///                           texture to make it upright (0 when the texture
+///                           is already upright)
+///   The preview buffer is never mirrored; Flutter mirrors the front preview
+///   for display (plan 4.1).
+///   Errors: "contract_mismatch", "bad_args", "camera_unavailable", "init_failed"
+///
+/// stop() -> null            unbinds the camera, releases the texture and
+///                           both landmarkers; safe to call twice
+///
+/// deviceModel() -> String    android.os.Build.MODEL, for clip headers (plan 4.3)
+///
+/// Event channel "signvoice/landmarks": one event per processed frame:
+///     generation: int, tMs: int  frame time from the camera timestamp,
+///                           relative to the first frame after start (plan 4.6)
 ///     imageW, imageH: int   upright size (portrait: imageW < imageH)
 ///     hands: List of { side: "person_right" | "person_left",
 ///                      score: double, lm: Float64List of 63 (x, y, z) * 21 }
 ///     pose: null, or { nose, l_shoulder, r_shoulder: Float64List of 3 (x, y, v) }
 ///           null on frames where pose did not run (every second frame, plan 4.2)
-///     nativeMs: double      time spent in Kotlin for this call
-///     stageMs: Float64List of 3: NV21 conversion, hand landmarker, pose
+///     nativeMs: double      time from the frame reaching Kotlin to its event
+///     stageMs: Float64List of 3: upright conversion, hand landmarker, pose
 ///                           landmarker (0 when pose did not run)
-///   Errors: "not_started", "bad_args", "process_failed"
-///
-/// close() -> null           releases both landmarkers; safe to call twice
-///
-/// deviceModel() -> String    android.os.Build.MODEL, for clip headers (plan 4.3)
+///   Errors on the event stream: "process_failed"
 library;
 
 import 'dart:async';
 
-import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -51,29 +57,43 @@ import 'package:signvoice/features/recognition/domain/contract_versions.dart';
 import 'package:signvoice/features/recognition/domain/landmark_frame.dart';
 import 'package:signvoice/features/recognition/domain/landmarker_settings.dart';
 
-/// Camera frames go to Kotlin with at most one in flight; frames that
-/// arrive meanwhile are dropped, so latency can never build up (plan 10.2).
+/// The camera preview texture as Kotlin reported it.
+class _PreviewTexture {
+  const _PreviewTexture({
+    required this.id,
+    required this.width,
+    required this.height,
+    required this.quarterTurns,
+  });
+
+  final int id;
+  final int width;
+  final int height;
+  final int quarterTurns;
+
+  /// Width over height after the texture is turned upright.
+  double get uprightAspect =>
+      quarterTurns.isOdd ? height / width : width / height;
+}
+
+/// Starts and stops the native camera and turns its events into
+/// [LandmarkFrame]s. CameraX drops frames while one is being processed, so
+/// at most one frame is in flight (plan 10.2).
 class PlatformLandmarkSource implements LandmarkSource {
-  PlatformLandmarkSource({MethodChannel? channel})
-    : _channel = channel ?? const MethodChannel(channelName);
+  PlatformLandmarkSource();
 
-  static const String channelName = 'signvoice/landmarker';
+  static const MethodChannel _methods = MethodChannel('signvoice/landmarker');
+  static const EventChannel _events = EventChannel('signvoice/landmarks');
 
-  final MethodChannel _channel;
   final StreamController<LandmarkFrame> _frames =
       StreamController<LandmarkFrame>.broadcast();
   final StreamController<FrameTiming> _timings =
       StreamController<FrameTiming>.broadcast();
+  final ValueNotifier<_PreviewTexture?> _preview = ValueNotifier(null);
 
-  /// The open camera, exposed so the preview can rebuild when it changes.
-  final ValueNotifier<CameraController?> controller = ValueNotifier(null);
-
-  final Stopwatch _clock = Stopwatch();
+  StreamSubscription<Object?>? _subscription;
   CameraFacing _facing = CameraFacing.front;
   int _generation = 0;
-  bool _inFlight = false;
-  int _dropped = 0;
-  int _lastTMs = -1;
   bool _disposed = false;
 
   /// Serialises start, stop and dispose: a new open waits for the previous
@@ -89,166 +109,104 @@ class PlatformLandmarkSource implements LandmarkSource {
   @override
   bool get previewMirrored => _facing == CameraFacing.front;
 
+  /// The phone model, for clip headers (plan 4.3).
+  static Future<String> deviceModel() async =>
+      await _methods.invokeMethod<String>('deviceModel') ?? 'unknown';
+
   @override
   Future<void> start(CameraFacing facing, LandmarkerSettings settings) {
     return _serialised(() async {
       await _stopNow();
+      if (_disposed) return;
       final generation = ++_generation;
       _facing = facing;
-
-      final cameras = await availableCameras();
-      final wanted = facing == CameraFacing.front
-          ? CameraLensDirection.front
-          : CameraLensDirection.back;
-      final description = cameras
-          .where((c) => c.lensDirection == wanted)
-          .firstOrNull;
-      if (description == null) {
-        throw CameraUnavailable('This phone has no ${facing.name} camera.');
-      }
-
-      final camera = CameraController(
-        description,
-        switch (settings.resolution) {
-          CameraResolution.low => ResolutionPreset.low,
-          CameraResolution.medium => ResolutionPreset.medium,
-        },
-        // The default also asks for the microphone, which SignVoice never
-        // uses (plan 10.2).
-        enableAudio: false,
-        imageFormatGroup: ImageFormatGroup.nv21,
+      _subscription ??= _events.receiveBroadcastStream().listen(
+        _onEvent,
+        onError: _onEventError,
       );
+      final Map<String, Object?>? reply;
       try {
-        await camera.initialize();
-      } on CameraException catch (e) {
-        await camera.dispose();
-        throw CameraUnavailable(e.description ?? e.code);
-      }
-      if (generation != _generation || _disposed) {
-        // Stopped or switched while the camera was opening (plan 13.4).
-        await camera.dispose();
-        return;
-      }
-
-      try {
-        await _channel.invokeMethod<void>('start', {
+        reply = await _methods.invokeMapMethod<String, Object?>('start', {
           'contract': ContractVersions.contract,
+          'generation': generation,
+          'facing': facing.name,
+          'resolution': settings.resolution.wireName,
           'handDet': settings.handDetection,
           'handPresence': settings.handPresence,
           'handTrack': settings.handTracking,
           'numHands': settings.numHands,
           'delegate': settings.delegate.wireName,
-          // The app is locked to portrait, so the sensor orientation alone
-          // makes the image upright for both cameras (plan 4.1).
-          'rotation': description.sensorOrientation,
         });
       } on PlatformException catch (e) {
-        await camera.dispose();
         throw _mapError(e);
       }
-
-      _inFlight = false;
-      _dropped = 0;
-      _lastTMs = -1;
-      _clock
-        ..reset()
-        ..start();
-      controller.value = camera;
-      await camera.startImageStream((image) => _onImage(image, generation));
+      if (reply case {
+        'textureId': final int id,
+        'previewW': final int width,
+        'previewH': final int height,
+        'quarterTurns': final int quarterTurns,
+      }) {
+        if (generation != _generation) return;
+        _preview.value = _PreviewTexture(
+          id: id,
+          width: width,
+          height: height,
+          quarterTurns: quarterTurns,
+        );
+      } else {
+        throw const LandmarkProcessingFailed('Malformed start reply');
+      }
     });
   }
 
-  void _onImage(CameraImage image, int generation) {
-    if (generation != _generation) return;
-    if (_inFlight) {
-      _dropped++;
-      return;
-    }
-    final tMs = _clock.elapsedMilliseconds;
-    if (tMs <= _lastTMs) {
-      // MediaPipe needs strictly increasing timestamps.
-      _dropped++;
-      return;
-    }
-    _lastTMs = tMs;
-    _inFlight = true;
-    final dropped = _dropped;
-    _dropped = 0;
-    unawaited(_process(image, generation, tMs, dropped));
-  }
-
-  Future<void> _process(
-    CameraImage image,
-    int generation,
-    int tMs,
-    int dropped,
-  ) async {
+  void _onEvent(Object? event) {
+    final ChannelResult result;
     try {
-      final reply = await _channel.invokeMethod<Object?>('process', {
-        'bytes': image.planes.first.bytes,
-        'width': image.width,
-        'height': image.height,
-        'tMs': tMs,
-        'generation': generation,
-      });
-      final result = LandmarkerChannelCodec.parseProcessResult(reply);
-      // A slow reply from before a camera switch never reaches the new
-      // window (plan 10.2).
-      if (result.generation != _generation || _frames.isClosed) return;
-      _frames.add(result.frame);
-      _timings.add(
-        FrameTiming(
-          tMs: tMs,
-          nativeMs: result.nativeMs,
-          stageMs: result.stageMs,
-          roundTripMs: _clock.elapsedMicroseconds / 1000 - tMs,
-          droppedSinceLast: dropped,
-        ),
-      );
-    } on PlatformException catch (e) {
-      if (generation == _generation && !_frames.isClosed) {
-        _frames.addError(_mapError(e));
-      }
+      result = LandmarkerChannelCodec.parseProcessResult(event);
     } on FormatException catch (e) {
       if (!_frames.isClosed) {
         _frames.addError(LandmarkProcessingFailed(e.message));
       }
-    } finally {
-      if (generation == _generation) _inFlight = false;
+      return;
     }
+    // Events from before a camera switch never reach the new window
+    // (plan 10.2).
+    if (result.generation != _generation || _frames.isClosed) return;
+    _frames.add(result.frame);
+    _timings.add(
+      FrameTiming(
+        tMs: result.frame.tMs,
+        nativeMs: result.nativeMs,
+        stageMs: result.stageMs,
+        // The whole path is native now; the channel hop adds well under a
+        // millisecond.
+        roundTripMs: result.nativeMs,
+        // CameraX drops frames itself and does not count them.
+        droppedSinceLast: 0,
+      ),
+    );
   }
 
-  /// The phone model, for clip headers (plan 4.3).
-  static Future<String> deviceModel() async =>
-      await const MethodChannel(channelName)
-          .invokeMethod<String>('deviceModel') ??
-      'unknown';
+  void _onEventError(Object error) {
+    if (_frames.isClosed) return;
+    _frames.addError(
+      error is PlatformException
+          ? _mapError(error)
+          : LandmarkProcessingFailed(error.toString()),
+    );
+  }
 
   @override
   Future<void> stop() => _serialised(_stopNow);
 
   Future<void> _stopNow() async {
     _generation++;
-    _clock.stop();
-    final camera = controller.value;
-    controller.value = null;
-    if (camera != null) {
-      if (camera.value.isStreamingImages) {
-        try {
-          await camera.stopImageStream();
-        } on CameraException {
-          // The camera may already be gone (another app took it); disposing
-          // below is still required.
-        }
-      }
-      await camera.dispose();
-    }
+    _preview.value = null;
     try {
-      await _channel.invokeMethod<void>('close');
+      await _methods.invokeMethod<void>('stop');
     } on MissingPluginException {
-      // Not on Android (tests); nothing to close.
+      // Not on Android (tests); nothing to stop.
     }
-    _inFlight = false;
   }
 
   @override
@@ -257,7 +215,9 @@ class PlatformLandmarkSource implements LandmarkSource {
       if (_disposed) return;
       _disposed = true;
       await _stopNow();
-      controller.dispose();
+      await _subscription?.cancel();
+      _subscription = null;
+      _preview.dispose();
       await _frames.close();
       await _timings.close();
     });
@@ -265,13 +225,23 @@ class PlatformLandmarkSource implements LandmarkSource {
 
   @override
   Widget buildPreview() {
-    return ValueListenableBuilder<CameraController?>(
-      valueListenable: controller,
-      builder: (context, camera, _) {
-        if (camera == null || !camera.value.isInitialized) {
-          return const ColoredBox(color: Colors.black);
+    return ValueListenableBuilder<_PreviewTexture?>(
+      valueListenable: _preview,
+      builder: (context, preview, _) {
+        if (preview == null) return const ColoredBox(color: Colors.black);
+        Widget view = RotatedBox(
+          quarterTurns: preview.quarterTurns,
+          child: AspectRatio(
+            aspectRatio: preview.width / preview.height,
+            child: Texture(textureId: preview.id),
+          ),
+        );
+        if (previewMirrored) {
+          // The buffer is never mirrored; mirroring the front preview is a
+          // display effect only (plan 4.1).
+          view = Transform.flip(flipX: true, child: view);
         }
-        return CameraPreview(camera);
+        return AspectRatio(aspectRatio: preview.uprightAspect, child: view);
       },
     );
   }
@@ -288,6 +258,7 @@ class PlatformLandmarkSource implements LandmarkSource {
     return switch (e.code) {
       'contract_mismatch' => ContractMismatch(message),
       'init_failed' => LandmarkerInitFailed(message),
+      'camera_unavailable' => CameraUnavailable(message),
       _ => LandmarkProcessingFailed(message),
     };
   }

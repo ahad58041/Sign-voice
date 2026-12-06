@@ -9,7 +9,12 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        landmarker = LandmarkerChannel(applicationContext, flutterEngine.dartExecutor.binaryMessenger)
+        landmarker = LandmarkerChannel(
+            applicationContext,
+            this,
+            flutterEngine.dartExecutor.binaryMessenger,
+            flutterEngine.renderer,
+        )
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
