@@ -1,8 +1,11 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'package:signvoice/core/constants/app_info.dart';
 import 'package:signvoice/core/constants/app_spacing.dart';
+import 'package:signvoice/core/services/service_factory.dart';
 import 'package:signvoice/core/widgets/brand_mark.dart';
+import 'package:signvoice/features/capture/presentation/landmark_spike_screen.dart';
 import 'package:signvoice/features/library/domain/sign_catalogue.dart';
 import 'package:signvoice/features/settings/presentation/help_screen.dart';
 
@@ -12,6 +15,11 @@ import 'package:signvoice/features/settings/presentation/help_screen.dart';
 /// the features they control exist; nothing is shown that does not work.
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
+
+  /// Developer tools show only in debug builds, or in a profile or release
+  /// build made with `--dart-define=SIGNVOICE_CAPTURE=true` (plan 11.1).
+  static const bool showDeveloperTools =
+      kDebugMode || bool.fromEnvironment('SIGNVOICE_CAPTURE');
 
   void _showLicences(BuildContext context) {
     showLicensePage(
@@ -102,8 +110,36 @@ class SettingsScreen extends StatelessWidget {
               ),
             ],
           ),
+          if (showDeveloperTools) const _DeveloperGroup(),
         ],
       ),
+    );
+  }
+}
+
+/// Hidden developer entries (plan 11.1); compiled out of normal releases.
+class _DeveloperGroup extends StatelessWidget {
+  const _DeveloperGroup();
+
+  @override
+  Widget build(BuildContext context) {
+    final services = createServiceFactory();
+    return _Group(
+      title: 'Developer',
+      children: [
+        ListTile(
+          leading: const Icon(Icons.biotech_outlined),
+          title: const Text('Landmark spike'),
+          subtitle: Text(
+            services.supportsCamera
+                ? 'Camera, MediaPipe and TFLite checks'
+                : 'Needs the phone; not available in the browser',
+          ),
+          trailing: const Icon(Icons.chevron_right_rounded),
+          enabled: services.supportsCamera,
+          onTap: () => LandmarkSpikeScreen.open(context, services),
+        ),
+      ],
     );
   }
 }

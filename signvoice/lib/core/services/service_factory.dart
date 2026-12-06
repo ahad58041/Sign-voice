@@ -1,0 +1,45 @@
+import 'package:signvoice/core/services/service_factory_stub.dart'
+    if (dart.library.io) 'package:signvoice/core/services/service_factory_io.dart'
+    as platform;
+import 'package:signvoice/features/recognition/data/landmark_source.dart';
+
+/// The one place that picks platform implementations (plan 16.4). On
+/// Android it returns the camera, file and TFLite implementations; in the
+/// browser, which is only a UI preview, those features report that they are
+/// not available, so the web build never imports `dart:io` or `dart:ffi`.
+abstract interface class ServiceFactory {
+  /// Whether the camera and MediaPipe exist on this platform.
+  bool get supportsCamera;
+
+  /// A new camera landmark source. Only call when [supportsCamera].
+  LandmarkSource createLandmarkSource();
+
+  /// The phone model written into clip headers (plan 4.3).
+  Future<String> deviceModel();
+
+  /// Storage for recorded clips and measurement files.
+  CaptureStorage get captureStorage;
+
+  /// Runs the spike's dummy TFLite model (plan 10.3 step 3).
+  ClassifierProbe get classifierProbe;
+}
+
+/// Appends clips and writes measurement files in the app's external files
+/// folder, where `adb pull` can reach them (plan 11.2).
+abstract interface class CaptureStorage {
+  /// Appends [line] to `clips/<fileName>` and returns the file's path.
+  Future<String> appendClip(String fileName, String line);
+
+  /// Writes [text] to `<folder>/<fileName>` and returns the file's path.
+  Future<String> writeFile(String folder, String fileName, String text);
+}
+
+/// Loads a TFLite model and times one inference per call.
+abstract interface class ClassifierProbe {
+  /// Loads the dummy model, runs it [runs] times on zeros, and returns a
+  /// one-line summary (input shape, output size, median time).
+  Future<String> run({int runs = 20});
+}
+
+/// The implementations for the platform this build runs on.
+ServiceFactory createServiceFactory() => platform.createServiceFactory();
