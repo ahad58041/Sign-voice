@@ -13,3 +13,6 @@ ml/data/raw/incoming/
 *.jks
 *.keystore
 signvoice/android/key.properties
+
+# Public datasets (Google ISLR): too large for git and under their own licence
+ml/data/external/
