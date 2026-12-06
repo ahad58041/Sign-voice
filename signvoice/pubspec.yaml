@@ -8,8 +8,11 @@ environment:
   sdk: ^3.13.0
 
 dependencies:
+  camera: 0.12.2
   flutter:
     sdk: flutter
+  path_provider: 2.1.6
+  tflite_flutter: 0.12.1
 
 dev_dependencies:
   flutter_launcher_icons: ^0.14.4
@@ -23,6 +26,8 @@ flutter:
   assets:
     - assets/branding/icon.png
     - assets/fonts/OFL.txt
+    # Spike only (plan 10.3 step 3); replaced by signs.tflite in step 4.
+    - assets/models/spike_dummy.tflite
 
   fonts:
     - family: Figtree
