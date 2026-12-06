@@ -3,7 +3,7 @@
 Team: Abdul Mateen (FA24-BCS-064), Abdul Ahad (FA24-BCS-115)
 Course: Mobile Application Development (CSC303), BCS-5, COMSATS University Islamabad, Wah Campus
 
-Status: PLAN ONLY, 5 Dec 2026. v3 is the result of a senior-level review of
+Status: CONFIRMED by the user on 6 Dec 2026; development has started (step 2). Written 5 Dec 2026. v3 is the result of a senior-level review of
 v2.1 against the real repository (Flutter 3.47, AGP 9.1, Gradle 9.3,
 Kotlin 2.4, Windows 11 laptop). Appendix A lists every v2.1 flaw and the
 section that fixes it; Appendix B keeps the v1 review as history. v3.1 adds
@@ -536,7 +536,7 @@ widgets and `home_content.dart`, and the whole `assets/images/` folder
 | D3 | Test phone | Done: Samsung Galaxy A15 (SM-A155F), Android 17, API 37; chipset (expected MediaTek Helio G99) and RAM recorded at Gate 0 with `getprop` |
 | D4 | Spoken and displayed language | English first; Urdu as a Could item |
 | D5 | How landmarks reach Flutter | Decided at Gate 1 (try Option A first, 10.2) |
-| D6 | Packages (section 7) | Approve as a set at Gate 0, add each in the step that needs it |
+| D6 | Packages (section 7) | Done (user, 6 Dec 2026): the whole section 7 list approved as a set; each package is still added only in the step that needs it, with its version pinned |
 | D7 | Who builds what | Done: one developer builds the whole app; the teammate is the second signer for recordings and tests (section 18) |
 | D8 | How the finished app is shared | Done: release APK file given to the teammate when the project is complete (16.3) |
 | D9 | (number retired in v3; not reused, so older notes stay unambiguous) | |
@@ -761,7 +761,7 @@ on the phone (done, 9.7); phone model recorded (done; chipset and RAM still
 open); phone screen size and density for the browser preview recorded
 (16.4, open); `build.gradle.kts` cleaned (9.3, done 6 Dec 2026);
 `.gitignore` extended (9.4, done 6 Dec 2026); icon work fixed and committed
-(done, mask check on the phone open); D6 approved (open); CLAUDE.md current
+(done, mask check on the phone open); D6 approved (done 6 Dec 2026); CLAUDE.md current
 (done); `tools/check.ps1` passes (done 6 Dec 2026: 22 tests and the web
 build).
 

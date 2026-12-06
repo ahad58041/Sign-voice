@@ -44,12 +44,11 @@ If the two disagree, stop and ask which one is right, then fix the wrong one.
 
 ### Work rule for this phase
 
-The user approved the UI refresh (plan 9.7, 5 Dec 2026). Building the
-features starts only after the user confirms plan v3.5 (said again on
-6 Dec 2026). Until then: plan edits, environment and Gate 0 setup (done:
-`build.gradle.kts`, `.gitignore`, `tools/check.ps1`) and UI polish on the
-existing screens when asked. Packages are added only after the user
-approves them (D6), each in the step that needs it.
+The user confirmed plan v3.5 and approved the section 7 package list (D6)
+on 6 Dec 2026. Development follows the order of plan section 8, starting
+with the step 2 spike. Each package is still added only in the step that
+needs it, with its version pinned; a package outside section 7 needs a new
+approval.
 
 Test order (user rule, plan 16.4): every change the browser can show is
 checked first in Chrome at the phone's size, and only then installed and
