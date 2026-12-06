@@ -44,9 +44,10 @@ class _RecentTranslationsState extends State<RecentTranslations> {
 
   void _reload() {
     if (!mounted) return;
-    setState(
-      () => _records = _history?.recent(limit: RecentTranslations.count),
-    );
+    final records = _history?.recent(limit: RecentTranslations.count);
+    setState(() {
+      _records = records;
+    });
   }
 
   void _speak(TranslationRecord record) {

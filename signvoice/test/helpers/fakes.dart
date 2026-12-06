@@ -136,7 +136,7 @@ class FakeServiceFactory implements ServiceFactory {
   FakeServiceFactory({
     this.supportsCamera = true,
     CameraPermission permission = CameraPermission.granted,
-    List<double> Function(int call)? this._script,
+    this._script,
   }) : cameraPermissions = FixedCameraPermissions(permission);
 
   @override

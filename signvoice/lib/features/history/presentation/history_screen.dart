@@ -24,6 +24,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
   Future<List<TranslationRecord>>? _records;
   HistoryRepository? _history;
 
+  /// Rows deleted on screen whose database delete may still be running. A
+  /// swiped row must leave the list in the same frame (Dismissible).
+  final Set<int> _hidden = {};
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -43,7 +47,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
   /// Reloads after a new phrase, a delete, an undo or a retry.
   void _reload() {
     if (!mounted) return;
-    setState(() => _records = _history?.recent());
+    final records = _history?.recent();
+    setState(() {
+      _records = records;
+    });
   }
 
   void _speak(TranslationRecord record) {
@@ -61,6 +68,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
   Future<void> _delete(TranslationRecord record) async {
     final history = AppScope.of(context).history;
     final messenger = ScaffoldMessenger.of(context);
+    setState(() {
+      _hidden.add(record.id);
+    });
     await history.delete(record.id);
     messenger
       ..hideCurrentSnackBar()
@@ -69,7 +79,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
           content: Text('Deleted "${record.phrase}"'),
           action: SnackBarAction(
             label: 'Undo',
-            onPressed: () => unawaited(history.restore(record)),
+            onPressed: () {
+              _hidden.remove(record.id);
+              unawaited(history.restore(record));
+            },
           ),
         ),
       );
@@ -148,7 +161,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
         ),
       );
     }
-    final records = snapshot.data;
+    final records = snapshot.data
+        ?.where((r) => !_hidden.contains(r.id))
+        .toList();
     if (records == null) {
       return const Center(child: CircularProgressIndicator());
     }
