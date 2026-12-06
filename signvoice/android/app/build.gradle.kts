@@ -18,9 +18,10 @@ android {
         // Never change the application id: it would move the app's data folder
         // and lose recorded clips (plan D2).
         applicationId = "com.signvoice.signvoice"
-        // MediaPipe Tasks needs API 24. Pinned so a future Flutter default
-        // cannot change it silently (plan 9.3).
-        minSdk = 24
+        // MediaPipe tasks-vision 1.3.0 declares minSdk 28 (Android 9). Pinned
+        // so a future Flutter default cannot change it silently (plan 9.3,
+        // raised from 24 in the spike, 10.4).
+        minSdk = 28
         targetSdk = flutter.targetSdkVersion
         // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION
         // is added automatically by Flutter. (https://developer.android.com/studio/build/configure-apk-splits#configure-APK-versions)
