@@ -60,40 +60,47 @@ class LiveCameraView extends StatelessWidget {
           listenable: Listenable.merge([session.status, session.slow]),
           builder: (context, _) => _StatusLayer(session: session),
         ),
-        SafeArea(
-          bottom: false,
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.sm),
-            child: Row(
-              children: [
-                _RoundButton(
-                  tooltip: 'Close',
-                  icon: Icons.close_rounded,
-                  onPressed: () => Navigator.of(context).maybePop(),
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                ValueListenableBuilder(
-                  valueListenable: session.status,
-                  builder: (context, status, _) =>
-                      _LiveIndicator(visible: _isLive(status)),
-                ),
-                const Spacer(),
-                _RoundButton(
-                  tooltip: session.facing == CameraFacing.front
-                      ? 'Use the back camera'
-                      : 'Use the front camera',
-                  icon: Icons.cameraswitch_outlined,
-                  onPressed: () => unawaited(session.switchCamera()),
-                ),
-                if (onOptions case final open?) ...[
-                  const SizedBox(width: AppSpacing.sm),
+        // Positioned: under StackFit.expand the row would get the whole
+        // height and centre its buttons vertically.
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          child: SafeArea(
+            bottom: false,
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.sm),
+              child: Row(
+                children: [
                   _RoundButton(
-                    tooltip: 'Options',
-                    icon: Icons.tune_rounded,
-                    onPressed: open,
+                    tooltip: 'Close',
+                    icon: Icons.close_rounded,
+                    onPressed: () => Navigator.of(context).maybePop(),
                   ),
+                  const SizedBox(width: AppSpacing.sm),
+                  ValueListenableBuilder(
+                    valueListenable: session.status,
+                    builder: (context, status, _) =>
+                        _LiveIndicator(visible: _isLive(status)),
+                  ),
+                  const Spacer(),
+                  _RoundButton(
+                    tooltip: session.facing == CameraFacing.front
+                        ? 'Use the back camera'
+                        : 'Use the front camera',
+                    icon: Icons.cameraswitch_outlined,
+                    onPressed: () => unawaited(session.switchCamera()),
+                  ),
+                  if (onOptions case final open?) ...[
+                    const SizedBox(width: AppSpacing.sm),
+                    _RoundButton(
+                      tooltip: 'Options',
+                      icon: Icons.tune_rounded,
+                      onPressed: open,
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
         ),
