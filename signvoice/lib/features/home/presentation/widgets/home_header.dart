@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
+import 'package:signvoice/core/app_scope.dart';
 import 'package:signvoice/core/constants/app_spacing.dart';
 import 'package:signvoice/core/theme/app_colors.dart';
 import 'package:signvoice/core/theme/app_text_styles.dart';
@@ -98,71 +101,93 @@ class HomeHeader extends StatelessWidget {
   }
 }
 
-/// Panel with the landmark drawing and a sample recognised phrase.
+/// Panel with the landmark drawing and a sample recognised phrase. The
+/// phrase pill is a real button: it speaks "Hello" with the app's voice
+/// settings, so users can hear what a translation sounds like.
 class _Viewfinder extends StatelessWidget {
   const _Viewfinder();
+
+  void _speakSample(BuildContext context) {
+    final services = AppScope.of(context);
+    unawaited(
+      services.tts.speak(
+        'Hello',
+        rate: services.settings.ttsRate,
+        pitch: services.settings.ttsPitch,
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
 
-    return Semantics(
-      label:
-          'Illustration: the camera tracks 21 points on the hand and '
-          'shows the recognised word, Hello.',
-      child: AspectRatio(
-        aspectRatio: 16 / 10,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: AppColors.inkRaised,
-            borderRadius: BorderRadius.circular(AppRadius.xl),
-          ),
-          child: Stack(
-            children: [
-              const Positioned.fill(
-                bottom: 40,
-                child: HandLandmarksIllustration(),
+    return AspectRatio(
+      aspectRatio: 16 / 10,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: AppColors.inkRaised,
+          borderRadius: BorderRadius.circular(AppRadius.xl),
+        ),
+        child: Stack(
+          children: [
+            Positioned.fill(
+              bottom: 40,
+              child: Semantics(
+                label: 'Illustration: the camera tracks 21 points on the hand.',
+                child: const HandLandmarksIllustration(),
               ),
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: AppSpacing.lg,
-                child: Center(
-                  child: ExcludeSemantics(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: AppColors.cream,
-                        borderRadius: BorderRadius.circular(AppRadius.pill),
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.lg,
-                          vertical: AppSpacing.sm,
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(
-                              Icons.volume_up_rounded,
-                              size: 18,
-                              color: AppColors.primary,
+            ),
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: AppSpacing.md,
+              child: Center(
+                // Its own button node; without `container` the tap action
+                // merges into the header and TalkBack reads one big block.
+                child: Semantics(
+                  container: true,
+                  button: true,
+                  child: Tooltip(
+                    message: 'Hear a sample: Hello',
+                    child: Material(
+                      color: AppColors.cream,
+                      shape: const StadiumBorder(),
+                      clipBehavior: Clip.antiAlias,
+                      child: InkWell(
+                        onTap: () => _speakSample(context),
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(minHeight: 48),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.xl,
                             ),
-                            const SizedBox(width: AppSpacing.sm),
-                            Text(
-                              'Hello',
-                              style: textTheme.titleSmall?.copyWith(
-                                color: AppColors.ink,
-                              ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.volume_up_rounded,
+                                  size: 20,
+                                  color: AppColors.primary,
+                                ),
+                                const SizedBox(width: AppSpacing.sm),
+                                Text(
+                                  'Hello',
+                                  style: textTheme.titleSmall?.copyWith(
+                                    color: AppColors.ink,
+                                  ),
+                                ),
+                              ],
                             ),
-                          ],
+                          ),
                         ),
                       ),
                     ),
                   ),
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
