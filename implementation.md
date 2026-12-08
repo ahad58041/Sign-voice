@@ -620,16 +620,18 @@ on the same line can be done in any order.
 Testing order for all app work: browser at phone size first, then the
 phone (16.4).
 
-Progress (6 Dec 2026): with the ISLR data (D17) replacing the team's
+Progress (8 Dec 2026): with the ISLR data (D17) replacing the team's
 recording sessions, steps 3 and 4 merged. Done on the laptop: the Dart
 pipeline with Python parity (13.2, 13.6 host tests), the TFLite classifier
 and model checks, `RecognitionSession` with permission, lifecycle and error
 states (13.1, 13.4, 13.5), the live screen (14.4), TTS (14.7),
 `DeviceChannel` (vibrate, keep screen on, TTS settings, media volume),
-settings (14.9), onboarding (14.3), history on sqflite (14.8, 14.11) and the
-dashboard's real recent translations (14.10). Not done: practice mode
-(14.12), sign animations (14.6, needs team recordings), the on-device
-tests and Gate 4 measurements (13.6, 13.7), which wait for the phone.
+settings (14.9), onboarding (14.3), history on sqflite (14.8, 14.11), the
+dashboard's real recent translations (14.10) and practice mode (14.12,
+`practice_attempts` in the shared app database, the camera view shared with
+the live screen). Not done: sign animations (14.6, needs team recordings),
+the on-device tests and Gate 4 measurements (13.6, 13.7), which wait for
+the phone.
 
 Recording sessions are easier with two people (one signs, one watches the
 capture screen's warnings), but the capture loop (11.1) lets one person

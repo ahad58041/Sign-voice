@@ -140,7 +140,9 @@ lib/
                        import (plan 16.4); settings_store (shared_preferences,
                        plan 14.9 keys), tts_service (+ flutter_tts_service),
                        device_channel (+ platform_device_channel), camera_
-                       permissions (+ system_camera_permissions)
+                       permissions (+ system_camera_permissions),
+                       app_database (one sqflite file for history and
+                       practice)
   features/shell/      app_shell (4 tabs, selectTab, PopScope back to Home)
   features/onboarding/ onboarding_screen (3 pages, signing hand, camera step)
   features/home/       home_screen + widgets/ (home_header, sign_of_the_day_card,
@@ -164,7 +166,10 @@ lib/
                        tflite_sign_classifier), presentation/
                        (recognition_session, landmark_overlay)
   features/translate/  presentation/live_translate_screen + widgets/
-                       (phrase_bar, recognition_message)
+                       (live_camera_view, phrase_bar, recognition_message)
+  features/practice/   domain/ (practice_round, practice_repository), data/
+                       sqlite_practice_repository, presentation/
+                       practice_screen (plan 14.12)
   features/capture/    domain/ (clip_record, spike_stats), presentation/
                        landmark_spike_screen (debug only, plan 10.3)
 android/.../kotlin/    MainActivity (registers channels), LandmarkerChannel
@@ -179,16 +184,18 @@ assets/fonts/Figtree-*.ttf, OFL.txt
 test/helpers/fakes.dart  FakeLandmarkSource, FakeServiceFactory, testServices
 test/domain/           catalogue, app_info, landmark_frame, spike_stats,
                        contract parity (fixtures from ml/), recognition_engine,
-                       model_assets, day_label
+                       model_assets, day_label, practice_round
 test/data/             landmarker_channel_codec, settings_store,
-                       sqlite_history_repository (sqflite_common_ffi)
+                       sqlite_history_repository,
+                       sqlite_practice_repository (sqflite_common_ffi)
 test/presentation/     app, accessibility (every tab), recognition_session,
-                       live_translate_screen, history_screen
+                       live_translate_screen, history_screen,
+                       practice_screen
 ```
 
 Every number on screen comes from `SignCatalogue`, the history repository
 or `model_info.json`; nothing is invented. Plan 14.10 lists what each part
-of the dashboard became. Not built yet: practice mode (14.12, Should),
+of the dashboard became. Practice mode (14.12) is built. Not built yet:
 sign animations (14.6, needs team recordings), dark theme.
 
 ### Target structure
