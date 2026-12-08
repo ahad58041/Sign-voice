@@ -218,8 +218,8 @@ class _RoundPanel extends StatelessWidget {
         'Sign "${sign.displayText}" now',
         lookedSign != null
             ? 'That looked like "${lookedSign.displayText}". '
-                  '${current!.listeningLeft.inSeconds + 1} s left.'
-            : '${current!.listeningLeft.inSeconds + 1} s left',
+                  '${current!.listeningSecondsLeft} s left.'
+            : '${current!.listeningSecondsLeft} s left',
       ),
       PracticePhase.success => (
         'Recognised',
