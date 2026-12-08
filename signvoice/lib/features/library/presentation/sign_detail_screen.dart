@@ -1,17 +1,21 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import 'package:signvoice/core/app_scope.dart';
 import 'package:signvoice/core/constants/app_spacing.dart';
 import 'package:signvoice/core/widgets/section_header.dart';
 import 'package:signvoice/core/widgets/sign_monogram.dart';
+import 'package:signvoice/features/library/data/sign_demo_assets.dart';
 import 'package:signvoice/features/library/domain/sign_catalogue.dart';
+import 'package:signvoice/features/library/presentation/widgets/sign_demo_view.dart';
 import 'package:signvoice/features/practice/presentation/practice_screen.dart';
 
 /// How to perform one sign: steps, and the handshape, location and movement
 /// the recogniser looks for.
 ///
-/// "Practise this sign" opens practice mode (plan 14.12). The recorded
-/// animation (plan 14.6) is added when the team has recorded it.
+/// The moving drawing is traced from a real signer's landmarks (ISLR,
+/// plan 12.0); "Practise this sign" opens practice mode (plan 14.12).
 class SignDetailScreen extends StatelessWidget {
   const SignDetailScreen({super.key, required this.sign});
 
@@ -64,6 +68,20 @@ class SignDetailScreen extends StatelessWidget {
                     ],
                   ),
                 ),
+                IconButton.filledTonal(
+                  tooltip: 'Hear "${sign.spokenText}"',
+                  icon: const Icon(Icons.volume_up_rounded),
+                  onPressed: () {
+                    final services = AppScope.of(context);
+                    unawaited(
+                      services.tts.speak(
+                        sign.spokenText,
+                        rate: services.settings.ttsRate,
+                        pitch: services.settings.ttsPitch,
+                      ),
+                    );
+                  },
+                ),
               ],
             ),
             const SizedBox(height: AppSpacing.lg),
@@ -75,6 +93,8 @@ class SignDetailScreen extends StatelessWidget {
                 _Tag(label: sign.handsLabel),
               ],
             ),
+            const SizedBox(height: AppSpacing.xl),
+            _Demo(sign: sign),
             const SizedBox(height: AppSpacing.xl),
             FilledButton.icon(
               onPressed: () => PracticeScreen.open(context, sign),
@@ -156,6 +176,37 @@ class SignDetailScreen extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// The moving drawing of the sign with its source line; nothing while the
+/// drawings load or if this sign has none.
+class _Demo extends StatelessWidget {
+  const _Demo({required this.sign});
+
+  final SignEntry sign;
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder(
+      future: SignDemoAssets.load(DefaultAssetBundle.of(context)),
+      builder: (context, snapshot) {
+        final demo = snapshot.data?[sign.id];
+        if (demo == null) return const SizedBox.shrink();
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SignDemoView(demo: demo, signName: sign.displayText),
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              "Traced from a Deaf signer's recording in Google's ASL sign "
+              'dataset. You see the signer as they face you.',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ],
+        );
+      },
     );
   }
 }

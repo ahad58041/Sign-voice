@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
 import 'package:signvoice/core/constants/app_spacing.dart';
-import 'package:signvoice/core/widgets/sign_monogram.dart';
 import 'package:signvoice/features/library/domain/sign_catalogue.dart';
+import 'package:signvoice/features/library/presentation/widgets/sign_demo_thumbnail.dart';
 
 /// Card showing one sign from the catalogue, chosen by the date. Tapping it
 /// opens the sign's detail page.
@@ -24,7 +24,7 @@ class SignOfTheDayCard extends StatelessWidget {
           padding: const EdgeInsets.all(AppSpacing.lg),
           child: Row(
             children: [
-              SignMonogram(text: sign.monogram, size: 56),
+              SignDemoThumbnail(sign: sign),
               const SizedBox(width: AppSpacing.lg),
               Expanded(
                 child: Column(
