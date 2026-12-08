@@ -84,12 +84,17 @@ class LiveCameraView extends StatelessWidget {
                         _LiveIndicator(visible: _isLive(status)),
                   ),
                   const Spacer(),
-                  _RoundButton(
-                    tooltip: session.facing == CameraFacing.front
-                        ? 'Use the back camera'
-                        : 'Use the front camera',
-                    icon: Icons.cameraswitch_outlined,
-                    onPressed: () => unawaited(session.switchCamera()),
+                  // The camera restarts on a switch, so the status changes and the
+                  // label follows the camera now in use.
+                  ValueListenableBuilder(
+                    valueListenable: session.status,
+                    builder: (context, _, _) => _RoundButton(
+                      tooltip: session.facing == CameraFacing.front
+                          ? 'Use the back camera'
+                          : 'Use the front camera',
+                      icon: Icons.cameraswitch_outlined,
+                      onPressed: () => unawaited(session.switchCamera()),
+                    ),
                   ),
                   if (onOptions case final open?) ...[
                     const SizedBox(width: AppSpacing.sm),

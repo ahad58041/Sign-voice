@@ -175,6 +175,8 @@ void main() {
     await tester.tap(find.byTooltip('Use the back camera'));
     await tester.pumpAndSettle();
     expect(platform.source.starts.length, 2);
+    // The button now offers the way back.
+    expect(find.byTooltip('Use the front camera'), findsOneWidget);
   });
 
   testWidgets('options change the saved settings', (tester) async {
