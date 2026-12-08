@@ -60,6 +60,33 @@ class LiveCameraView extends StatelessWidget {
           listenable: Listenable.merge([session.status, session.slow]),
           builder: (context, _) => _StatusLayer(session: session),
         ),
+        if (session.diagnostics)
+          Positioned(
+            left: AppSpacing.sm,
+            right: AppSpacing.sm,
+            top: MediaQuery.paddingOf(context).top + 72,
+            child: ExcludeSemantics(
+              child: ValueListenableBuilder(
+                valueListenable: session.diagnosticText,
+                builder: (context, text, _) => text == null
+                    ? const SizedBox.shrink()
+                    : DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: AppColors.ink.withValues(alpha: 0.8),
+                          borderRadius: BorderRadius.circular(AppRadius.sm),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.all(AppSpacing.sm),
+                          child: Text(
+                            text,
+                            style: Theme.of(context).textTheme.labelMedium
+                                ?.copyWith(color: AppColors.onDark),
+                          ),
+                        ),
+                      ),
+              ),
+            ),
+          ),
         // Positioned: under StackFit.expand the row would get the whole
         // height and centre its buttons vertically.
         Positioned(

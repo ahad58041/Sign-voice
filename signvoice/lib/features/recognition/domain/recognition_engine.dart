@@ -71,6 +71,10 @@ class RecognitionEngine {
   /// The current status.
   EngineStatus get status => _status;
 
+  /// The model output of the newest tick, in label order (diagnostics).
+  List<double>? get lastProbabilities => _lastProbabilities;
+  List<double>? _lastProbabilities;
+
   /// Adds one frame; classifies on every tick that this frame completes.
   EngineUpdate addFrame(LandmarkFrame frame) {
     final events = <StabiliserEvent>[];
@@ -92,6 +96,7 @@ class RecognitionEngine {
     _nextTickS = 0;
     _lastHandS = 0;
     _status = EngineStatus.warmingUp;
+    _lastProbabilities = null;
   }
 
   StabiliserEvent? _onGridFrame(GridFrame grid) {
@@ -126,6 +131,7 @@ class RecognitionEngine {
         'for ${info.labels.length} labels.',
       );
     }
+    _lastProbabilities = probabilities;
     return stabiliser.onTick(probabilities, timeS);
   }
 
