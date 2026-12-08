@@ -364,7 +364,8 @@ class _SliderTile extends StatelessWidget {
         max: max,
         divisions: 6,
         label: describe(value),
-        semanticFormatterCallback: describe,
+        // TalkBack reads only the slider node, so name what it sets.
+        semanticFormatterCallback: (v) => '$title, ${describe(v)}',
         onChanged: onChanged,
       ),
     );
