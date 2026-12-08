@@ -48,7 +48,7 @@ class _AppShellState extends State<AppShell> {
             ),
             const LibraryScreen(),
             const HistoryScreen(),
-            const SettingsScreen(),
+            SettingsScreen(onOpenLibrary: () => selectTab(AppShell.libraryTab)),
           ],
         ),
         bottomNavigationBar: DecoratedBox(

@@ -18,7 +18,10 @@ import 'package:signvoice/features/settings/presentation/help_screen.dart';
 /// Settings tab (plan 14.9): speech, recognition and history preferences,
 /// help, privacy and about. Every switch is saved at once.
 class SettingsScreen extends StatelessWidget {
-  const SettingsScreen({super.key});
+  const SettingsScreen({super.key, this.onOpenLibrary});
+
+  /// Switches to the Library tab; the vocabulary row is a link when set.
+  final VoidCallback? onOpenLibrary;
 
   /// Developer tools show only in debug builds, or in a profile or release
   /// build made with `--dart-define=SIGNVOICE_CAPTURE=true` (plan 11.1).
@@ -202,6 +205,10 @@ class SettingsScreen extends StatelessWidget {
                   subtitle: Text(
                     '${SignCatalogue.length} signs, recognised one at a time',
                   ),
+                  trailing: onOpenLibrary == null
+                      ? null
+                      : const Icon(Icons.chevron_right_rounded),
+                  onTap: onOpenLibrary,
                 ),
               ],
             ),

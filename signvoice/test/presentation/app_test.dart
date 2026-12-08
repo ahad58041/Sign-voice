@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:signvoice/app.dart';
+import 'package:signvoice/core/services/tts_service.dart';
 import 'package:signvoice/features/library/domain/sign_catalogue.dart';
 import 'package:signvoice/features/library/presentation/sign_detail_screen.dart';
 import 'package:signvoice/features/translate/presentation/live_translate_screen.dart';
@@ -45,6 +48,19 @@ void main() {
     expect(find.textContaining('50'), findsNothing);
     expect(find.textContaining('Welcome back'), findsNothing);
     expect(find.byIcon(Icons.notifications_none_rounded), findsNothing);
+  });
+
+  testWidgets('the sample phrase on the header speaks Hello', (tester) async {
+    final services = await testServices();
+    tester.view.physicalSize = const Size(1080, 3200);
+    tester.view.devicePixelRatio = 2.625;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(SignVoiceApp(services: services));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Hear a sample: Hello'));
+    await tester.pump();
+    expect((services.tts as SilentTtsService).spoken, ['Hello']);
   });
 
   testWidgets('start translating opens the live screen', (tester) async {
@@ -181,5 +197,46 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Face the light'), findsOneWidget);
+  });
+
+  testWidgets('the vocabulary row in settings opens the Library tab', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    await openTab(tester, 'Settings');
+
+    await tester.scrollUntilVisible(
+      find.text('Vocabulary'),
+      300,
+      scrollable: find.byType(Scrollable).last,
+    );
+    // The row sits just above the navigation bar at this size, so call
+    // its tap handler instead of hit-testing near the bar's edge.
+    final row = tester.widget<ListTile>(
+      find.ancestor(
+        of: find.text('Vocabulary'),
+        matching: find.byType(ListTile),
+      ),
+    );
+    row.onTap!();
+    await tester.pumpAndSettle();
+
+    final bar = tester.widget<NavigationBar>(find.byType(NavigationBar));
+    expect(bar.selectedIndex, 1);
+  });
+
+  testWidgets('the sign detail page speaks the sign', (tester) async {
+    final services = await testServices();
+    await tester.pumpWidget(SignVoiceApp(services: services));
+    await tester.pumpAndSettle();
+    final sign = SignCatalogue.byId('thank_you')!;
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+    unawaited(SignDetailScreen.open(navigator.context, sign));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Hear "${sign.spokenText}"'));
+    await tester.pump();
+
+    expect((services.tts as SilentTtsService).spoken, [sign.spokenText]);
   });
 }
