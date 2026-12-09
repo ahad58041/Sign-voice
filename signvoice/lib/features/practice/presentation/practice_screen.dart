@@ -9,6 +9,7 @@ import 'package:signvoice/core/theme/app_colors.dart';
 import 'package:signvoice/features/library/domain/sign_catalogue.dart';
 import 'package:signvoice/features/practice/domain/practice_round.dart';
 import 'package:signvoice/features/recognition/presentation/recognition_session.dart';
+import 'package:signvoice/features/settings/presentation/settings_screen.dart';
 import 'package:signvoice/features/translate/presentation/widgets/live_camera_view.dart';
 import 'package:signvoice/features/translate/presentation/widgets/recognition_message.dart';
 
@@ -67,6 +68,7 @@ class _PracticeScreenState extends State<PracticeScreen>
       facing: settings.defaultCamera,
       leftHanded: settings.dominantHand == DominantHand.left,
       sensitivity: settings.sensitivity,
+      diagnostics: SettingsScreen.showDeveloperTools,
     );
     _session = session;
     _events = session.events.listen(_onEvent);
@@ -218,8 +220,8 @@ class _RoundPanel extends StatelessWidget {
         'Sign "${sign.displayText}" now',
         lookedSign != null
             ? 'That looked like "${lookedSign.displayText}". '
-                  '${current!.listeningLeft.inSeconds + 1} s left.'
-            : '${current!.listeningLeft.inSeconds + 1} s left',
+                  '${current!.listeningSecondsLeft} s left.'
+            : '${current!.listeningSecondsLeft} s left',
       ),
       PracticePhase.success => (
         'Recognised',

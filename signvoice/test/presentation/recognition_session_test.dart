@@ -41,6 +41,7 @@ void main() {
   RecognitionSession session({
     SignClassifier? classifier,
     List<double> Function(int call)? script,
+    bool diagnostics = false,
   }) {
     final s = RecognitionSession(
       source: source,
@@ -48,6 +49,7 @@ void main() {
       permissions: permissions,
       facing: CameraFacing.front,
       leftHanded: false,
+      diagnostics: diagnostics,
     );
     addTearDown(s.dispose);
     return s;
@@ -83,6 +85,20 @@ void main() {
     await feed(20);
     expect(events.map((e) => e.label), ['water']);
     expect(events.single.confidence, closeTo(0.95, 1e-9));
+  });
+
+  test('diagnostics show the frame rate and the top labels', () async {
+    final s = session(script: (_) => probs('water'), diagnostics: true);
+    await s.start();
+    await feed(20);
+    expect(s.diagnosticText.value, startsWith('10 fps | water 0.95'));
+  });
+
+  test('without diagnostics nothing is published', () async {
+    final s = session(script: (_) => probs('water'));
+    await s.start();
+    await feed(20);
+    expect(s.diagnosticText.value, isNull);
   });
 
   test('no hands and no shoulders are reported', () async {

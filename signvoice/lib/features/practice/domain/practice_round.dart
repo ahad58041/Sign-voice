@@ -54,6 +54,10 @@ class PracticeRound {
     return left.isNegative ? Duration.zero : left;
   }
 
+  /// Whole seconds left to sign, rounded up: 10 at the start of listening,
+  /// 1 in the last second.
+  int get listeningSecondsLeft => (listeningLeft.inMilliseconds / 1000).ceil();
+
   /// The last other sign that fired while listening ("That looked like").
   String? get lookedLike => _lookedLike;
 

@@ -89,8 +89,12 @@ class RecognitionSession {
     required this.leftHanded,
     this.sensitivity = Sensitivity.normal,
     this.landmarkerSettings = const LandmarkerSettings(),
+    this.diagnostics = false,
     DateTime Function()? clock,
   }) : _clock = clock ?? DateTime.now;
+
+  /// Developer builds: publish [diagnosticText] and log each tick.
+  final bool diagnostics;
 
   final LandmarkSource source;
   final SignClassifier classifier;
@@ -133,6 +137,13 @@ class RecognitionSession {
 
   /// True while the phone processes fewer than F frames a second.
   ValueListenable<bool> get slow => _slow;
+
+  /// With [diagnostics]: the frame rate over the last second and the
+  /// model's three most likely labels, for example
+  /// "14.0 fps | hello 0.62, none 0.21, bye 0.09".
+  ValueListenable<String?> get diagnosticText => _diagnosticText;
+  final ValueNotifier<String?> _diagnosticText = ValueNotifier(null);
+  List<double>? _shownProbabilities;
 
   /// Recognised signs.
   Stream<RecognitionEvent> get events => _events.stream;
@@ -223,6 +234,7 @@ class RecognitionSession {
     _status.dispose();
     _frame.dispose();
     _slow.dispose();
+    _diagnosticText.dispose();
   }
 
   Future<void> _start({required bool ask}) async {
@@ -319,6 +331,7 @@ class RecognitionSession {
       EngineStatus.noHands => RecognitionStatus.noHands,
       EngineStatus.noShoulders => RecognitionStatus.noShoulders,
     });
+    if (diagnostics) _updateDiagnostics(engine, frame.tMs);
     for (final event in update.events) {
       _events.add(
         RecognitionEvent(
@@ -328,6 +341,25 @@ class RecognitionSession {
         ),
       );
     }
+  }
+
+  void _updateDiagnostics(RecognitionEngine engine, int tMs) {
+    final probabilities = engine.lastProbabilities;
+    final fps = _recentFrames.where((t) => t > tMs - 1000).length;
+    final labels = engine.info.labels;
+    var text = '$fps fps';
+    if (probabilities != null) {
+      final order = List<int>.generate(probabilities.length, (i) => i)
+        ..sort((a, b) => probabilities[b].compareTo(probabilities[a]));
+      text +=
+          ' | ${order.take(3).map((i) => '${labels[i]} ${probabilities[i].toStringAsFixed(2)}').join(', ')}';
+      if (!identical(probabilities, _shownProbabilities)) {
+        _shownProbabilities = probabilities;
+        // One line per tick (5 a second), read with adb logcat.
+        debugPrint('SignVoice tick: $text');
+      }
+    }
+    _diagnosticText.value = text;
   }
 
   void _onFrameError(Object error) {

@@ -8,6 +8,7 @@ import 'package:signvoice/core/services/tts_service.dart';
 import 'package:signvoice/core/theme/app_colors.dart';
 import 'package:signvoice/features/library/domain/sign_catalogue.dart';
 import 'package:signvoice/features/recognition/presentation/recognition_session.dart';
+import 'package:signvoice/features/settings/presentation/settings_screen.dart';
 import 'package:signvoice/features/translate/presentation/widgets/live_camera_view.dart';
 import 'package:signvoice/features/translate/presentation/widgets/phrase_bar.dart';
 import 'package:signvoice/features/translate/presentation/widgets/recognition_message.dart';
@@ -73,6 +74,7 @@ class _LiveTranslateScreenState extends State<LiveTranslateScreen>
       facing: settings.defaultCamera,
       leftHanded: settings.dominantHand == DominantHand.left,
       sensitivity: settings.sensitivity,
+      diagnostics: SettingsScreen.showDeveloperTools,
     );
     _session = session;
     _events = session.events.listen(_onEvent);

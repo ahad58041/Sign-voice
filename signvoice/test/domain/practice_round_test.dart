@@ -16,6 +16,18 @@ void main() {
     r.update(s(3));
     expect(r.phase, PracticePhase.listening);
     expect(r.listeningLeft, s(10));
+    expect(r.listeningSecondsLeft, 10);
+  });
+
+  test('whole seconds left round up and never exceed the limit', () {
+    final r = PracticeRound(target: 'yes')..update(s(3));
+    expect(r.listeningSecondsLeft, 10);
+    r.update(s(3.1));
+    expect(r.listeningSecondsLeft, 10);
+    r.update(s(4));
+    expect(r.listeningSecondsLeft, 9);
+    r.update(s(12.95));
+    expect(r.listeningSecondsLeft, 1);
   });
 
   test('the target sign in time is a success', () {

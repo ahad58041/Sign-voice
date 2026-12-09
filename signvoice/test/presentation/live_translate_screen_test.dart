@@ -156,11 +156,27 @@ void main() {
     expect(find.textContaining('Step back'), findsOneWidget);
   });
 
+  testWidgets('the camera controls sit along the top edge', (tester) async {
+    await pumpLive(tester);
+
+    // Phone height is 2400 / 2.625 = 914 dp; the controls were once
+    // centred at about 400 dp.
+    for (final tooltip in ['Close', 'Use the back camera', 'Options']) {
+      expect(
+        tester.getCenter(find.byTooltip(tooltip)).dy,
+        lessThan(120),
+        reason: tooltip,
+      );
+    }
+  });
+
   testWidgets('switching camera restarts on the back camera', (tester) async {
     await pumpLive(tester);
     await tester.tap(find.byTooltip('Use the back camera'));
     await tester.pumpAndSettle();
     expect(platform.source.starts.length, 2);
+    // The button now offers the way back.
+    expect(find.byTooltip('Use the front camera'), findsOneWidget);
   });
 
   testWidgets('options change the saved settings', (tester) async {
