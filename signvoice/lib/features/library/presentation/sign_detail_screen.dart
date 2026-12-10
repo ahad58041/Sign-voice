@@ -196,11 +196,15 @@ class _Demo extends StatelessWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            SignDemoView(demo: demo, signName: sign.displayText),
+            SignDemoView(
+              signId: sign.id,
+              demo: demo,
+              signName: sign.displayText,
+            ),
             const SizedBox(height: AppSpacing.sm),
             Text(
-              "Drag to turn the signer. Moves like a Deaf signer's "
-              "recording in Google's ASL dataset.",
+              "The signer moves like a Deaf signer's recording in "
+              "Google's ASL dataset.",
               style: Theme.of(context).textTheme.bodySmall,
             ),
           ],

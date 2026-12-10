@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:signvoice/features/library/domain/sign_demo.dart';
-import 'package:signvoice/features/library/presentation/widgets/avatar_painter.dart';
+import 'package:signvoice/features/library/presentation/widgets/sign_clip_player.dart';
 import 'package:signvoice/features/library/presentation/widgets/sign_demo_view.dart';
 
 SignDemo _demo() {
@@ -25,7 +25,9 @@ Widget _host({bool reduceMotion = false}) => MaterialApp(
     // As on the sign page: inside a scrolling list.
     child: Scaffold(
       body: ListView(
-        children: [SignDemoView(demo: _demo(), signName: 'Hello')],
+        children: [
+          SignDemoView(signId: 'hello', demo: _demo(), signName: 'Hello'),
+        ],
       ),
     ),
   ),
@@ -75,36 +77,21 @@ void main() {
     expect(find.byTooltip('Pause the signer'), findsOneWidget);
   });
 
-  testWidgets('dragging turns the signer and double-tap resets', (
-    tester,
-  ) async {
+  testWidgets('the clip plays the sign at the chosen speed', (tester) async {
     _phone(tester);
-    await tester.pumpWidget(_host(reduceMotion: true));
-    await tester.pumpAndSettle();
-    AvatarPainter painter() => tester
-        .widgetList<CustomPaint>(find.byType(CustomPaint))
-        .map((c) => c.painter)
-        .whereType<AvatarPainter>()
-        .single;
+    await tester.pumpWidget(_host());
+    await tester.pump(const Duration(milliseconds: 100));
+    SignClipPlayer player() => tester.widget(find.byType(SignClipPlayer));
 
-    expect(painter().yaw, AvatarPainter.defaultYaw);
-    await tester.drag(find.byType(AspectRatio), const Offset(-200, 0));
-    await tester.pumpAndSettle();
-    expect(painter().yaw, lessThan(AvatarPainter.defaultYaw));
+    expect(player().asset, 'assets/signs/hello.webp');
+    // Rendered at twice the recording's 30 fps; slow by default.
+    expect(player().fps, 60);
+    expect(player().speed, SignDemoView.slowSpeed);
+    expect(player().playing, isTrue);
 
-    final centre = tester.getCenter(find.byType(AspectRatio));
-    await tester.tapAt(centre);
-    await tester.pump(const Duration(milliseconds: 50));
-    await tester.tapAt(centre);
-    await tester.pumpAndSettle();
-    expect(painter().yaw, AvatarPainter.defaultYaw);
-
-    // The turn button does the same.
-    await tester.drag(find.byType(AspectRatio), const Offset(150, 0));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Face the signer'));
-    await tester.pumpAndSettle();
-    expect(painter().yaw, AvatarPainter.defaultYaw);
+    await tester.tap(find.text('Normal'));
+    await tester.pump();
+    expect(player().speed, SignDemoView.normalSpeed);
   });
 
   testWidgets('reduced motion starts paused on the key frame', (tester) async {
@@ -113,5 +100,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byTooltip('Play the signer'), findsOneWidget);
+    final player = tester.widget<SignClipPlayer>(find.byType(SignClipPlayer));
+    expect(player.playing, isFalse);
+    // The hand moves furthest in the last recorded frame (11), rendered 22.
+    expect(player.stillFrame, 22);
   });
 }

@@ -62,13 +62,17 @@ class SignDemo {
 
   /// The frame where the dominant hand is furthest from its first position:
   /// the clearest still picture of the sign.
-  SignDemoFrame get keyFrame {
+  SignDemoFrame get keyFrame => frames[keyFrameIndex];
+
+  /// Index of [keyFrame]. `tools/avatar/pack.py` picks the same frame for
+  /// the sign's still picture.
+  int get keyFrameIndex {
     final first = frames.first.right ?? frames.first.left;
-    if (first == null) return frames[frames.length ~/ 2];
-    var best = frames[frames.length ~/ 2];
+    var best = frames.length ~/ 2;
+    if (first == null) return best;
     var bestDistance = -1.0;
-    for (final frame in frames) {
-      final hand = frame.right ?? frame.left;
+    for (var i = 0; i < frames.length; i++) {
+      final hand = frames[i].right ?? frames[i].left;
       if (hand == null) continue;
       final dx = hand[8].x - first[8].x;
       final dy = hand[8].y - first[8].y;
@@ -76,7 +80,7 @@ class SignDemo {
       final distance = dx * dx + dy * dy + dz * dz;
       if (distance > bestDistance) {
         bestDistance = distance;
-        best = frame;
+        best = i;
       }
     }
     return best;

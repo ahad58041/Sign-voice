@@ -349,6 +349,7 @@ class _SignReminder extends StatelessWidget {
           final demo = snapshot.data?[sign.id];
           if (demo == null) return const SizedBox.shrink();
           return SignDemoView(
+            signId: sign.id,
             demo: demo,
             signName: sign.displayText,
             compact: true,
