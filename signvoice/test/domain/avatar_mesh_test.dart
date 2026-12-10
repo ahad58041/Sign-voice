@@ -64,4 +64,16 @@ void main() {
       greaterThan(500),
     );
   });
+
+  test('face features know which way their part of the head faces', () {
+    final frame = _bundled()['yes']!.keyFrame;
+    final mesh = AvatarMeshBuilder(AvatarDetail.full).build(frame);
+    final facing = mesh.partFacing.whereType<Vec3>().toList();
+
+    // Two eyes, two brows, the nose and the mouth.
+    expect(facing, hasLength(6));
+    // All on the front of the head, facing the viewer.
+    expect(facing.every((f) => f.z > 0.5), isTrue);
+    expect(mesh.partFacing, hasLength(mesh.partStarts.length));
+  });
 }

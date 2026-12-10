@@ -118,6 +118,12 @@ class AvatarPainter extends CustomPainter {
       final from = starts[g];
       final to = g + 1 < starts.length ? starts[g + 1] : triangleCount;
       if (to <= from) continue;
+      final facingDir = mesh.partFacing[g];
+      if (facingDir != null) {
+        // Turned with the head: hide once the patch faces away.
+        final fz1 = -facingDir.x * sy0 + facingDir.z * cy;
+        if (facingDir.y * sp + fz1 * cp < 0.12) continue;
+      }
       var sum = 0.0;
       for (var t = from; t < to; t++) {
         sum += depth[idx[3 * t]];

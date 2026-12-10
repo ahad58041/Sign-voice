@@ -45,6 +45,7 @@ class AvatarMesh {
     this.indices,
     this.partStarts,
     this.partBias,
+    this.partFacing,
   );
 
   final List<double> positions;
@@ -57,6 +58,11 @@ class AvatarMesh {
 
   /// Depth added to each part when ordering parts (shoulder widths).
   final List<double> partBias;
+
+  /// For parts on the head's surface (eyes, brows, nose, mouth): the way
+  /// that patch of the head faces. The painter hides the part when this
+  /// turns away from the viewer, as the head itself would cover it.
+  final List<Vec3?> partFacing;
 
   int get vertexCount => materials.length;
   int get triangleCount => indices.length ~/ 3;
@@ -167,6 +173,7 @@ class AvatarMeshBuilder {
       _indices,
       _partStarts,
       _partBias,
+      _partFacing,
     );
   }
 
@@ -178,6 +185,29 @@ class AvatarMeshBuilder {
   void _part([double bias = 0]) {
     _partStarts.add(_indices.length ~/ 3);
     _partBias.add(bias);
+    _partFacing.add(null);
+  }
+
+  final List<Vec3?> _partFacing = [];
+
+  /// Runs [build] and marks every part it adds as lying on the surface of
+  /// a round body centred at [centre] (eyes, brows, nose and mouth on the
+  /// head): each part gets the direction its patch of surface faces.
+  void _onSurfaceOf(Vec3 centre, void Function() build) {
+    final first = _partStarts.length;
+    build();
+    for (var g = first; g < _partStarts.length; g++) {
+      final from = _partStarts[g] * 3;
+      final to = g + 1 < _partStarts.length
+          ? _partStarts[g + 1] * 3
+          : _indices.length;
+      var sum = Vec3.zero;
+      for (var k = from; k < to; k++) {
+        final i = _indices[k] * 3;
+        sum = sum + Vec3(_positions[i], _positions[i + 1], _positions[i + 2]);
+      }
+      _partFacing[g] = (sum * (1 / (to - from)) - centre).normalized();
+    }
   }
 
   static Vec3 _v(DemoPoint p) => Vec3(p.x, p.y, p.z);
@@ -264,44 +294,46 @@ class AvatarMeshBuilder {
       );
     }
 
-    final eyeMid = le.lerp(re, 0.5);
-    for (final eye in [le, re]) {
-      // The file has the outer eye corners; the pupil sits further in.
-      final pupil = eye.lerp(eyeMid, 0.3);
-      _sphere(onFace(pupil, -r * 0.02), r * 0.075, AvatarMaterial.feature);
-      // Eyebrow: a short dark stroke above the eye, rising to the outside.
-      final brow = pupil + Vec3(0, -r * 0.24, 0);
-      final out = (eye.x - eyeMid.x).sign;
+    _onSurfaceOf(centre, () {
+      final eyeMid = le.lerp(re, 0.5);
+      for (final eye in [le, re]) {
+        // The file has the outer eye corners; the pupil sits further in.
+        final pupil = eye.lerp(eyeMid, 0.3);
+        _sphere(onFace(pupil, -r * 0.02), r * 0.075, AvatarMaterial.feature);
+        // Eyebrow: a short dark stroke above the eye, rising to the outside.
+        final brow = pupil + Vec3(0, -r * 0.24, 0);
+        final out = (eye.x - eyeMid.x).sign;
+        _capsule(
+          onFace(brow + Vec3(-out * r * 0.13, r * 0.02, 0), -r * 0.02),
+          onFace(brow + Vec3(out * r * 0.13, -r * 0.01, 0), -r * 0.02),
+          r * 0.035,
+          r * 0.028,
+          AvatarMaterial.feature,
+          sides: detail.handSides,
+          capRings: 1,
+        );
+      }
+      // Nose tip between the eyes and the mouth, following the head's turn.
+      final nose = pose[DemoPose.nose];
+      _sphere(
+        onFace(
+          Vec3(nose.x, (eyeMid.y + _mouthMidY(ml, mr)) / 2 + 0.03, 0),
+          -r * 0.06,
+        ),
+        r * 0.11,
+        AvatarMaterial.skin,
+      );
+      final mouthMid = ml.lerp(mr, 0.5);
       _capsule(
-        onFace(brow + Vec3(-out * r * 0.13, r * 0.02, 0), -r * 0.02),
-        onFace(brow + Vec3(out * r * 0.13, -r * 0.01, 0), -r * 0.02),
-        r * 0.035,
-        r * 0.028,
+        onFace(mouthMid.lerp(ml, 0.55), -r * 0.035),
+        onFace(mouthMid.lerp(mr, 0.55), -r * 0.035),
+        r * 0.045,
+        r * 0.045,
         AvatarMaterial.feature,
         sides: detail.handSides,
         capRings: 1,
       );
-    }
-    // Nose tip between the eyes and the mouth, following the head's turn.
-    final nose = pose[DemoPose.nose];
-    _sphere(
-      onFace(
-        Vec3(nose.x, (eyeMid.y + _mouthMidY(ml, mr)) / 2 + 0.03, 0),
-        -r * 0.06,
-      ),
-      r * 0.11,
-      AvatarMaterial.skin,
-    );
-    final mouthMid = ml.lerp(mr, 0.5);
-    _capsule(
-      onFace(mouthMid.lerp(ml, 0.55), -r * 0.035),
-      onFace(mouthMid.lerp(mr, 0.55), -r * 0.035),
-      r * 0.045,
-      r * 0.045,
-      AvatarMaterial.feature,
-      sides: detail.handSides,
-      capRings: 1,
-    );
+    });
   }
 
   static double _mouthMidY(Vec3 ml, Vec3 mr) => (ml.y + mr.y) / 2;
