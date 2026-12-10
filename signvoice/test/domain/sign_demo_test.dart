@@ -25,13 +25,17 @@ void main() {
       expect(withHand / demo.frames.length, greaterThan(0.8), reason: sign.id);
     }
     expect(set.source, contains('CC BY 4.0'));
+    // Version 2 has depth: hands are somewhere in front of the shoulders.
+    final hello = set['hello']!;
+    final z = [for (final f in hello.frames) f.right?[0].z ?? 0];
+    expect(z.reduce((a, b) => a > b ? a : b), greaterThan(0.1));
   });
 
   test('key frame is where the index fingertip moved furthest', () {
     List<DemoPoint> hand(double x) => [
-      for (var i = 0; i < 21; i++) (x: x, y: 0.0),
+      for (var i = 0; i < 21; i++) (x: x, y: 0.0, z: 0.0),
     ];
-    final pose = [for (var i = 0; i < 11; i++) (x: 0.0, y: 0.0)];
+    final pose = [for (var i = 0; i < 11; i++) (x: 0.0, y: 0.0, z: 0.0)];
     final far = SignDemoFrame(pose: pose, right: hand(0.9));
     final demo = SignDemo(
       fps: 30,
@@ -51,7 +55,7 @@ void main() {
     final json = _bundled();
 
     expect(
-      () => SignDemoSet.fromJson({...json, 'version': 2}),
+      () => SignDemoSet.fromJson({...json, 'version': 1}),
       throwsFormatException,
     );
     expect(

@@ -50,4 +50,20 @@ abstract final class AppColors {
   static const Color textMuted = Color(0xFF5E7072);
   static const Color onDark = Color(0xFFFFFFFF);
   static const Color onDarkMuted = Color(0xFFB5D1CA);
+
+  // 3D signer (library, home and practice). Lit by the painter, so these
+  // are the base tones before light and shade.
+  /// Warm medium skin tone for the hands, face and neck.
+  static const Color avatarSkin = Color(0xFFC98E6B);
+
+  /// Teal shirt with long sleeves: the hands stand out against it.
+  static const Color avatarShirt = Color(0xFF13615B);
+  static const Color avatarHair = Color(0xFF2A2320);
+
+  /// Eyes and mouth.
+  static const Color avatarFeature = Color(0xFF3B2622);
+
+  /// Studio backdrop behind the signer, top and bottom of the gradient.
+  static const Color avatarBackdropTop = Color(0xFFF4F8F7);
+  static const Color avatarBackdropBottom = Color(0xFFDCE9E5);
 }
