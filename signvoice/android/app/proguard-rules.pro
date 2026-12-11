@@ -11,3 +11,9 @@
 }
 -dontwarn com.google.mediapipe.**
 -dontwarn com.google.protobuf.**
+
+# MediaPipe logs through Flogger, which finds the calling code by walking the
+# stack for its own class names; renamed, it fails with "no caller found on
+# the stack" when the MediaPipe graph class loads.
+-keep class com.google.common.flogger.** { *; }
+-dontwarn com.google.common.flogger.**
