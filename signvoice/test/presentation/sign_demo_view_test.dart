@@ -85,7 +85,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     SignClipPlayer player() => tester.widget(find.byType(SignClipPlayer));
 
-    expect(player().asset, 'assets/signs/hello.webp');
+    expect(player().asset, 'assets/signs/hello_v00.webp');
     // Rendered at twice the recording's 30 fps; slow by default.
     expect(player().fps, 60);
     expect(player().speed, SignDemoView.slowSpeed);
@@ -118,5 +118,41 @@ void main() {
     final icon = tester.element(find.byIcon(Icons.pause_rounded));
     expect(IconTheme.of(icon).color, Colors.white);
     await expectLater(tester, meetsGuideline(textContrastGuideline));
+  });
+
+  testWidgets('dragging turns the signer round and back to the front', (
+    tester,
+  ) async {
+    _phone(tester);
+    await tester.pumpWidget(_host());
+    await tester.pump(const Duration(milliseconds: 100));
+    String asset() =>
+        tester.widget<SignClipPlayer>(find.byType(SignClipPlayer)).asset;
+    final stage = find.byType(AspectRatio);
+    final width = tester.getSize(stage).width;
+
+    // Three views to the left: drag left by three eighths of the stage.
+    await tester.drag(stage, Offset(-width * 3 / 8, 0));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(asset(), 'assets/signs/hello_v03.webp');
+    expect(find.byTooltip('Face the signer'), findsOneWidget);
+
+    // Right past the front wraps round to the last views.
+    await tester.drag(stage, Offset(width * 5 / 8, 0));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(asset(), 'assets/signs/hello_v10.webp');
+
+    await tester.tap(find.byTooltip('Face the signer'));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(asset(), 'assets/signs/hello_v00.webp');
+
+    await tester.drag(stage, Offset(-width / 4, 0));
+    await tester.pump(const Duration(milliseconds: 100));
+    final centre = tester.getCenter(stage);
+    await tester.tapAt(centre);
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.tapAt(centre);
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(asset(), 'assets/signs/hello_v00.webp');
   });
 }
