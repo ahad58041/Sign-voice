@@ -363,8 +363,9 @@ class _SliderTile extends StatelessWidget {
         min: min,
         max: max,
         divisions: 6,
-        label: describe(value),
-        // TalkBack reads only the slider node, so name what it sets.
+        // No value bubble: the title above already shows the value, and the
+        // bubble text would be read out a second time by TalkBack. TalkBack
+        // reads only the slider node, so name what it sets.
         semanticFormatterCallback: (v) => '$title, ${describe(v)}',
         onChanged: onChanged,
       ),
