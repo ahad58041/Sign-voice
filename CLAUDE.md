@@ -221,6 +221,22 @@ turn went with it, since the frames are pre-rendered. The character is a
 stylised likeness of a real person: ask her before it goes into a public
 repository or the course submission.
 
+### Lessons from the phone tests (11 Dec 2026)
+
+- Release builds are shrunk by R8. MediaPipe needs the keep rules in
+  `android/app/proguard-rules.pro` (protobuf-lite fields, Flogger class
+  names); without them hand tracking fails only in release. Test the camera
+  in a release build after any Gradle or dependency change.
+- After "Don't allow" twice Android refuses the camera without a dialog;
+  `SystemCameraPermissions.request` reports that as permanently denied so
+  the screen offers "Open settings".
+- `ThemeData.iconTheme` colours every IconButton, filled ones included:
+  give filled icon buttons an explicit `foregroundColor`.
+- A `Slider` label is also its TalkBack label; the settings sliders have no
+  value bubble so the value is read once.
+- Screen reader checks without TalkBack: `adb shell uiautomator dump`
+  exposes Flutter's semantics tree (content-desc, selected, clickable).
+
 ### Target structure
 
 Feature-first: `lib/features/<feature>/{data,domain,presentation}/`.
