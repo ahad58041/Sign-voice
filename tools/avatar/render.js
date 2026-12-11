@@ -30,10 +30,17 @@ document.body.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(20, 1, 0.05, 20);
+// The lights ride with the camera, so every angle is lit like the front
+// view: key light above and to the left of the camera.
 const keyLight = new THREE.DirectionalLight(0xffffff, Math.PI * 0.9);
-keyLight.position.set(-1.2, 2.0, 3.0);
-scene.add(keyLight);
+keyLight.position.set(-1.2, 1.6, 0.4);
+camera.add(keyLight);
+scene.add(camera);
 scene.add(new THREE.AmbientLight(0xffffff, Math.PI * 0.55));
+// Her eyes stay on someone standing in front of her, whichever way the
+// camera goes round.
+const viewer = new THREE.Object3D();
+scene.add(viewer);
 
 let vrm = null;
 let demos = null;
@@ -154,9 +161,25 @@ function applyFrame(frame) {
   poseArm(frame, 'left');
 }
 
-function lerpFrame(a, b, t) {
-  const mix = (p, q) => (p && q ? p.map((v, i) => v + (q[i] - v) * t) : p ?? q);
-  return { pose: mix(a.pose, b.pose), right: mix(a.right, b.right), left: mix(a.left, b.left) };
+/** In-between frame on a Catmull-Rom curve through the recorded frames
+ *  p0..p3 (t from p1 to p2): the speed changes smoothly at each recorded
+ *  frame instead of in steps, which a straight blend would give. */
+function curveFrame(p0, p1, p2, p3, t) {
+  const t2 = t * t;
+  const t3 = t2 * t;
+  const mix = (a, b, c, d) => {
+    if (!b || !c) return b ?? c;
+    a = a ?? b;
+    d = d ?? c;
+    return b.map((v, i) => 0.5 * (2 * v + (-a[i] + c[i]) * t +
+      (2 * a[i] - 5 * v + 4 * c[i] - d[i]) * t2 +
+      (-a[i] + 3 * v - 3 * c[i] + d[i]) * t3));
+  };
+  return {
+    pose: mix(p0.pose, p1.pose, p2.pose, p3.pose),
+    right: mix(p0.right, p1.right, p2.right, p3.right),
+    left: mix(p0.left, p1.left, p2.left, p3.left),
+  };
 }
 
 function frameCamera(yaw) {
@@ -194,7 +217,10 @@ window.setup = async (opts = {}) => {
     vrm.scene.updateMatrixWorld(true);
   }
   // Eyes on the viewer.
-  if (vrm.lookAt) vrm.lookAt.target = camera;
+  vrm.scene.updateMatrixWorld(true);
+  const eyes = wp(bone('head'));
+  viewer.position.set(eyes.x, eyes.y, eyes.z + 2.5);
+  if (vrm.lookAt) vrm.lookAt.target = viewer;
   if (vrm.expressionManager && opts.smile) {
     vrm.expressionManager.setValue('happy', opts.smile);
   }
@@ -208,7 +234,11 @@ window.startSign = (id, opts = {}) => {
   const steps = opts.steps ?? 2;
   const out = [];
   for (let i = 0; i < frames.length - 1; i++) {
-    for (let s = 0; s < steps; s++) out.push(lerpFrame(frames[i], frames[i + 1], s / steps));
+    const p0 = frames[Math.max(i - 1, 0)];
+    const p3 = frames[Math.min(i + 2, frames.length - 1)];
+    for (let s = 0; s < steps; s++) {
+      out.push(curveFrame(p0, frames[i], frames[i + 1], p3, s / steps));
+    }
   }
   out.push(frames[frames.length - 1]);
   poseTarget = { frames: out, dt: 1 / (demos.fps * steps), yaw: opts.yaw ?? 0 };
@@ -225,4 +255,15 @@ window.renderFrame = (i) => {
   vrm.update(poseTarget.dt);
   renderer.render(scene, camera);
   return renderer.domElement.toDataURL('image/png');
+};
+
+/** Screen positions (pixels) of the resting arm's elbow and wrist after the
+ *  last rendered frame, to check that arm holds still (render.mjs --probe). */
+window.restArmOnScreen = (names = ['leftLowerArm', 'leftHand']) => {
+  const out = {};
+  for (const name of names) {
+    const p = wp(bone(name)).project(camera);
+    out[name] = [((p.x + 1) / 2) * SIZE * 2, ((1 - p.y) / 2) * SIZE * 2];
+  }
+  return out;
 };

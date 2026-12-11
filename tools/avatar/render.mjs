@@ -4,7 +4,7 @@
 // protocol over Node's built-in WebSocket.
 //
 //   node tools/avatar/fetch-vendor.mjs            (once: three.js, three-vrm)
-//   node tools/avatar/render.mjs <model.vrm> [out-dir]
+//   node tools/avatar/render.mjs <model.vrm> [out-dir] [--angles N] [--signs a,b]
 //   py -3 tools/avatar/pack.py [out-dir]          (frames -> app assets)
 //
 // The server only serves this folder, the sign recordings and the one
@@ -19,16 +19,31 @@ import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '../..');
-const model = process.argv[2];
-const outDir = resolve(process.argv[3] ?? join(here, 'out'));
+const args = process.argv.slice(2);
+const option = (name) => {
+  const i = args.indexOf(name);
+  if (i < 0) return undefined;
+  const value = args[i + 1];
+  args.splice(i, 2);
+  return value;
+};
+/** Views round the signer, evenly spaced; view 0 is the front. */
+const ANGLES = Number(option('--angles') ?? 12);
+const only = option('--signs')?.split(',');
+/** Also report how far the resting elbow and wrist move between frames. */
+const probe = args.includes('--probe');
+if (probe) args.splice(args.indexOf('--probe'), 1);
+const model = args[0];
+const outDir = resolve(args[1] ?? join(here, 'out'));
 const chrome = process.env.CHROME ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 if (!model) {
   console.error('usage: node tools/avatar/render.mjs <model.vrm> [out-dir]');
   process.exit(2);
 }
 
-/** Front view turned a little, like the old drawings (radians). */
-const YAW = -0.22;
+/** The front view is turned a little, which shows the hands better. */
+const FRONT_YAW = -0.22;
+const yawOf = (k) => FRONT_YAW + (2 * Math.PI * k) / ANGLES;
 /** Slight smile (VRM "happy" expression weight). */
 const SMILE = 0.12;
 
@@ -118,21 +133,58 @@ try {
   }
   const info = await evaluate(`window.setup({ smile: ${SMILE} })`);
   console.log('model loaded;', info.signs.length, 'signs at', info.fps, 'fps');
-  for (const sign of info.signs) {
-    const count = await evaluate(`window.startSign(${JSON.stringify(sign)}, { yaw: ${YAW} })`);
-    const dir = join(outDir, sign);
-    rmSync(dir, { recursive: true, force: true });
-    mkdirSync(dir, { recursive: true });
-    for (let i = 0; i < count; i++) {
-      const url = await evaluate(`window.renderFrame(${i})`);
-      const png = Buffer.from(url.slice(url.indexOf(',') + 1), 'base64');
-      writeFileSync(join(dir, `${String(i).padStart(3, '0')}.png`), png);
+  for (const sign of info.signs.filter((s) => !only || only.includes(s))) {
+    rmSync(join(outDir, sign), { recursive: true, force: true });
+    for (let k = 0; k < ANGLES; k++) {
+      const count = await evaluate(
+        `window.startSign(${JSON.stringify(sign)}, { yaw: ${yawOf(k)} })`,
+      );
+      const dir = join(outDir, sign, `a${String(k).padStart(2, '0')}`);
+      mkdirSync(dir, { recursive: true });
+      let last = null;
+      let jump = 0;
+      const signing = [];
+      for (let i = 0; i < count; i++) {
+        const url = await evaluate(`window.renderFrame(${i})`);
+        const png = Buffer.from(url.slice(url.indexOf(',') + 1), 'base64');
+        writeFileSync(join(dir, `${String(i).padStart(3, '0')}.png`), png);
+        if (probe) {
+          const now = await evaluate('window.restArmOnScreen()');
+          if (last) {
+            for (const name of Object.keys(now)) {
+              const d = Math.hypot(now[name][0] - last[name][0], now[name][1] - last[name][1]);
+              jump = Math.max(jump, d);
+            }
+          }
+          last = now;
+          signing.push(await evaluate("window.restArmOnScreen(['rightLowerArm', 'rightHand'])"));
+        }
+      }
+      // Signing arm: biggest change of step between frames (a jerk spikes).
+      let accel = 0;
+      for (let i = 2; i < signing.length; i++) {
+        for (const name of Object.keys(signing[i])) {
+          const [a, b, c] = [signing[i - 2][name], signing[i - 1][name], signing[i][name]];
+          accel = Math.max(accel, Math.hypot(c[0] - 2 * b[0] + a[0], c[1] - 2 * b[1] + a[1]));
+        }
+      }
+      const extra = probe
+        ? `, resting arm moves at most ${jump.toFixed(2)} px a frame,` +
+          ` signing arm changes speed by at most ${accel.toFixed(1)} px a frame`
+        : '';
+      console.log(sign, 'view', k, count, `frames${extra}`);
     }
-    console.log(sign, count, 'frames');
   }
 } finally {
   ws.close();
+  const exited = new Promise((ok) => browser.once('exit', ok));
   browser.kill();
   server.close();
-  setTimeout(() => rmSync(profile, { recursive: true, force: true }), 500);
+  await exited;
+  // Chrome can hold its profile for a moment after exiting.
+  try {
+    rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+  } catch {
+    console.warn(`Could not remove ${profile}; delete it by hand.`);
+  }
 }
