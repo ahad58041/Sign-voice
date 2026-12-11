@@ -36,6 +36,8 @@ android {
             // Debug keys until the release keystore exists (plan 15.3). Switching
             // keys needs an uninstall, so pull all clips first (plan 11.2).
             signingConfig = signingConfigs.getByName("debug")
+            // R8 must not rename MediaPipe's protobuf fields (see the file).
+            proguardFiles("proguard-rules.pro")
         }
     }
 
