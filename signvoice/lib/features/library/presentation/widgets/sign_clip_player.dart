@@ -24,6 +24,8 @@ class SignClipPlayer extends StatefulWidget {
     this.stillFrame = 0,
     this.holdStart = const Duration(milliseconds: 400),
     this.holdEnd = const Duration(milliseconds: 900),
+    this.fit = BoxFit.contain,
+    this.alignment = Alignment.center,
   });
 
   final String asset;
@@ -35,6 +37,11 @@ class SignClipPlayer extends StatefulWidget {
   final int stillFrame;
   final Duration holdStart;
   final Duration holdEnd;
+
+  /// How the square clip fills the space, for example [BoxFit.cover] with a
+  /// top [alignment] to show only the head and hands in a wide panel.
+  final BoxFit fit;
+  final Alignment alignment;
 
   @override
   State<SignClipPlayer> createState() => _SignClipPlayerState();
@@ -160,7 +167,8 @@ class _SignClipPlayerState extends State<SignClipPlayer>
   Widget build(BuildContext context) {
     return RawImage(
       image: _image,
-      fit: BoxFit.contain,
+      fit: widget.fit,
+      alignment: widget.alignment,
       filterQuality: FilterQuality.medium,
     );
   }
