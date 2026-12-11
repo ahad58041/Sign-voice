@@ -89,11 +89,11 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("frames", nargs="?", default=str(HERE / "out"))
     # The sign page shows the clip about 370 dp wide (about 970 px on the
-    # test phone). The front view, seen most, is sharper; the other views
-    # are smaller so twelve views per sign stay within about 3 MB.
+    # test phone). Every view as sharp as the front: the team chose quality
+    # over APK size (11 Dec 2026). Lower --size for a lighter build.
     parser.add_argument("--front-size", type=int, default=576)
-    parser.add_argument("--size", type=int, default=448)
-    parser.add_argument("--quality", type=int, default=78)
+    parser.add_argument("--size", type=int, default=576)
+    parser.add_argument("--quality", type=int, default=82)
     parser.add_argument("--only")
     args = parser.parse_args()
 

@@ -226,8 +226,10 @@ in front, so every view is lit and looks natural. Drag on the sign page
 turns her all the way round: the turn strip shows while dragging, then the
 clip of the nearest view plays from the same pose. The clips are opaque
 with the stage gradient painted in (half the size of transparent WebP);
-`pack.py` BACKDROP must match `AppColors.avatarBackdrop*`. 27 MB for all
-signs; release APK 127.6 MB (11 Dec 2026). Replaced the procedural Dart
+`pack.py` BACKDROP must match `AppColors.avatarBackdrop*`. Every view is
+576 px: the user chose quality over APK size (11 Dec 2026). 41 MB for all
+signs; release APK 142 MB; on the A15 the sign page drags at 60 fps with
+about 240 MB in use. Replaced the procedural Dart
 mesh avatar (commits 4a63272 to 053014c), which read as a mannequin and
 whose resting arm shivered. The user approved publishing the clips.
 
