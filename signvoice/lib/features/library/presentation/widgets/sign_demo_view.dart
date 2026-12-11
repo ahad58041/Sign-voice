@@ -117,6 +117,12 @@ class _SignDemoViewState extends State<SignDemoView> {
             ),
             const Spacer(),
             IconButton.filled(
+              // The theme's grey icon colour would otherwise win over the
+              // filled button's white (Flutter applies ThemeData.iconTheme
+              // to every IconButton).
+              style: IconButton.styleFrom(
+                foregroundColor: Theme.of(context).colorScheme.onPrimary,
+              ),
               tooltip: playing ? 'Pause the signer' : 'Play the signer',
               icon: Icon(
                 playing ? Icons.pause_rounded : Icons.play_arrow_rounded,

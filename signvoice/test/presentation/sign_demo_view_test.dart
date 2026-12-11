@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:signvoice/core/theme/app_theme.dart';
 import 'package:signvoice/features/library/domain/sign_demo.dart';
 import 'package:signvoice/features/library/presentation/widgets/sign_clip_player.dart';
 import 'package:signvoice/features/library/presentation/widgets/sign_demo_view.dart';
@@ -20,6 +21,7 @@ SignDemo _demo() {
 }
 
 Widget _host({bool reduceMotion = false}) => MaterialApp(
+  theme: AppTheme.light,
   home: MediaQuery(
     data: MediaQueryData(disableAnimations: reduceMotion),
     // As on the sign page: inside a scrolling list.
@@ -104,5 +106,17 @@ void main() {
     expect(player.playing, isFalse);
     // The hand moves furthest in the last recorded frame (11), rendered 22.
     expect(player.stillFrame, 22);
+  });
+
+  testWidgets('the play button icon is white on the filled button', (
+    tester,
+  ) async {
+    _phone(tester);
+    await tester.pumpWidget(_host());
+    await tester.pump(const Duration(milliseconds: 100));
+
+    final icon = tester.element(find.byIcon(Icons.pause_rounded));
+    expect(IconTheme.of(icon).color, Colors.white);
+    await expectLater(tester, meetsGuideline(textContrastGuideline));
   });
 }
