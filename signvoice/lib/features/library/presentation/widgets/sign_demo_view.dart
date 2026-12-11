@@ -2,185 +2,152 @@ import 'package:flutter/material.dart';
 
 import 'package:signvoice/core/constants/app_spacing.dart';
 import 'package:signvoice/core/theme/app_colors.dart';
+import 'package:signvoice/features/library/data/sign_demo_assets.dart';
 import 'package:signvoice/features/library/domain/sign_demo.dart';
-import 'package:signvoice/features/library/presentation/widgets/sign_demo_painter.dart';
+import 'package:signvoice/features/library/presentation/widgets/sign_clip_player.dart';
 
-/// The moving drawing of a sign, looped at half speed with a short pause at
-/// each end, and a play/pause button. Starts paused on the clearest frame
-/// when the system asks for reduced motion.
+/// The 3D signer performing a sign, looped with a short pause at each end.
+///
+/// The clip is pre-rendered from a real signer's recording (see
+/// `tools/avatar/`). The controls under the picture play or pause and
+/// switch between slow and normal speed. Starts paused on the clearest
+/// frame when the system asks for reduced motion.
 class SignDemoView extends StatefulWidget {
-  const SignDemoView({super.key, required this.demo, required this.signName});
+  const SignDemoView({
+    super.key,
+    required this.signId,
+    required this.demo,
+    required this.signName,
+    this.compact = false,
+  });
 
+  /// Catalogue id, which names the clip asset.
+  final String signId;
+
+  /// The recording the clip was rendered from: frame rate and key frame.
   final SignDemo demo;
 
   /// Used in the screen reader description, for example "Hello".
   final String signName;
 
-  /// Half speed: the recorded signs last under a second, too quick to follow.
-  static const double playbackSpeed = 0.5;
-  static const Duration holdStart = Duration(milliseconds: 400);
-  static const Duration holdEnd = Duration(milliseconds: 900);
+  /// Small looping version without controls, for the practice screen.
+  final bool compact;
 
-  /// Number of earlier fingertip positions drawn as a trail.
-  static const int trailLength = 8;
+  /// Slow is the default: the recorded signs last under a second.
+  static const double slowSpeed = 0.5;
+  static const double normalSpeed = 1;
 
   @override
   State<SignDemoView> createState() => _SignDemoViewState();
 }
 
-class _SignDemoViewState extends State<SignDemoView>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller;
-  bool _started = false;
-
-  Duration get _movement =>
-      widget.demo.duration * (1 / SignDemoView.playbackSpeed);
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: SignDemoView.holdStart + _movement + SignDemoView.holdEnd,
-    );
-  }
+class _SignDemoViewState extends State<SignDemoView> {
+  bool? _playing;
+  double _speed = SignDemoView.slowSpeed;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_started) return;
-    _started = true;
-    if (MediaQuery.disableAnimationsOf(context)) {
-      _controller.value = _keyFrameValue();
-    } else {
-      _play();
-    }
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  void _play() {
-    // The ticker future only completes when stopped; nothing to wait for.
-    _controller.repeat().ignore();
-  }
-
-  void _toggle() {
-    setState(() {
-      if (_controller.isAnimating) {
-        _controller.stop();
-      } else {
-        _play();
-      }
-    });
-  }
-
-  double _keyFrameValue() {
-    final index = widget.demo.frames.indexOf(widget.demo.keyFrame);
-    final at =
-        SignDemoView.holdStart +
-        _movement * (index / (widget.demo.frames.length - 1));
-    return at.inMicroseconds / _controller.duration!.inMicroseconds;
-  }
-
-  /// Position in the clip, in frames, for the controller's current value.
-  double _framePosition() {
-    final total = _controller.duration!.inMicroseconds;
-    final elapsed =
-        _controller.value * total - SignDemoView.holdStart.inMicroseconds;
-    final t = (elapsed / _movement.inMicroseconds).clamp(0.0, 1.0);
-    return t * (widget.demo.frames.length - 1);
+    _playing ??= !MediaQuery.disableAnimationsOf(context);
   }
 
   @override
   Widget build(BuildContext context) {
-    final playing = _controller.isAnimating;
+    final playing = _playing ?? true;
+    final radius = BorderRadius.circular(
+      widget.compact ? AppRadius.md : AppRadius.lg,
+    );
 
-    return Semantics(
+    final stage = Semantics(
       label:
-          'Drawing of a signer making the sign ${widget.signName}, traced '
-          "from a real signer's movement.",
+          '3D signer making the sign ${widget.signName}, moving like a real '
+          "signer's recording.",
       image: true,
       child: AspectRatio(
-        aspectRatio: 1,
+        aspectRatio: widget.compact ? 0.9 : 1,
         child: DecoratedBox(
           decoration: BoxDecoration(
-            color: AppColors.ink,
-            borderRadius: BorderRadius.circular(AppRadius.lg),
+            borderRadius: radius,
+            gradient: const LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                AppColors.avatarBackdropTop,
+                AppColors.avatarBackdropBottom,
+              ],
+            ),
           ),
-          child: Stack(
-            children: [
-              Positioned.fill(
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(AppRadius.lg),
-                  child: AnimatedBuilder(
-                    animation: _controller,
-                    builder: (context, _) {
-                      final position = _framePosition();
-                      return CustomPaint(
-                        painter: SignDemoPainter(
-                          frame: _frameAt(position),
-                          trail: _trail(position),
-                        ),
-                      );
-                    },
-                  ),
-                ),
+          child: ClipRRect(
+            borderRadius: radius,
+            // The small version zooms in on the head and hands.
+            child: Transform.scale(
+              scale: widget.compact ? 1.4 : 1,
+              alignment: const Alignment(0, -0.7),
+              child: SignClipPlayer(
+                asset: SignDemoAssets.clip(widget.signId),
+                fps: widget.demo.fps * SignDemoAssets.clipFramesPerRecorded,
+                speed: _speed,
+                playing: playing,
+                stillFrame:
+                    widget.demo.keyFrameIndex *
+                    SignDemoAssets.clipFramesPerRecorded,
               ),
-              Positioned(
-                right: AppSpacing.sm,
-                bottom: AppSpacing.sm,
-                child: IconButton.filledTonal(
-                  tooltip: playing ? 'Pause the drawing' : 'Play the drawing',
-                  icon: Icon(
-                    playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
-                  ),
-                  onPressed: _toggle,
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),
     );
-  }
+    if (widget.compact) return stage;
 
-  SignDemoFrame _frameAt(double position) {
-    final frames = widget.demo.frames;
-    final i = position.floor().clamp(0, frames.length - 1);
-    final j = (i + 1).clamp(0, frames.length - 1);
-    return _lerpFrame(frames[i], frames[j], position - i);
-  }
-
-  List<DemoPoint> _trail(double position) {
-    final frames = widget.demo.frames;
-    final now = position.floor();
-    final trail = <DemoPoint>[];
-    for (var i = now - SignDemoView.trailLength; i < now; i++) {
-      if (i < 0) continue;
-      final hand = frames[i].right ?? frames[i].left;
-      if (hand != null) trail.add(hand[8]);
-    }
-    return trail;
+    // Controls sit under the picture so they never cover the hands.
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        stage,
+        const SizedBox(height: AppSpacing.sm),
+        Row(
+          children: [
+            _SpeedToggle(
+              slow: _speed == SignDemoView.slowSpeed,
+              onChanged: (slow) => setState(
+                () => _speed = slow
+                    ? SignDemoView.slowSpeed
+                    : SignDemoView.normalSpeed,
+              ),
+            ),
+            const Spacer(),
+            IconButton.filled(
+              tooltip: playing ? 'Pause the signer' : 'Play the signer',
+              icon: Icon(
+                playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
+              ),
+              onPressed: () => setState(() => _playing = !playing),
+            ),
+          ],
+        ),
+      ],
+    );
   }
 }
 
-SignDemoFrame _lerpFrame(SignDemoFrame a, SignDemoFrame b, double t) {
-  List<DemoPoint>? lerp(List<DemoPoint>? p, List<DemoPoint>? q) {
-    if (p == null) return q;
-    if (q == null) return p;
-    return [
-      for (var k = 0; k < p.length; k++)
-        (x: p[k].x + (q[k].x - p[k].x) * t, y: p[k].y + (q[k].y - p[k].y) * t),
-    ];
-  }
+/// "Slow" and "Normal" as one pill, the active speed filled.
+class _SpeedToggle extends StatelessWidget {
+  const _SpeedToggle({required this.slow, required this.onChanged});
 
-  return SignDemoFrame(
-    pose: lerp(a.pose, b.pose)!,
-    right: lerp(a.right, b.right),
-    left: lerp(a.left, b.left),
-  );
+  final bool slow;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return SegmentedButton<bool>(
+      showSelectedIcon: false,
+      style: SegmentedButton.styleFrom(backgroundColor: AppColors.surface),
+      segments: const [
+        ButtonSegment(value: true, label: Text('Slow')),
+        ButtonSegment(value: false, label: Text('Normal')),
+      ],
+      selected: {slow},
+      onSelectionChanged: (s) => onChanged(s.first),
+    );
+  }
 }

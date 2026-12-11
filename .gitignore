@@ -16,3 +16,9 @@ signvoice/android/key.properties
 
 # Public datasets (Google ISLR): too large for git and under their own licence
 ml/data/external/
+
+# Avatar renderer: downloaded libraries (fetch-vendor.mjs), rendered frames,
+# and any character model copied in (models stay outside the repository)
+tools/avatar/vendor/
+tools/avatar/out/
+tools/avatar/*.vrm

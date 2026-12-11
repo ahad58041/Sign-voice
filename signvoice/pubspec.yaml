@@ -35,8 +35,9 @@ flutter:
     - assets/models/signs.tflite
     - assets/models/model_info.json
     - assets/models/labels.txt
-    # Sign drawings from ISLR landmarks, made by ml/tools/make_sign_demos.py.
-    - assets/signs/sign_demos.json
+    # Sign recordings from ISLR landmarks (ml/tools/make_sign_demos.py) and
+    # the signer clips rendered from them (tools/avatar/).
+    - assets/signs/
 
   fonts:
     - family: Figtree

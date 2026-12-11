@@ -145,9 +145,15 @@ lib/
   features/onboarding/ onboarding_screen (3 pages, signing hand, camera step)
   features/home/       home_screen + widgets/ (home_header, sign_of_the_day_card,
                        signs_preview, recent_translations)
-  features/library/    domain/sign_catalogue.dart (plain Dart, the 8 signs,
-                       byId), presentation/ (library_screen, sign_detail_screen,
-                       widgets/sign_list_tile)
+  features/library/    domain/ (sign_catalogue: the 8 signs, byId; sign_demo:
+                       the ISLR recordings, key frame), data/sign_demo_assets
+                       (recordings JSON, clip and still asset names),
+                       presentation/ (library_screen, sign_detail_screen,
+                       widgets/ sign_list_tile, sign_demo_view (signer with
+                       speed and pause), sign_clip_player (plays a WebP clip
+                       one frame at a time), sign_demo_thumbnail (still))
+  features/practice/   domain/ (practice_round, practice_repository), data/
+                       sqlite_practice_repository, presentation/practice_screen
   features/history/    domain/ (translation_record, history_repository with
                        InMemoryHistoryRepository, day_label), data/
                        sqlite_history_repository (schema v1, plan 14.11),
@@ -176,6 +182,8 @@ assets/models/         signs.tflite, model_info.json, labels.txt (ISLR model,
                        copied from ml/models/islr-2026-12-06/)
 assets/branding/icon.png (bundled brand mark), icon_foreground.png (not bundled)
 assets/fonts/Figtree-*.ttf, OFL.txt
+assets/signs/          sign_demos.json (ml/tools/make_sign_demos.py), <id>.webp
+                       signer clips and <id>_still.webp (tools/avatar/)
 test/helpers/fakes.dart  FakeLandmarkSource, FakeServiceFactory, testServices
 test/domain/           catalogue, app_info, landmark_frame, spike_stats,
                        contract parity (fixtures from ml/), recognition_engine,
@@ -188,8 +196,30 @@ test/presentation/     app, accessibility (every tab), recognition_session,
 
 Every number on screen comes from `SignCatalogue`, the history repository
 or `model_info.json`; nothing is invented. Plan 14.10 lists what each part
-of the dashboard became. Not built yet: practice mode (14.12, Should),
-sign animations (14.6, needs team recordings), dark theme.
+of the dashboard became. Not built yet: dark theme.
+
+### The 3D signer (decided 10 Dec 2026)
+
+The signs are shown by a VRM character, "Captain", made by the user for
+another project of theirs. Only the one file `captain.vrm` may be read from
+that project (user rule): its path is passed to the renderer on the command
+line and the model is never copied into this repository. The clips are
+rendered offline on the laptop, not on the phone:
+
+```
+node tools/avatar/fetch-vendor.mjs     # once: three.js 0.186.1, three-vrm 3.5.5 (MIT)
+node tools/avatar/render.mjs "<path>/captain.vrm"   # headless Chrome, frames to tools/avatar/out/
+py -3 -I tools/avatar/pack.py          # animated WebP + still per sign into assets/signs/
+```
+
+`render.js` retargets each ISLR frame onto the VRM normalized humanoid rig
+(bone directions only, so the character keeps her proportions), renders at
+twice the recording's frame rate, and keeps the hand that is out of the
+recording hanging relaxed. Replaced the procedural Dart mesh avatar (commits
+4a63272 to 053014c), which ran at 60 fps but read as a mannequin. Drag to
+turn went with it, since the frames are pre-rendered. The character is a
+stylised likeness of a real person: ask her before it goes into a public
+repository or the course submission.
 
 ### Target structure
 

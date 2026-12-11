@@ -1,6 +1,8 @@
-/// One point of a sign drawing: origin at the mid-shoulder point, x to the
-/// viewer's right, y down, one unit is the signer's shoulder width.
-typedef DemoPoint = ({double x, double y});
+/// One point of a sign recording: origin at the mid-shoulder point, x to the
+/// viewer's right, y down, z towards the viewer, one unit is the signer's
+/// shoulder width. Depth is reconstructed by `ml/tools/make_sign_demos.py`
+/// from bone lengths, so it is a good estimate, not a measurement.
+typedef DemoPoint = ({double x, double y, double z});
 
 /// Pose points in a [SignDemoFrame], in the order of `pose_points` in
 /// `assets/signs/sign_demos.json` (written by `ml/tools/make_sign_demos.py`).
@@ -33,7 +35,7 @@ abstract final class DemoPose {
   ];
 }
 
-/// One frame of a sign drawing: body points and the two hands (21 points
+/// One frame of a sign recording: body points and the two hands (21 points
 /// each), a hand being null while it is out of view.
 class SignDemoFrame {
   const SignDemoFrame({required this.pose, this.right, this.left});
@@ -60,20 +62,25 @@ class SignDemo {
 
   /// The frame where the dominant hand is furthest from its first position:
   /// the clearest still picture of the sign.
-  SignDemoFrame get keyFrame {
+  SignDemoFrame get keyFrame => frames[keyFrameIndex];
+
+  /// Index of [keyFrame]. `tools/avatar/pack.py` picks the same frame for
+  /// the sign's still picture.
+  int get keyFrameIndex {
     final first = frames.first.right ?? frames.first.left;
-    if (first == null) return frames[frames.length ~/ 2];
-    var best = frames[frames.length ~/ 2];
+    var best = frames.length ~/ 2;
+    if (first == null) return best;
     var bestDistance = -1.0;
-    for (final frame in frames) {
-      final hand = frame.right ?? frame.left;
+    for (var i = 0; i < frames.length; i++) {
+      final hand = frames[i].right ?? frames[i].left;
       if (hand == null) continue;
       final dx = hand[8].x - first[8].x;
       final dy = hand[8].y - first[8].y;
-      final distance = dx * dx + dy * dy;
+      final dz = hand[8].z - first[8].z;
+      final distance = dx * dx + dy * dy + dz * dz;
       if (distance > bestDistance) {
         bestDistance = distance;
-        best = frame;
+        best = i;
       }
     }
     return best;
@@ -84,8 +91,8 @@ class SignDemo {
 class SignDemoSet {
   const SignDemoSet({required this.source, required this.demos});
 
-  /// The file format version this code reads.
-  static const int version = 1;
+  /// The file format version this code reads (2: points with depth).
+  static const int version = 2;
 
   /// Where the landmarks come from, shown under the drawing.
   final String source;
@@ -94,7 +101,7 @@ class SignDemoSet {
   SignDemo? operator [](String signId) => demos[signId];
 
   /// Reads the file. Throws [FormatException] when it does not match
-  /// version 1 (wrong version, pose point order or point counts).
+  /// version 2 (wrong version, pose point order or point counts).
   factory SignDemoSet.fromJson(Map<String, Object?> json) {
     if (json['version'] != version) {
       throw FormatException('sign_demos.json version ${json['version']}');
@@ -131,14 +138,18 @@ class SignDemoSet {
   static List<DemoPoint>? _points(Object? raw, int count) {
     if (raw == null) return null;
     final values = (raw as List<Object?>).cast<num>();
-    if (values.length != count * 2) {
+    if (values.length != count * 3) {
       throw FormatException(
-        'expected ${count * 2} numbers, got ${values.length}',
+        'expected ${count * 3} numbers, got ${values.length}',
       );
     }
     return [
       for (var i = 0; i < count; i++)
-        (x: values[2 * i].toDouble(), y: values[2 * i + 1].toDouble()),
+        (
+          x: values[3 * i].toDouble(),
+          y: values[3 * i + 1].toDouble(),
+          z: values[3 * i + 2].toDouble(),
+        ),
     ];
   }
 }

@@ -42,13 +42,20 @@ class _AppShellState extends State<AppShell> {
         body: IndexedStack(
           index: _currentIndex,
           children: [
-            HomeScreen(
-              onOpenLibrary: () => selectTab(AppShell.libraryTab),
-              onOpenHistory: () => selectTab(AppShell.historyTab),
-            ),
-            const LibraryScreen(),
-            const HistoryScreen(),
-            SettingsScreen(onOpenLibrary: () => selectTab(AppShell.libraryTab)),
+            for (final (i, tab) in [
+              HomeScreen(
+                onOpenLibrary: () => selectTab(AppShell.libraryTab),
+                onOpenHistory: () => selectTab(AppShell.historyTab),
+              ),
+              const LibraryScreen(),
+              const HistoryScreen(),
+              SettingsScreen(
+                onOpenLibrary: () => selectTab(AppShell.libraryTab),
+              ),
+            ].indexed)
+              // Hidden tabs stay built but stop animating (the 3D signer on
+              // Home would otherwise keep drawing behind other tabs).
+              TickerMode(enabled: i == _currentIndex, child: tab),
           ],
         ),
         bottomNavigationBar: DecoratedBox(

@@ -6,7 +6,9 @@ import 'package:signvoice/core/app_scope.dart';
 import 'package:signvoice/core/constants/app_spacing.dart';
 import 'package:signvoice/core/services/settings_store.dart';
 import 'package:signvoice/core/theme/app_colors.dart';
+import 'package:signvoice/features/library/data/sign_demo_assets.dart';
 import 'package:signvoice/features/library/domain/sign_catalogue.dart';
+import 'package:signvoice/features/library/presentation/widgets/sign_demo_view.dart';
 import 'package:signvoice/features/practice/domain/practice_round.dart';
 import 'package:signvoice/features/recognition/presentation/recognition_session.dart';
 import 'package:signvoice/features/settings/presentation/settings_screen.dart';
@@ -257,21 +259,39 @@ class _RoundPanel extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Semantics(
-                liveRegion: true,
-                child: Text(
-                  title,
-                  style: textTheme.headlineMedium?.copyWith(
-                    color: AppColors.onDark,
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Semantics(
+                          liveRegion: true,
+                          child: Text(
+                            title,
+                            style: textTheme.headlineMedium?.copyWith(
+                              color: AppColors.onDark,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.xs),
+                        Text(
+                          detail,
+                          style: textTheme.bodyLarge?.copyWith(
+                            color: AppColors.onDarkMuted,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              ),
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                detail,
-                style: textTheme.bodyLarge?.copyWith(
-                  color: AppColors.onDarkMuted,
-                ),
+                  // The sign to copy, except while the user is signing: then
+                  // the camera has their full attention (and the CPU).
+                  if (current?.phase != PracticePhase.listening) ...[
+                    const SizedBox(width: AppSpacing.md),
+                    _SignReminder(sign: sign),
+                  ],
+                ],
               ),
               if (finished) ...[
                 const SizedBox(height: AppSpacing.lg),
@@ -304,6 +324,37 @@ class _RoundPanel extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Small looping 3D signer showing the sign to practise.
+class _SignReminder extends StatelessWidget {
+  const _SignReminder({required this.sign});
+
+  final SignEntry sign;
+
+  /// Wide enough to make out the handshape, small enough to leave the
+  /// title room at large text sizes.
+  static const double width = 104;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: width,
+      child: FutureBuilder(
+        future: SignDemoAssets.load(DefaultAssetBundle.of(context)),
+        builder: (context, snapshot) {
+          final demo = snapshot.data?[sign.id];
+          if (demo == null) return const SizedBox.shrink();
+          return SignDemoView(
+            signId: sign.id,
+            demo: demo,
+            signName: sign.displayText,
+            compact: true,
+          );
+        },
       ),
     );
   }

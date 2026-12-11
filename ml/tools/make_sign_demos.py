@@ -13,18 +13,37 @@ copied dictionary pictures or video. For each sign this tool:
    Only clips of typical length (the middle half of the sign's clip
    lengths) take part, so the medoid is not just the shortest clip;
 4. fills short hand gaps by linear interpolation and writes every frame,
-   relative to the shoulders. The app plays it slowed down.
+   relative to the shoulders. The app plays it slowed down;
+5. adds depth (version 2), so the app can draw a solid 3D signer:
+   - hands: MediaPipe's hand z (relative to the wrist) gives the direction
+     of each bone in depth, but its size is unreliable (often twice too
+     large). Each bone's true length is taken as the longest it appears in
+     2D over the clip; its depth is then whatever makes up the difference
+     to that length, in the direction MediaPipe reports;
+   - arms: pose z in ISLR is far too noisy (several shoulder widths of
+     jitter), so it is ignored. Upper arm and forearm have fixed lengths;
+     when an arm looks shorter in 2D it must point towards the viewer
+     (signing happens in front of the body), which gives elbow and wrist
+     depth;
+   - depth is smoothed over a few frames, because the square roots above
+     amplify small 2D jitter;
+6. smooths all positions over time (MediaPipe's pose points shake by a few
+   pixels from frame to frame, which made the drawn elbows tremble), and
+7. scales each hand about its wrist to adult proportions (palm length
+   PALM_LENGTH). Hands held towards the phone look much larger in the
+   source video; drawn again with perspective they looked oversized.
 
 Output: signvoice/assets/signs/sign_demos.json
 
-    {"version": 1, "fps": 30, "source": "...",
+    {"version": 2, "fps": 30, "source": "...",
      "signs": {"hello": {"participant": "...", "sequence": "...",
-                         "frames": [{"pose": [x, y, ...] (POSE order),
-                                     "right": [x, y, ...] or null,
-                                     "left": [x, y, ...] or null}]}}}
+                         "frames": [{"pose": [x, y, z, ...] (POSE order),
+                                     "right": [x, y, z, ...] or null,
+                                     "left": [x, y, z, ...] or null}]}}}
 
 Coordinates: origin at the mid-shoulder point, x to the viewer's right,
-y down, one unit = shoulder width. The image is 3:4 portrait (islr.py).
+y down, z towards the viewer, one unit = shoulder width. The image is 3:4
+portrait (islr.py).
 
 Run: ml/.venv/Scripts/python.exe -I ml/tools/make_sign_demos.py
 """
@@ -50,6 +69,27 @@ OUT = ML.parent / "signvoice" / "assets" / "signs" / "sign_demos.json"
 # Pose points drawn: nose, eyes (outer), mouth corners, shoulders, elbows,
 # wrists. The app's painter uses the same order (sign_demo.dart).
 POSE = (0, 3, 6, 9, 10, 11, 12, 13, 14, 15, 16)
+# MediaPipe hand topology: (parent, child) for every bone, parents first.
+HAND_BONES = (
+    (0, 1), (1, 2), (2, 3), (3, 4),
+    (0, 5), (5, 6), (6, 7), (7, 8),
+    (0, 9), (9, 10), (10, 11), (11, 12),
+    (0, 13), (13, 14), (14, 15), (15, 16),
+    (0, 17), (17, 18), (18, 19), (19, 20),
+)
+# Arm segment lengths in shoulder widths, used when the clip never shows the
+# arm flat to the camera (adult proportions: upper arm about 0.85, forearm
+# to the wrist about 0.75 of the shoulder-point width).
+MIN_UPPER_ARM, MIN_FOREARM = 0.85, 0.75
+DEPTH_SMOOTH = 5  # frames in the moving average of depth
+# Binomial smoothing kernels over time: wider for the body (slow, jittery
+# pose points), narrow for the hands so fast handshape changes survive.
+POSE_KERNEL = (1, 4, 6, 4, 1)
+HAND_KERNEL = (1, 2, 1)
+# Wrist to middle-finger knuckle, in shoulder widths. Anatomy says about
+# 0.25 (9.5 cm against 38 cm), but MediaPipe's shoulder points sit inside
+# the shoulder's edge; 0.31 matched the head size by eye (9 Dec 2026).
+PALM_LENGTH = 0.31
 SRC_FPS = 30
 OUT_FPS = 30
 MIN_FRAMES, MAX_FRAMES = 12, 90
@@ -58,19 +98,19 @@ PATH_POINTS = 24
 
 
 def read_clip(path: Path):
-    """Arrays (frames, points, 2) for pose, right hand and left hand."""
-    t = pq.read_table(path, columns=["frame", "type", "landmark_index", "x", "y"]).to_pydict()
+    """Arrays (frames, points, 3) for pose, right hand and left hand."""
+    t = pq.read_table(path, columns=["frame", "type", "landmark_index", "x", "y", "z"]).to_pydict()
     frame = np.asarray(t["frame"])
     kind = np.asarray(t["type"])
     index = np.asarray(t["landmark_index"])
-    xy = np.stack([np.asarray(t["x"], float), np.asarray(t["y"], float)], axis=1)
+    xy = np.stack([np.asarray(t[c], float) for c in ("x", "y", "z")], axis=1)
     # Portrait 3:4: scale y so one unit is the same length on both axes.
     xy[:, 1] *= islr.ISLR_IMAGE_H / islr.ISLR_IMAGE_W
     numbers = np.unique(frame)
     n = len(numbers)
-    pose = np.full((n, len(POSE), 2), np.nan)
-    right = np.full((n, 21, 2), np.nan)
-    left = np.full((n, 21, 2), np.nan)
+    pose = np.full((n, len(POSE), 3), np.nan)
+    right = np.full((n, 21, 3), np.nan)
+    left = np.full((n, 21, 3), np.nan)
     pos = {int(v): i for i, v in enumerate(numbers)}
     for f, k, i, p in zip(frame, kind, index, xy):
         row = pos[int(f)]
@@ -98,15 +138,111 @@ def fill_gaps(hand: np.ndarray) -> np.ndarray:
 
 def normalise(pose, right, left):
     """Shift to mid-shoulder, scale by shoulder width (median over frames)."""
-    ls, rs = pose[:, POSE.index(11)], pose[:, POSE.index(12)]
+    ls, rs = pose[:, POSE.index(11), :2], pose[:, POSE.index(12), :2]
     centre = np.nanmedian((ls + rs) / 2, axis=0)
     width = np.nanmedian(np.linalg.norm(ls - rs, axis=1))
-    return [(a - centre) / width for a in (pose, right, left)]
+    out = []
+    for a in (pose, right, left):
+        a = a.copy()
+        a[..., :2] = (a[..., :2] - centre) / width
+        a[..., 2] = -a[..., 2] / width  # z towards the viewer
+        out.append(a)
+    return out
+
+
+def _true_length(d2: np.ndarray, minimum: float = 0.0) -> float:
+    """A bone's real length: the longest it appears in 2D (95th percentile,
+    so one bad frame does not stretch it)."""
+    ok = d2[np.isfinite(d2)]
+    return max(float(np.percentile(ok, 95)) if len(ok) else minimum, minimum)
+
+
+def _smooth(z: np.ndarray) -> np.ndarray:
+    """Moving average over time of a (frames, ...) array, NaN-aware."""
+    k = DEPTH_SMOOTH // 2
+    out = np.full_like(z, np.nan)
+    for i in range(len(z)):
+        window = z[max(0, i - k):i + k + 1]
+        with np.errstate(all="ignore"):
+            out[i] = np.nanmean(window, axis=0)
+    return np.where(np.isnan(z), np.nan, out)
+
+
+def lift_hand(hand: np.ndarray) -> np.ndarray:
+    """Depth of each hand point relative to the wrist, bone by bone."""
+    out = hand.copy()
+    rel = np.zeros(hand.shape[:2])
+    for a, b in HAND_BONES:
+        d2 = np.linalg.norm(hand[:, b, :2] - hand[:, a, :2], axis=1)
+        length = _true_length(d2)
+        dz_mp = hand[:, b, 2] - hand[:, a, 2]
+        need = np.sqrt(np.clip(length**2 - d2**2, 0, None))
+        # Follow MediaPipe's direction; use the missing length when MediaPipe
+        # clearly sees the bone tilt, otherwise keep its (small) value.
+        dz = np.where(np.abs(dz_mp) > 0.25 * need, np.sign(dz_mp) * need, dz_mp)
+        rel[:, b] = rel[:, a] + dz
+    out[..., 2] = _smooth(rel)
+    return out
+
+
+def smooth_xy(a: np.ndarray, kernel) -> np.ndarray:
+    """Weighted moving average of x and y over time, NaN-aware."""
+    w = np.asarray(kernel, float)
+    k = len(w) // 2
+    out = a.copy()
+    for i in range(len(a)):
+        lo, hi = max(0, i - k), min(len(a), i + k + 1)
+        win = a[lo:hi, :, :2]
+        ww = w[k - (i - lo):k + (hi - i)][:, None, None] * ~np.isnan(win)
+        with np.errstate(all="ignore"):
+            out[i, :, :2] = np.nansum(win * ww, axis=0) / ww.sum(axis=0)
+    return np.where(np.isnan(a), np.nan, out)
+
+
+def scale_hand(hand: np.ndarray) -> np.ndarray:
+    """Scale the hand about its wrist so its median palm is PALM_LENGTH."""
+    palm = np.linalg.norm(hand[:, 9] - hand[:, 0], axis=1)
+    palm = palm[np.isfinite(palm)]
+    if not len(palm):
+        return hand
+    factor = PALM_LENGTH / float(np.median(palm))
+    return hand[:, :1] + (hand - hand[:, :1]) * factor
+
+
+def lift(pose, right, left):
+    """Fill in depth for the arms and hands (see the module docstring)."""
+    pose = smooth_xy(pose, POSE_KERNEL)
+    right = smooth_xy(right, HAND_KERNEL)
+    left = smooth_xy(left, HAND_KERNEL)
+    pose = pose.copy()
+    pose[..., 2] = 0.0
+    hands = []
+    for shoulder, elbow, wrist, hand in ((12, 14, 16, right), (11, 13, 15, left)):
+        s, e = POSE.index(shoulder), POSE.index(elbow)
+        w = POSE.index(wrist)
+        hand = lift_hand(hand)
+        # The hand's own wrist point is more exact than the pose wrist.
+        seen = ~np.isnan(hand[:, 0, 0])
+        wrist2 = np.where(seen[:, None], hand[:, 0, :2], pose[:, w, :2])
+        upper2 = np.linalg.norm(pose[:, e, :2] - pose[:, s, :2], axis=1)
+        fore2 = np.linalg.norm(wrist2 - pose[:, e, :2], axis=1)
+        upper = _true_length(upper2, MIN_UPPER_ARM)
+        fore = _true_length(fore2, MIN_FOREARM)
+        ez = np.sqrt(np.clip(upper**2 - upper2**2, 0, None))
+        wz = ez + np.sqrt(np.clip(fore**2 - fore2**2, 0, None))
+        pose[:, e, 2] = _smooth(ez)
+        pose[:, w, 2] = _smooth(wz)
+        hand[..., 2] += pose[:, w, 2:3]
+        hands.append(scale_hand(hand))
+    # Face points sit a little in front of the shoulder line.
+    for i in range(POSE.index(11)):
+        pose[:, i, 2] = 0.25
+    return pose, hands[0], hands[1]
 
 
 def path_vector(pose, right) -> np.ndarray:
     """Right wrist and index tip path, resampled to PATH_POINTS frames."""
-    pts = np.concatenate([right[:, [0, 8]], pose[:, [POSE.index(15)]]], axis=1)
+    pts = np.concatenate([right[:, [0, 8], :2], pose[:, [POSE.index(15)], :2]], axis=1)
     pts = pts.reshape(len(pts), -1)
     ok = ~np.isnan(pts).any(axis=1)
     pts = pts[ok]
@@ -159,7 +295,7 @@ def main() -> None:
         by_sign[r["sign"]].append(r)
 
     out = {
-        "version": 1,
+        "version": 2,
         "fps": OUT_FPS,
         "pose_points": list(POSE),
         "source": "Google Isolated Sign Language Recognition (Kaggle asl-signs, "
@@ -176,6 +312,7 @@ def main() -> None:
         dist = np.linalg.norm(vectors[:, None] - vectors[None], axis=2).sum(axis=1)
         best = int(np.argmin(dist))
         row, pose, right, left = clips[best]
+        pose, right, left = lift(pose, right, left)
         frames = [
             {"pose": flat(pose[i]), "right": flat(right[i]), "left": flat(left[i])}
             for i in range(0, len(pose), step)
@@ -186,10 +323,11 @@ def main() -> None:
             "sequence": row["sequence_id"],
             "frames": frames,
         }
-        allxy = np.concatenate([a.reshape(-1, 2) for a in (pose, right, left)])
-        lo, hi = np.nanmin(allxy, axis=0), np.nanmax(allxy, axis=0)
+        allxyz = np.concatenate([a.reshape(-1, 3) for a in (pose, right, left)])
+        lo, hi = np.nanmin(allxyz, axis=0), np.nanmax(allxyz, axis=0)
         print(f"{sign:9s} {len(clips):4d} candidates, {len(frames):3d} frames, "
-              f"x {lo[0]:+.2f}..{hi[0]:+.2f} y {lo[1]:+.2f}..{hi[1]:+.2f}")
+              f"x {lo[0]:+.2f}..{hi[0]:+.2f} y {lo[1]:+.2f}..{hi[1]:+.2f} "
+              f"z {lo[2]:+.2f}..{hi[2]:+.2f}")
 
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(out, separators=(",", ":")), encoding="utf-8")
