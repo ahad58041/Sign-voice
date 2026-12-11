@@ -135,7 +135,8 @@ lib/
   core/constants/      app_spacing (AppSpacing, AppRadius), app_info, app_assets
   core/theme/          app_colors, app_text_styles, app_theme
   core/widgets/        brand_mark, empty_state, section_header, sign_monogram,
-                       hand_landmarks_illustration (CustomPaint, 21 points)
+                       hand_landmarks_illustration (animated 3D hand, 21
+                       points: fist, thumbs up, point, V, ILY, OK)
   core/services/       service_factory (+ _io, _stub): the one conditional
                        import (plan 16.4); settings_store (shared_preferences,
                        plan 14.9 keys), tts_service (+ flutter_tts_service),
@@ -182,8 +183,11 @@ assets/models/         signs.tflite, model_info.json, labels.txt (ISLR model,
                        copied from ml/models/islr-2026-12-06/)
 assets/branding/icon.png (bundled brand mark), icon_foreground.png (not bundled)
 assets/fonts/Figtree-*.ttf, OFL.txt
-assets/signs/          sign_demos.json (ml/tools/make_sign_demos.py), <id>.webp
-                       signer clips and <id>_still.webp (tools/avatar/)
+assets/signs/          sign_demos.json (ml/tools/make_sign_demos.py); from
+                       tools/avatar/: <id>_v00..v11.webp (a clip per view,
+                       12 views 30 degrees apart, v00 front), <id>_turn.webp
+                       (clearest pose per view, shown while dragging),
+                       <id>_still.webp (list picture)
 test/helpers/fakes.dart  FakeLandmarkSource, FakeServiceFactory, testServices
 test/domain/           catalogue, app_info, landmark_frame, spike_stats,
                        contract parity (fixtures from ml/), recognition_engine,
@@ -208,18 +212,26 @@ rendered offline on the laptop, not on the phone:
 
 ```
 node tools/avatar/fetch-vendor.mjs     # once: three.js 0.186.1, three-vrm 3.5.5 (MIT)
-node tools/avatar/render.mjs "<path>/captain.vrm"   # headless Chrome, frames to tools/avatar/out/
-py -3 -I tools/avatar/pack.py          # animated WebP + still per sign into assets/signs/
+node tools/avatar/render.mjs "<path>/captain.vrm" --angles 12 --probe   # about 10 min
+py -3 -I tools/avatar/pack.py          # clips per view, turn strip, still into assets/signs/
 ```
 
 `render.js` retargets each ISLR frame onto the VRM normalized humanoid rig
 (bone directions only, so the character keeps her proportions), renders at
 twice the recording's frame rate, and keeps the hand that is out of the
-recording hanging relaxed. Replaced the procedural Dart mesh avatar (commits
-4a63272 to 053014c), which ran at 60 fps but read as a mannequin. Drag to
-turn went with it, since the frames are pre-rendered. The character is a
-stylised likeness of a real person: ask her before it goes into a public
-repository or the course submission.
+recording hanging relaxed (`--probe` checks it moves 0 px a frame in every
+view). In-between frames follow a Catmull-Rom curve, so the arm's speed has
+no corners. The lights ride with the camera and her eyes stay on a viewer
+in front, so every view is lit and looks natural. Drag on the sign page
+turns her all the way round: the turn strip shows while dragging, then the
+clip of the nearest view plays from the same pose. The clips are opaque
+with the stage gradient painted in (half the size of transparent WebP);
+`pack.py` BACKDROP must match `AppColors.avatarBackdrop*`. Every view is
+576 px: the user chose quality over APK size (11 Dec 2026). 41 MB for all
+signs; release APK 142 MB; on the A15 the sign page drags at 60 fps with
+about 240 MB in use. Replaced the procedural Dart
+mesh avatar (commits 4a63272 to 053014c), which read as a mannequin and
+whose resting arm shivered. The user approved publishing the clips.
 
 ### Lessons from the phone tests (11 Dec 2026)
 
@@ -234,6 +246,9 @@ repository or the course submission.
   give filled icon buttons an explicit `foregroundColor`.
 - A `Slider` label is also its TalkBack label; the settings sliders have no
   value bubble so the value is read once.
+- The test suite runs with reduced motion on (`test/flutter_test_config.dart`)
+  so the endless Home hand animation does not stall `pumpAndSettle`; tests
+  about motion set their own `MediaQuery`.
 - Screen reader checks without TalkBack: `adb shell uiautomator dump`
   exposes Flutter's semantics tree (content-desc, selected, clickable).
 

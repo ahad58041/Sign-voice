@@ -22,8 +22,12 @@ class SignClipPlayer extends StatefulWidget {
     this.speed = 1,
     this.playing = true,
     this.stillFrame = 0,
+    this.startFrame = 0,
+    this.placeholder,
     this.holdStart = const Duration(milliseconds: 400),
     this.holdEnd = const Duration(milliseconds: 900),
+    this.fit = BoxFit.contain,
+    this.alignment = Alignment.center,
   });
 
   final String asset;
@@ -33,8 +37,20 @@ class SignClipPlayer extends StatefulWidget {
   final double speed;
   final bool playing;
   final int stillFrame;
+
+  /// Frame to start playing from, for example the pose the user was looking
+  /// at while turning the signer.
+  final int startFrame;
+
+  /// Shown until the first frame is decoded.
+  final Widget? placeholder;
   final Duration holdStart;
   final Duration holdEnd;
+
+  /// How the square clip fills the space, for example [BoxFit.cover] with a
+  /// top [alignment] to show only the head and hands in a wide panel.
+  final BoxFit fit;
+  final Alignment alignment;
 
   @override
   State<SignClipPlayer> createState() => _SignClipPlayerState();
@@ -97,7 +113,7 @@ class _SignClipPlayerState extends State<SignClipPlayer>
       }
       _codec = codec;
       // Paused from the start (reduced motion): go straight to the still.
-      final target = widget.playing ? 0 : widget.stillFrame;
+      final target = widget.playing ? widget.startFrame : widget.stillFrame;
       for (var i = 0; i <= target && _codec == codec; i++) {
         await _next();
       }
@@ -158,9 +174,13 @@ class _SignClipPlayerState extends State<SignClipPlayer>
 
   @override
   Widget build(BuildContext context) {
+    if (_image == null && widget.placeholder != null) {
+      return widget.placeholder!;
+    }
     return RawImage(
       image: _image,
-      fit: BoxFit.contain,
+      fit: widget.fit,
+      alignment: widget.alignment,
       filterQuality: FilterQuality.medium,
     );
   }

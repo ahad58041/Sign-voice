@@ -22,7 +22,7 @@ void main() {
   testWidgets('a paused clip shows its still frame', (tester) async {
     await tester.pumpWidget(
       const SignClipPlayer(
-        asset: 'assets/signs/bye.webp',
+        asset: 'assets/signs/bye_v00.webp',
         fps: 60,
         playing: false,
         stillFrame: 4,

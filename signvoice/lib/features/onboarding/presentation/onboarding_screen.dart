@@ -9,6 +9,7 @@ import 'package:signvoice/core/services/settings_store.dart';
 import 'package:signvoice/core/theme/app_colors.dart';
 import 'package:signvoice/core/widgets/brand_mark.dart';
 import 'package:signvoice/features/library/domain/sign_catalogue.dart';
+import 'package:signvoice/features/library/presentation/widgets/sign_loop.dart';
 
 /// First launch only (plan 14.3): what SignVoice does, the signs, how to
 /// sign to the camera with the signing hand, then the camera permission.
@@ -61,6 +62,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                 children: [
                   const _Page(
                     icon: Icons.record_voice_over_outlined,
+                    signId: 'hello',
                     title: 'Signs become speech',
                     body:
                         'Prop the phone up or hold it towards someone signing. '
@@ -71,6 +73,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   ),
                   _Page(
                     icon: Icons.sign_language_outlined,
+                    signId: 'thank_you',
                     title: '${SignCatalogue.length} ASL signs',
                     body:
                         'SignVoice knows ${SignCatalogue.length} everyday '
@@ -125,16 +128,21 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   }
 }
 
-/// One onboarding page: an icon tile, a title and a paragraph.
+/// One onboarding page: the signer making a sign (or an icon tile), a
+/// title and a paragraph.
 class _Page extends StatelessWidget {
   const _Page({
     required this.icon,
     required this.title,
     required this.body,
+    this.signId,
     this.extra,
   });
 
   final IconData icon;
+
+  /// Sign the signer loops at the top of the page; the icon tile if null.
+  final String? signId;
   final String title;
   final String body;
   final Widget? extra;
@@ -155,19 +163,22 @@ class _Page extends StatelessWidget {
           child: ExcludeSemantics(child: BrandMark(size: 40)),
         ),
         const SizedBox(height: AppSpacing.xxxl),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: SizedBox.square(
-            dimension: 56,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: theme.colorScheme.primaryContainer,
-                borderRadius: BorderRadius.circular(AppRadius.md),
+        if (signId case final id?)
+          _SignerStage(signId: id)
+        else
+          Align(
+            alignment: Alignment.centerLeft,
+            child: SizedBox.square(
+              dimension: 56,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.primaryContainer,
+                  borderRadius: BorderRadius.circular(AppRadius.md),
+                ),
+                child: Icon(icon, size: 28, color: AppColors.primaryDark),
               ),
-              child: Icon(icon, size: 28, color: AppColors.primaryDark),
             ),
           ),
-        ),
         const SizedBox(height: AppSpacing.xl),
         Semantics(
           header: true,
@@ -177,6 +188,44 @@ class _Page extends StatelessWidget {
         Text(body, style: theme.textTheme.bodyLarge),
         if (extra != null) ...[const SizedBox(height: AppSpacing.xxl), extra!],
       ],
+    );
+  }
+}
+
+/// The signer on the studio backdrop, cropped to the head and hands.
+class _SignerStage extends StatelessWidget {
+  const _SignerStage({required this.signId});
+
+  final String signId;
+
+  @override
+  Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(AppRadius.lg);
+    return ExcludeSemantics(
+      child: AspectRatio(
+        aspectRatio: 4 / 3,
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: radius,
+            gradient: const LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                AppColors.avatarBackdropTop,
+                AppColors.avatarBackdropBottom,
+              ],
+            ),
+          ),
+          child: ClipRRect(
+            borderRadius: radius,
+            child: SignLoop(
+              signId: signId,
+              fit: BoxFit.cover,
+              alignment: Alignment.topCenter,
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

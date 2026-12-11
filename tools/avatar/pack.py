@@ -1,18 +1,27 @@
 """Packs the frames from render.mjs into the app's sign clips.
 
-For every sign it writes, into signvoice/assets/signs/:
-  <id>.webp        animated, the whole movement (the app plays it frame by
-                   frame, so the frame timing stored here is only a default)
-  <id>_still.webp  head and hands at the clearest moment, for lists
+render.mjs renders every sign from VIEWS angles round the signer (view 0 is
+the front). For every sign this writes, into signvoice/assets/signs/:
+  <id>_v00.webp ...  one animated clip per view (the app plays them frame by
+                     frame, so the frame timing stored here is a default)
+  <id>_turn.webp     the clearest moment from every view, one frame per
+                     view: shown while the user drags the signer round
+  <id>_still.webp    head and hands at the clearest moment, front view, for
+                     lists
 
-The clearest moment is the same frame SignDemo.keyFrame picks in the app:
-the one where the dominant index fingertip is furthest from where it started.
+The clips are opaque: the stage's backdrop gradient is painted in behind
+the signer, which halves their size (WebP keeps transparency lossless).
+BACKDROP must match AppColors.avatarBackdropTop and avatarBackdropBottom.
 
-    py -3 -I tools/avatar/pack.py [frames-dir]
+The clearest moment is the same frame SignDemo.keyFrameIndex picks in the
+app: the one where the dominant index fingertip is furthest from where it
+started.
+
+    py -3 -I tools/avatar/pack.py [frames-dir] [--size N] [--quality Q] [--only id]
 """
 
+import argparse
 import json
-import sys
 from pathlib import Path
 
 from PIL import Image
@@ -24,9 +33,8 @@ OUT = ROOT / "signvoice/assets/signs"
 
 # Rendered frames per recorded frame (render.js startSign steps).
 STEPS = 2
-# Clip side in pixels: the sign page shows it about 370 dp wide.
-CLIP_SIZE = 640
-CLIP_QUALITY = 80
+# AppColors.avatarBackdropTop and avatarBackdropBottom.
+BACKDROP = ((0xF4, 0xF8, 0xF7), (0xDC, 0xE9, 0xE5))
 # The still crops the head and chest, where the hands are in every sign.
 STILL_BOX = (0.17, 0.0, 0.83, 0.66)
 STILL_SIZE = 192
@@ -48,33 +56,81 @@ def key_index(frames):
     return best
 
 
+def backdrop(size):
+    top, bottom = BACKDROP
+    column = Image.new("RGB", (1, size))
+    for y in range(size):
+        t = y / (size - 1)
+        column.putpixel((0, y), tuple(round(a + (b - a) * t) for a, b in zip(top, bottom)))
+    return column.resize((size, size)).convert("RGBA")
+
+
+def on_backdrop(image, size):
+    """The frame scaled to size, painted over the stage backdrop, opaque."""
+    canvas = backdrop(size)
+    canvas.alpha_composite(image.resize((size, size), Image.LANCZOS))
+    return canvas.convert("RGB")
+
+
+def save_animated(path, images, duration, quality):
+    images[0].save(
+        path,
+        save_all=True,
+        append_images=images[1:],
+        duration=duration,
+        loop=0,
+        quality=quality,
+        # Method 6 is far slower with alpha for no visible gain.
+        method=4,
+    )
+
+
 def main():
-    frames_dir = Path(sys.argv[1]) if len(sys.argv) > 1 else HERE / "out"
+    parser = argparse.ArgumentParser()
+    parser.add_argument("frames", nargs="?", default=str(HERE / "out"))
+    # The sign page shows the clip about 370 dp wide (about 970 px on the
+    # test phone). Every view as sharp as the front: the team chose quality
+    # over APK size (11 Dec 2026). Lower --size for a lighter build.
+    parser.add_argument("--front-size", type=int, default=576)
+    parser.add_argument("--size", type=int, default=576)
+    parser.add_argument("--quality", type=int, default=82)
+    parser.add_argument("--only")
+    args = parser.parse_args()
+
+    frames_dir = Path(args.frames)
     demos = json.loads(DEMOS.read_text(encoding="utf-8"))
-    fps = demos["fps"] * STEPS
+    duration = round(1000 / (demos["fps"] * STEPS))
+    total = 0
     for sign, demo in demos["signs"].items():
-        files = sorted((frames_dir / sign).glob("*.png"))
+        if args.only and sign != args.only:
+            continue
+        views = sorted(p for p in (frames_dir / sign).iterdir() if p.is_dir())
         expected = (len(demo["frames"]) - 1) * STEPS + 1
-        if len(files) != expected:
-            raise SystemExit(f"{sign}: {len(files)} frames, expected {expected}")
-        images = [Image.open(f).convert("RGBA") for f in files]
-        clip = [im.resize((CLIP_SIZE, CLIP_SIZE), Image.LANCZOS) for im in images]
-        clip[0].save(
-            OUT / f"{sign}.webp",
-            save_all=True,
-            append_images=clip[1:],
-            duration=round(1000 / fps),
-            loop=0,
-            quality=CLIP_QUALITY,
-            method=4,
-        )
-        key = images[key_index(demo["frames"]) * STEPS]
-        w, h = key.size
-        box = tuple(round(v * s) for v, s in zip(STILL_BOX, (w, h, w, h)))
-        still = key.crop(box).resize((STILL_SIZE, STILL_SIZE), Image.LANCZOS)
-        still.save(OUT / f"{sign}_still.webp", quality=STILL_QUALITY, method=4)
-        size = (OUT / f"{sign}.webp").stat().st_size
-        print(f"{sign}: {len(clip)} frames, {size // 1024} KB")
+        key = key_index(demo["frames"]) * STEPS
+        turn = []
+        size = 0
+        for k, view in enumerate(views):
+            files = sorted(view.glob("*.png"))
+            if len(files) != expected:
+                raise SystemExit(f"{sign} {view.name}: {len(files)} frames, expected {expected}")
+            size_px = args.front_size if k == 0 else args.size
+            clip = [on_backdrop(Image.open(f).convert("RGBA"), size_px) for f in files]
+            path = OUT / f"{sign}_v{k:02d}.webp"
+            save_animated(path, clip, duration, args.quality)
+            size += path.stat().st_size
+            turn.append(clip[key].resize((args.size, args.size), Image.LANCZOS))
+            if k == 0:
+                front = Image.open(files[key]).convert("RGBA")
+                w, h = front.size
+                box = tuple(round(v * s) for v, s in zip(STILL_BOX, (w, h, w, h)))
+                still = front.crop(box).resize((STILL_SIZE, STILL_SIZE), Image.LANCZOS)
+                still.save(OUT / f"{sign}_still.webp", quality=STILL_QUALITY, method=4)
+        path = OUT / f"{sign}_turn.webp"
+        save_animated(path, turn, 100, args.quality)
+        size += path.stat().st_size
+        total += size
+        print(f"{sign}: {len(views)} views of {expected} frames, {size // 1024} KB", flush=True)
+    print(f"total {total // 1024} KB")
 
 
 if __name__ == "__main__":
