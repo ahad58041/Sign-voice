@@ -136,7 +136,9 @@ lib/
   core/theme/          app_colors, app_text_styles, app_theme
   core/widgets/        brand_mark, empty_state, section_header, sign_monogram,
                        hand_landmarks_illustration (animated 3D hand, 21
-                       points: fist, thumbs up, point, V, ILY, OK)
+                       points: fist, thumbs up, point, V, ILY, OK; solid
+                       palm and finger-thick opaque bands, drawn back to
+                       front, so the far side never shows through)
   core/services/       service_factory (+ _io, _stub): the one conditional
                        import (plan 16.4); settings_store (shared_preferences,
                        plan 14.9 keys), tts_service (+ flutter_tts_service),
@@ -221,14 +223,19 @@ py -3 -I tools/avatar/pack.py          # clips per view, turn strip, still into 
 twice the recording's frame rate, and keeps the hand that is out of the
 recording hanging relaxed (`--probe` checks it moves 0 px a frame in every
 view). In-between frames follow a Catmull-Rom curve, so the arm's speed has
-no corners. The lights ride with the camera and her eyes stay on a viewer
+no corners. Every clip is a closed loop (user, 12 Dec 2026: no visible
+stop when a sign repeats): after the recording a Hermite path carries her
+back to the first pose at matching speeds, the curve wraps round, the hair
+physics is warmed through one unseen loop, and `SignClipPlayer` plays at
+an even beat with no holds (`--probe` also reports the speed change across
+the loop, which must stay below the sign's own largest). The lights ride with the camera and her eyes stay on a viewer
 in front, so every view is lit and looks natural. Drag on the sign page
 turns her all the way round: the turn strip shows while dragging, then the
 clip of the nearest view plays from the same pose. The clips are opaque
 with the stage gradient painted in (half the size of transparent WebP);
 `pack.py` BACKDROP must match `AppColors.avatarBackdrop*`. Every view is
-576 px: the user chose quality over APK size (11 Dec 2026). 41 MB for all
-signs; release APK 142 MB; on the A15 the sign page drags at 60 fps with
+576 px: the user chose quality over APK size (11 Dec 2026). 56 MB for all
+signs; release APK 188 MB; on the A15 the sign page drags at 60 fps with
 about 240 MB in use. Replaced the procedural Dart
 mesh avatar (commits 4a63272 to 053014c), which read as a mannequin and
 whose resting arm shivered. The user approved publishing the clips.
