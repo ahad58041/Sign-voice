@@ -313,21 +313,44 @@ class _HandPainter extends CustomPainter {
       items.add((
         mid.z,
         inFront(mid),
-        () => canvas.drawLine(
-          place(a),
-          place(b),
-          Paint()
-            ..color = _solid(AppColors.mint, _fade(mid.z, 0.85))
-            ..strokeWidth = side * 0.014 * depthScale(mid.z)
-            ..strokeCap = StrokeCap.round,
-        ),
+        () {
+          final from = place(a), to = place(b);
+          final scale = side * depthScale(mid.z);
+          // The finger itself: a solid rounded band as wide as a finger, so
+          // a near finger covers the ones behind it.
+          canvas
+            ..drawLine(
+              from,
+              to,
+              Paint()
+                ..color = _solid(AppColors.mint, _fade(mid.z, 0.38))
+                ..strokeWidth = scale * _fingerWidth
+                ..strokeCap = StrokeCap.round,
+            )
+            // The tracked bone down its middle.
+            ..drawLine(
+              from,
+              to,
+              Paint()
+                ..color = _solid(AppColors.mint, _fade(mid.z, 0.9))
+                ..strokeWidth = scale * 0.012
+                ..strokeCap = StrokeCap.round,
+            );
+        },
       ));
     }
     for (var i = 0; i < turned.length; i++) {
       final p = turned[i];
-      // Lift each point a hair so it sorts above the bones that meet in it.
+      // Sort each point just above the nearest finger band that meets in
+      // it, so the bands of its own finger never hide it.
+      var key = p.z;
+      for (final (from, to) in _connections) {
+        if (from == i || to == i) {
+          key = math.max(key, (turned[from].z + turned[to].z) / 2);
+        }
+      }
       items.add((
-        p.z + 0.001,
+        key + 0.001,
         inFront(p),
         () {
           final c = place(p);
@@ -376,6 +399,10 @@ class _HandPainter extends CustomPainter {
     );
     drawAll(true);
   }
+
+  /// Width of a finger, in the same units as the bone lengths (a finger is
+  /// about a fifth as wide as it is long).
+  static const double _fingerWidth = 0.055;
 
   /// Wrist, thumb base and the four knuckles: the outline of the palm.
   static const List<int> _palm = [0, 1, 5, 9, 13, 17];
