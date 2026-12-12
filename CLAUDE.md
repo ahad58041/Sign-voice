@@ -460,9 +460,11 @@ hand landmarks instead of pixels. Conventions copied from it:
 
 Direction (plan 14.13, D18, chosen by the user on 12 Dec 2026): pastel
 bento. A warm off-white ground, one ink hero tile, rounded pastel tiles,
-black as the primary colour, light and dark themes. The approved mock-up is
-`design/home-pastel-bento.html` (local only, git-ignored). Replaced the teal
-look of plan 9.7.
+black as the primary colour, light and dark themes. The app itself is now
+the reference (screenshots in `report/screenshots/ui-pastel/`); the HTML
+mock-ups in `design/` were deleted on 12 Dec 2026 at the user's request
+and the folder stays git-ignored, never pushed. Replaced the teal look of
+plan 9.7.
 
 **Never**: green or teal (user), yellow or gold (user), gradients on
 surfaces, neon colours, glassmorphism, emoji as icons or decoration, heavy
