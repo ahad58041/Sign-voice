@@ -56,5 +56,6 @@ Run on the Galaxy A15 with `tools/device-tests.ps1` (debug build):
 
 The replay accuracies use the shipped model, which has seen these signers
 (D14); they check parity, not accuracy. The predict time in a debug build
-includes slow debug-mode Dart around the call; the profile-mode number is
-in `performance-2026-12-12.md`.
+includes slow debug-mode Dart around the call; a profile-mode predict time
+is still to be measured (the 5-minute run in `performance-2026-12-12.md`
+measured frame rate, memory, CPU and temperature, not predict time).

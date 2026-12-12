@@ -10,19 +10,20 @@ battery drop is reported. Sampled every 30 s with adb.
 
 | Measure | Result |
 |---|---|
-| Processed frames per second (465 one-second samples, 13:39 to 13:41) | median 12, mean 11.7, 10th percentile 9, minimum 4 |
-| Seconds below F = 10 | 69 of 465 (15 percent) |
+| Processed frames per second over the last second, read at 465 log lines (about 5 a second, 13:39:03 to 13:40:54) | median 12, mean 11.7, 10th percentile 9, minimum 4 |
+| Readings below F = 10 | 69 of 465 (15 percent) |
 | Memory (PSS) over 5 minutes | 320 to 344 MB, no upward trend |
 | CPU (`top`, 8 cores = 800 percent) | 296 to 384 percent |
 | Battery temperature | 26.5 to 28.0 C (rose 1.5 C) |
 | Crash or error | none; the screen stayed on the live view |
 
-The frame-rate log covers the first 2 minutes of the run only: logcat's
-buffer dropped the older lines before they were read. Next run, stream
-`adb logcat` to a file for the whole time.
+The frame-rate log covers the first 111 seconds only: the app logged the
+rate on each model tick, and after 13:40:54 nobody was in view, so there
+were no ticks and no lines. Fixed the same day (the rate is now logged
+once a second without ticks too); the next run covers all 5 minutes.
 
 Against Gate 4 ("processed rate at least F for 5 minutes"): the median is
-above F but the rate dips below 10 in 15 percent of seconds, so the rate
+above F but the rate dips below 10 in 15 percent of readings, so the rate
 criterion is not met strictly. The slow-rate warning of 13.5 covers those
 dips. If the event results on the phone suffer from the dips, F can be
 lowered to 8 with a retrain (plan 10.4), or MediaPipe's pose model can run

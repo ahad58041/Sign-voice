@@ -1,0 +1,318 @@
+/* SignVoice final report: A4 print stylesheet.
+   Printed with headless Chrome; page numbers come from @page margin boxes. */
+
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("../signvoice/assets/fonts/PlusJakartaSans-Regular.ttf") format("truetype");
+  font-weight: 400;
+}
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("../signvoice/assets/fonts/PlusJakartaSans-Medium.ttf") format("truetype");
+  font-weight: 500;
+}
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("../signvoice/assets/fonts/PlusJakartaSans-SemiBold.ttf") format("truetype");
+  font-weight: 600;
+}
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("../signvoice/assets/fonts/PlusJakartaSans-Bold.ttf") format("truetype");
+  font-weight: 700;
+}
+
+:root {
+  --ink: #0E0E10;
+  --body: #2A2A30;
+  --muted: #5E5E66;
+  --rule: #ECEAE5;
+  --line: #D9D6CF;
+  --lilac: #5B3FA8;
+  --lilac-tint: #F1ECFF;
+  --panel: #F6F5F2;
+}
+
+@page {
+  size: A4;
+  margin: 22mm 20mm 22mm 20mm;
+  @top-left {
+    content: "SignVoice: final project report";
+    font-family: "Plus Jakarta Sans", sans-serif;
+    font-size: 8pt;
+    color: #5E5E66;
+    vertical-align: bottom;
+    padding-bottom: 4mm;
+  }
+  @top-right {
+    content: "CSC303, BCS-5";
+    font-family: "Plus Jakarta Sans", sans-serif;
+    font-size: 8pt;
+    color: #5E5E66;
+    vertical-align: bottom;
+    padding-bottom: 4mm;
+  }
+  @bottom-center {
+    content: counter(page);
+    font-family: "Plus Jakarta Sans", sans-serif;
+    font-size: 9pt;
+    font-weight: 600;
+    color: #0E0E10;
+    vertical-align: top;
+    padding-top: 4mm;
+  }
+}
+
+@page cover {
+  margin: 0;
+  @top-left { content: none; }
+  @top-right { content: none; }
+  @bottom-center { content: none; }
+}
+
+* { box-sizing: border-box; }
+
+html {
+  font-family: "Plus Jakarta Sans", sans-serif;
+  font-size: 10pt;
+  line-height: 1.55;
+  color: var(--body);
+  background: #FFFFFF;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+body { margin: 0; }
+
+/* ---------------------------------------------------------------- cover */
+
+.cover {
+  page: cover;
+  height: 297mm;
+  width: 210mm;
+  padding: 30mm 24mm 24mm 24mm;
+  background: #FAF9F6;
+  display: flex;
+  flex-direction: column;
+  break-after: page;
+}
+.cover .institution {
+  font-size: 10pt;
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 1.5;
+}
+.cover .institution span { display: block; font-weight: 500; color: var(--muted); }
+.cover .rule { height: 2px; width: 28mm; background: var(--lilac); margin: 22mm 0 8mm 0; }
+.cover .kind {
+  font-size: 11pt;
+  font-weight: 600;
+  color: var(--lilac);
+  margin: 0 0 4mm 0;
+}
+.cover h1 {
+  font-size: 34pt;
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+  font-weight: 700;
+  color: var(--ink);
+  margin: 0 0 6mm 0;
+}
+.cover .subtitle {
+  font-size: 13pt;
+  line-height: 1.45;
+  color: var(--body);
+  max-width: 140mm;
+  margin: 0;
+}
+.cover .mark { margin-top: 16mm; }
+.cover .spacer { flex: 1; }
+.cover table.authors {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0 0 10mm 0;
+  font-size: 10.5pt;
+}
+.cover table.authors th {
+  text-align: left;
+  font-weight: 600;
+  color: var(--muted);
+  font-size: 8.5pt;
+  border-bottom: 1px solid var(--line);
+  padding: 0 0 2mm 0;
+  background: none;
+}
+.cover table.authors td {
+  padding: 2.5mm 0;
+  border-bottom: 1px solid var(--rule);
+  color: var(--ink);
+  font-weight: 500;
+}
+.cover .meta {
+  display: flex;
+  gap: 14mm;
+  font-size: 9.5pt;
+}
+.cover .meta div span { display: block; color: var(--muted); font-size: 8.5pt; font-weight: 600; }
+.cover .meta div { color: var(--ink); font-weight: 500; }
+
+/* ---------------------------------------------------------------- headings */
+
+h2, h3, h4 { color: var(--ink); break-after: avoid; page-break-after: avoid; }
+
+h2 {
+  font-size: 17pt;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  font-weight: 700;
+  margin: 0 0 4mm 0;
+  padding-top: 0;
+}
+h2 .num { color: var(--lilac); margin-right: 3mm; }
+section.chapter { break-before: page; }
+section.chapter.flow { break-before: auto; margin-top: 10mm; }
+
+h3 {
+  font-size: 11.5pt;
+  font-weight: 700;
+  margin: 6mm 0 2mm 0;
+  letter-spacing: -0.01em;
+}
+h3 .num { color: var(--lilac); margin-right: 2mm; font-weight: 600; }
+h4 { font-size: 10pt; font-weight: 700; margin: 4mm 0 1mm 0; }
+
+p { margin: 0 0 3mm 0; orphans: 3; widows: 3; }
+ul, ol { margin: 0 0 3mm 0; padding-left: 5.5mm; }
+li { margin: 0 0 1.2mm 0; }
+strong { color: var(--ink); font-weight: 700; }
+code {
+  font-family: Consolas, "Cascadia Mono", monospace;
+  font-size: 8.6pt;
+  background: var(--panel);
+  padding: 0 1mm;
+  border-radius: 1mm;
+  color: var(--ink);
+}
+
+.lead { font-size: 11pt; line-height: 1.55; color: var(--ink); }
+
+/* Keep a heading with the paragraph that follows it. */
+.keep { break-inside: avoid; }
+
+/* ---------------------------------------------------------------- toc */
+
+.toc { break-after: page; }
+.toc ol { list-style: none; padding: 0; margin: 6mm 0 0 0; }
+.toc li {
+  display: flex;
+  align-items: baseline;
+  margin: 0;
+  padding: 2mm 0;
+  border-bottom: 1px solid var(--rule);
+  font-size: 10.5pt;
+}
+.toc li .n { width: 10mm; color: var(--lilac); font-weight: 700; }
+.toc li .t { flex: 1; color: var(--ink); font-weight: 500; }
+.toc li .p { width: 12mm; text-align: right; color: var(--muted); font-weight: 600; }
+.toc li.sub { padding: 1mm 0 1mm 10mm; font-size: 9pt; border-bottom: none; }
+.toc li.sub .t { color: var(--body); font-weight: 400; }
+.toc a { color: inherit; text-decoration: none; }
+
+/* ---------------------------------------------------------------- tables */
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 2mm 0 1.5mm 0;
+  font-size: 8.8pt;
+  line-height: 1.4;
+  break-inside: avoid;
+}
+th, td {
+  text-align: left;
+  vertical-align: top;
+  padding: 1.6mm 2mm;
+  border-bottom: 1px solid var(--rule);
+}
+th {
+  font-weight: 700;
+  color: var(--ink);
+  border-bottom: 1.5px solid var(--ink);
+  background: none;
+}
+td.r, th.r { text-align: right; font-variant-numeric: tabular-nums; }
+tr.total td { font-weight: 700; color: var(--ink); border-top: 1.5px solid var(--ink); }
+.tablewrap { break-inside: avoid; margin: 3mm 0 5mm 0; }
+.caption {
+  font-size: 8.5pt;
+  color: var(--muted);
+  margin: 1.5mm 0 0 0;
+  line-height: 1.45;
+}
+.caption b { color: var(--ink); font-weight: 700; }
+
+/* ---------------------------------------------------------------- figures */
+
+figure {
+  margin: 4mm 0 6mm 0;
+  break-inside: avoid;
+}
+figure figcaption {
+  font-size: 8.5pt;
+  color: var(--muted);
+  margin-top: 2mm;
+  line-height: 1.45;
+}
+figure figcaption b { color: var(--ink); }
+
+.shots { display: flex; gap: 6mm; justify-content: center; }
+.shots .shot { width: 46mm; text-align: center; }
+.shots .shot img {
+  width: 46mm;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: 3mm;
+  display: block;
+}
+.shots .shot span { display: block; font-size: 8pt; color: var(--muted); margin-top: 1.5mm; }
+.shots.four .shot, .shots.four .shot img { width: 38mm; }
+
+img.wide { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 2mm; }
+img.icon { width: 24mm; height: auto; }
+
+/* ---------------------------------------------------------------- code */
+
+pre {
+  font-family: Consolas, "Cascadia Mono", monospace;
+  font-size: 7.8pt;
+  line-height: 1.42;
+  background: var(--panel);
+  border: 1px solid var(--rule);
+  border-left: 2px solid var(--lilac);
+  padding: 3mm 3.5mm;
+  margin: 0;
+  white-space: pre-wrap;
+  color: var(--ink);
+  break-inside: avoid;
+}
+figure.code figcaption { margin-top: 1.5mm; }
+
+/* ---------------------------------------------------------------- callouts */
+
+.note {
+  border: 1px solid var(--rule);
+  border-left: 2px solid var(--lilac);
+  background: var(--lilac-tint);
+  padding: 3mm 4mm;
+  margin: 3mm 0 5mm 0;
+  break-inside: avoid;
+}
+.note p:last-child { margin-bottom: 0; }
+.note .label { font-weight: 700; color: var(--lilac); display: block; margin-bottom: 1mm; }
+
+.cols { display: flex; gap: 6mm; }
+.cols > * { flex: 1; min-width: 0; }
+
+svg text { font-family: "Plus Jakarta Sans", sans-serif; }
+
+.refs li { font-size: 9pt; margin-bottom: 2mm; }
