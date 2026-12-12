@@ -57,6 +57,37 @@ class SettingsScreen extends StatelessWidget {
           ),
           children: [
             _Group(
+              title: 'Appearance',
+              children: [
+                ListTile(
+                  leading: const Icon(Icons.contrast_rounded),
+                  title: const Text('Theme'),
+                  subtitle: Padding(
+                    padding: const EdgeInsets.only(top: AppSpacing.sm),
+                    child: SegmentedButton<Appearance>(
+                      showSelectedIcon: false,
+                      segments: const [
+                        ButtonSegment(
+                          value: Appearance.system,
+                          label: Text('System'),
+                        ),
+                        ButtonSegment(
+                          value: Appearance.light,
+                          label: Text('Light'),
+                        ),
+                        ButtonSegment(
+                          value: Appearance.dark,
+                          label: Text('Dark'),
+                        ),
+                      ],
+                      selected: {settings.appearance},
+                      onSelectionChanged: (c) => settings.appearance = c.first,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            _Group(
               title: 'Speech',
               children: [
                 SwitchListTile(

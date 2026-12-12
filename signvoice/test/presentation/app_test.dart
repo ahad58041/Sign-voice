@@ -193,6 +193,8 @@ void main() {
       300,
       scrollable: find.byType(Scrollable).last,
     );
+    await tester.ensureVisible(find.text('How to sign clearly'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('How to sign clearly'));
     await tester.pumpAndSettle();
 

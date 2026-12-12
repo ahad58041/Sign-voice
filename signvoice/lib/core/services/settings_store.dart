@@ -6,6 +6,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:signvoice/features/recognition/domain/landmarker_settings.dart';
 import 'package:signvoice/features/recognition/domain/prediction_stabiliser.dart';
 
+/// Light, dark, or following the phone (plan 14.13). Plain Dart, so the
+/// store does not import Material; only pp.dart maps it to ThemeMode.
+enum Appearance { system, light, dark }
+
 /// Which hand the user signs with (plan 4.4 step 2).
 enum DominantHand { right, left }
 
@@ -15,7 +19,8 @@ enum DominantHand { right, left }
 /// `ListenableBuilder`. Every setter saves at once, so nothing is lost when
 /// the app is closed.
 class SettingsStore extends ChangeNotifier {
-  SettingsStore(this._prefs);
+  SettingsStore(this._prefs)
+    : _appearance = ValueNotifier(_readAppearance(_prefs));
 
   /// Loads the saved values.
   static Future<SettingsStore> load() async =>
@@ -34,6 +39,7 @@ class SettingsStore extends ChangeNotifier {
   static const String _dominantHand = 'dominant_hand';
   static const String _showOverlay = 'show_overlay';
   static const String _sensitivity = 'sensitivity';
+  static const String _themeMode = 'theme_mode';
 
   /// Speech rate and pitch limits offered in Settings.
   static const double minRate = 0.2;
@@ -86,6 +92,32 @@ class SettingsStore extends ChangeNotifier {
     _ => Sensitivity.normal,
   };
   set sensitivity(Sensitivity value) => _setString(_sensitivity, value.name);
+
+  final ValueNotifier<Appearance> _appearance;
+
+  /// System by default; an unknown stored value is read as system.
+  Appearance get appearance => _appearance.value;
+  set appearance(Appearance value) {
+    _appearance.value = value;
+    _setString(_themeMode, value.name);
+  }
+
+  /// Changes only when [appearance] does, so the app's theme is not rebuilt
+  /// on every other setting (a slider drag notifies many times).
+  ValueListenable<Appearance> get appearanceListenable => _appearance;
+
+  static Appearance _readAppearance(SharedPreferences prefs) =>
+      switch (prefs.getString(_themeMode)) {
+        'light' => Appearance.light,
+        'dark' => Appearance.dark,
+        _ => Appearance.system,
+      };
+
+  @override
+  void dispose() {
+    _appearance.dispose();
+    super.dispose();
+  }
 
   void _setBool(String key, bool value) {
     if (_prefs.getBool(key) == value) return;
