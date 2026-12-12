@@ -12,11 +12,11 @@ Future<void> main() async {
   // portrait only. The manifest sets the same lock for the first frame.
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
 
-  // The Figtree font is bundled, so its OFL licence must ship with the app
+  // Plus Jakarta Sans is bundled, so its OFL licence must ship with the app
   // and appear on the licence page.
   LicenseRegistry.addLicense(() async* {
     final licence = await rootBundle.loadString('assets/fonts/OFL.txt');
-    yield LicenseEntryWithLineBreaks(const ['Figtree'], licence);
+    yield LicenseEntryWithLineBreaks(const ['Plus Jakarta Sans'], licence);
   });
   // The library's sign drawings are traced from ISLR landmarks (plan 12.0).
   LicenseRegistry.addLicense(() async* {

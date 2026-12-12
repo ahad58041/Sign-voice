@@ -6,7 +6,7 @@ import 'package:signvoice/core/theme/app_colors.dart';
 
 /// Global Material 3 theme for SignVoice.
 abstract final class AppTheme {
-  static const String fontFamily = 'Figtree';
+  static const String fontFamily = 'Plus Jakarta Sans';
 
   static ThemeData get light {
     final colorScheme = ColorScheme.fromSeed(
@@ -191,7 +191,7 @@ abstract final class AppTheme {
   }
 
   // Every style sets letterSpacing explicitly. Without it, Material 3's
-  // default tracking (+0.25 to +0.5) leaks in and makes Figtree look loose.
+  // default tracking (+0.25 to +0.5) leaks in and makes the font look loose.
   static const TextTheme _textTheme = TextTheme(
     headlineMedium: TextStyle(
       fontSize: 28,
