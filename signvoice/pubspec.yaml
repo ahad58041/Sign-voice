@@ -28,7 +28,6 @@ flutter:
   uses-material-design: true
 
   assets:
-    - assets/branding/icon.png
     - assets/fonts/OFL.txt
     # The sign model and its description (plan 4.5), copied from
     # ml/models/<run>/ by hand after each training run.

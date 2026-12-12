@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import 'package:signvoice/core/theme/app_colors.dart';
 import 'package:signvoice/features/history/presentation/history_screen.dart';
 import 'package:signvoice/features/home/presentation/home_screen.dart';
 import 'package:signvoice/features/library/presentation/library_screen.dart';
@@ -59,8 +58,12 @@ class _AppShellState extends State<AppShell> {
           ],
         ),
         bottomNavigationBar: DecoratedBox(
-          decoration: const BoxDecoration(
-            border: Border(top: BorderSide(color: AppColors.outline)),
+          decoration: BoxDecoration(
+            border: Border(
+              top: BorderSide(
+                color: Theme.of(context).colorScheme.outlineVariant,
+              ),
+            ),
           ),
           child: NavigationBar(
             selectedIndex: _currentIndex,

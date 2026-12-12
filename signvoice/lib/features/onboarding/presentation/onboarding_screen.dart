@@ -175,7 +175,11 @@ class _Page extends StatelessWidget {
                   color: theme.colorScheme.primaryContainer,
                   borderRadius: BorderRadius.circular(AppRadius.md),
                 ),
-                child: Icon(icon, size: 28, color: AppColors.primaryDark),
+                child: Icon(
+                  icon,
+                  size: 28,
+                  color: theme.colorScheme.onPrimaryContainer,
+                ),
               ),
             ),
           ),
@@ -357,10 +361,10 @@ class _PermissionPageState extends State<_PermissionPage> {
                 color: theme.colorScheme.primaryContainer,
                 borderRadius: BorderRadius.circular(AppRadius.md),
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.videocam_outlined,
                 size: 28,
-                color: AppColors.primaryDark,
+                color: theme.colorScheme.onPrimaryContainer,
               ),
             ),
           ),
@@ -407,7 +411,9 @@ class _Dots extends StatelessWidget {
                 height: 8,
                 child: DecoratedBox(
                   decoration: BoxDecoration(
-                    color: i == current ? AppColors.primary : AppColors.outline,
+                    color: i == current
+                        ? Theme.of(context).colorScheme.primary
+                        : Theme.of(context).colorScheme.outline,
                     borderRadius: BorderRadius.circular(AppRadius.pill),
                   ),
                 ),

@@ -118,21 +118,4 @@ abstract final class AppColors {
   /// `tools/avatar/pack.py`.
   static const Color avatarBackdropTop = Color(0xFFF4F8F7);
   static const Color avatarBackdropBottom = Color(0xFFDCE9E5);
-
-  // Old names, kept only until plan 14.13 step 7 moves their last users
-  // to the roles above. They point at the new colours.
-  static const Color primary = ink;
-  static const Color primaryDark = phraseHighlight;
-  static const Color primaryContainer = lilacLight;
-  static const Color success = skyAccentLight;
-  static const Color successContainer = skyLight;
-  static const Color background = lightBackground;
-  static const Color textPrimary = lightTextPrimary;
-  static const Color textSecondary = lightTextSecondary;
-  static const Color textMuted = lightTextMuted;
-  static const Color mint = accentOnDark;
-  static const Color mintSoft = accentOnDark;
-  static const Color cream = onDark;
-  static const Color surface = lightSurface;
-  static const Color outline = lightOutlineVariant;
 }

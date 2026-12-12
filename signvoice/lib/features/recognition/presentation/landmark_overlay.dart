@@ -49,8 +49,8 @@ class _OverlayPainter extends CustomPainter {
 
     for (final hand in current.hands) {
       final color = hand.side == HandSide.personRight
-          ? AppColors.mint
-          : AppColors.cream;
+          ? AppColors.accentOnDark
+          : AppColors.onDark;
       final bone = Paint()
         ..color = color
         ..strokeWidth = 3

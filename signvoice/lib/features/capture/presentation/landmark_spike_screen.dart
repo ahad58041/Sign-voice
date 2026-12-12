@@ -268,7 +268,9 @@ class _LandmarkSpikeScreenState extends State<LandmarkSpikeScreen>
               const SizedBox(height: AppSpacing.sm),
               Text(
                 _error!,
-                style: textTheme.bodyMedium?.copyWith(color: AppColors.live),
+                style: textTheme.bodyMedium?.copyWith(
+                  color: Theme.of(context).colorScheme.error,
+                ),
               ),
             ],
             const SizedBox(height: AppSpacing.lg),

@@ -54,7 +54,7 @@ class PhraseBar extends StatelessWidget {
     return AnimatedContainer(
       duration: const Duration(milliseconds: 90),
       decoration: BoxDecoration(
-        color: highlighted ? AppColors.primaryDark : AppColors.inkRaised,
+        color: highlighted ? AppColors.phraseHighlight : AppColors.inkRaised,
         borderRadius: const BorderRadius.vertical(
           top: Radius.circular(AppRadius.header),
         ),
