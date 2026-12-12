@@ -22,3 +22,6 @@ ml/data/external/
 tools/avatar/vendor/
 tools/avatar/out/
 tools/avatar/*.vrm
+
+# Local design previews (HTML mock-ups and woff2 fonts, plan 14.13); not part of the app
+design/

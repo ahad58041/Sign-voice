@@ -39,11 +39,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
           AppSpacing.xxxl,
         ),
         children: [
-          Text(
-            'The ${SignCatalogue.length} everyday ASL signs SignVoice is '
-            'learning to recognise. Tap a sign to see how to perform it.',
-            style: textTheme.bodyLarge,
-          ),
+          Text('Tap a sign to learn it.', style: textTheme.bodyMedium),
           const SizedBox(height: AppSpacing.lg),
           Wrap(
             spacing: AppSpacing.sm,

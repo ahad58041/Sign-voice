@@ -50,10 +50,10 @@ class RecognitionMessage extends StatelessWidget {
                           padding: EdgeInsets.all(AppSpacing.lg + 2),
                           child: CircularProgressIndicator(
                             strokeWidth: 3,
-                            color: AppColors.mint,
+                            color: AppColors.accentOnDark,
                           ),
                         )
-                      : Icon(icon, size: 30, color: AppColors.mint),
+                      : Icon(icon, size: 30, color: AppColors.accentOnDark),
                 ),
               ),
               const SizedBox(height: AppSpacing.xl),
@@ -80,7 +80,7 @@ class RecognitionMessage extends StatelessWidget {
                 FilledButton(
                   onPressed: onAction,
                   style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.cream,
+                    backgroundColor: AppColors.onDark,
                     foregroundColor: AppColors.ink,
                   ),
                   child: Text(label),

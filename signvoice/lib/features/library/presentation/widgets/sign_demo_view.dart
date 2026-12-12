@@ -246,7 +246,9 @@ class _SpeedToggle extends StatelessWidget {
   Widget build(BuildContext context) {
     return SegmentedButton<bool>(
       showSelectedIcon: false,
-      style: SegmentedButton.styleFrom(backgroundColor: AppColors.surface),
+      style: SegmentedButton.styleFrom(
+        backgroundColor: Theme.of(context).colorScheme.surface,
+      ),
       segments: const [
         ButtonSegment(value: true, label: Text('Slow')),
         ButtonSegment(value: false, label: Text('Normal')),

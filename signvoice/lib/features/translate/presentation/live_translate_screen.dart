@@ -6,6 +6,7 @@ import 'package:signvoice/core/constants/app_spacing.dart';
 import 'package:signvoice/core/services/settings_store.dart';
 import 'package:signvoice/core/services/tts_service.dart';
 import 'package:signvoice/core/theme/app_colors.dart';
+import 'package:signvoice/core/widgets/camera_scaffold.dart';
 import 'package:signvoice/features/library/domain/sign_catalogue.dart';
 import 'package:signvoice/features/recognition/presentation/recognition_session.dart';
 import 'package:signvoice/features/settings/presentation/settings_screen.dart';
@@ -209,8 +210,7 @@ class _LiveTranslateScreenState extends State<LiveTranslateScreen>
     if (session == null) return const _NeedsPhone();
     final settings = _services.settings;
 
-    return Scaffold(
-      backgroundColor: AppColors.ink,
+    return CameraScaffold(
       body: ListenableBuilder(
         listenable: settings,
         builder: (context, _) {
@@ -281,7 +281,7 @@ class _Notice extends StatelessWidget {
           const Icon(
             Icons.info_outline_rounded,
             size: 18,
-            color: AppColors.mintSoft,
+            color: AppColors.accentOnDark,
           ),
           const SizedBox(width: AppSpacing.sm),
           Expanded(
@@ -294,7 +294,9 @@ class _Notice extends StatelessWidget {
           if (label != null)
             TextButton(
               onPressed: onAction,
-              style: TextButton.styleFrom(foregroundColor: AppColors.mintSoft),
+              style: TextButton.styleFrom(
+                foregroundColor: AppColors.accentOnDark,
+              ),
               child: Text(label),
             ),
         ],
@@ -354,17 +356,14 @@ class _NeedsPhone extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.ink,
+    return CameraScaffold(
       body: SafeArea(
         child: Stack(
           children: [
             RecognitionMessage(
               icon: Icons.smartphone_rounded,
               title: 'Live translation needs the phone',
-              message:
-                  'This preview has no camera or sign model. Install SignVoice '
-                  'on an Android phone to translate signs.',
+              message: 'Install SignVoice on an Android phone to translate.',
               actionLabel: 'Back',
               onAction: () => Navigator.of(context).maybePop(),
             ),

@@ -6,6 +6,7 @@ import 'package:signvoice/core/app_scope.dart';
 import 'package:signvoice/core/constants/app_spacing.dart';
 import 'package:signvoice/core/services/settings_store.dart';
 import 'package:signvoice/core/theme/app_colors.dart';
+import 'package:signvoice/core/widgets/camera_scaffold.dart';
 import 'package:signvoice/features/library/data/sign_demo_assets.dart';
 import 'package:signvoice/features/library/domain/sign_catalogue.dart';
 import 'package:signvoice/features/library/presentation/widgets/sign_demo_view.dart';
@@ -152,15 +153,12 @@ class _PracticeScreenState extends State<PracticeScreen>
   Widget build(BuildContext context) {
     final session = _session;
     if (session == null) {
-      return Scaffold(
-        backgroundColor: AppColors.ink,
+      return CameraScaffold(
         body: SafeArea(
           child: RecognitionMessage(
             icon: Icons.smartphone_rounded,
             title: 'Practice needs the phone',
-            message:
-                'This preview has no camera or sign model. Install SignVoice '
-                'on an Android phone to practise signs.',
+            message: 'Install SignVoice on an Android phone to practise.',
             actionLabel: 'Back',
             onAction: () => Navigator.of(context).maybePop(),
           ),
@@ -168,8 +166,7 @@ class _PracticeScreenState extends State<PracticeScreen>
       );
     }
 
-    return Scaffold(
-      backgroundColor: AppColors.ink,
+    return CameraScaffold(
       body: Column(
         children: [
           Expanded(
@@ -240,7 +237,7 @@ class _RoundPanel extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: current?.phase == PracticePhase.success
-            ? AppColors.primaryDark
+            ? AppColors.phraseHighlight
             : AppColors.inkRaised,
         borderRadius: const BorderRadius.vertical(
           top: Radius.circular(AppRadius.header),
@@ -312,7 +309,7 @@ class _RoundPanel extends StatelessWidget {
                       child: FilledButton(
                         onPressed: onRetry,
                         style: FilledButton.styleFrom(
-                          backgroundColor: AppColors.cream,
+                          backgroundColor: AppColors.onDark,
                           foregroundColor: AppColors.ink,
                         ),
                         child: const Text('Try again'),

@@ -34,7 +34,7 @@ OUT = ROOT / "signvoice/assets/signs"
 # Rendered frames per recorded frame (render.js startSign steps).
 STEPS = 2
 # AppColors.avatarBackdropTop and avatarBackdropBottom.
-BACKDROP = ((0xF4, 0xF8, 0xF7), (0xDC, 0xE9, 0xE5))
+BACKDROP = ((0xF6, 0xF5, 0xF2), (0xE4, 0xE2, 0xDD))
 # The still crops the head and chest, where the hands are in every sign.
 STILL_BOX = (0.17, 0.0, 0.83, 0.66)
 STILL_SIZE = 192

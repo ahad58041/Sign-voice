@@ -1,8 +1,13 @@
 import 'package:flutter/material.dart';
 
+import 'package:signvoice/core/app_scope.dart';
 import 'package:signvoice/core/constants/app_spacing.dart';
+import 'package:signvoice/core/services/settings_store.dart';
+import 'package:signvoice/core/theme/app_palette.dart';
+import 'package:signvoice/core/theme/sign_tints.dart';
 import 'package:signvoice/core/widgets/brand_mark.dart';
 import 'package:signvoice/core/widgets/section_header.dart';
+import 'package:signvoice/features/home/presentation/widgets/home_greeting.dart';
 import 'package:signvoice/features/home/presentation/widgets/home_header.dart';
 import 'package:signvoice/features/home/presentation/widgets/recent_translations.dart';
 import 'package:signvoice/features/home/presentation/widgets/sign_of_the_day_card.dart';
@@ -12,8 +17,9 @@ import 'package:signvoice/features/library/presentation/sign_detail_screen.dart'
 import 'package:signvoice/features/settings/presentation/help_screen.dart';
 import 'package:signvoice/features/translate/presentation/live_translate_screen.dart';
 
-/// Dashboard tab: what the app does, today's sign, the supported signs and
-/// recent translations.
+/// Dashboard tab, as a pastel bento (plan 14.13): greeting, the hero with
+/// the animated hand and the main action, today's sign and the app's
+/// status, the supported signs and recent translations.
 ///
 /// Every number shown comes from the catalogue or the history repository;
 /// nothing is invented (plan 14.10).
@@ -32,12 +38,14 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final todaysSign = SignCatalogue.signOfTheDay(DateTime.now());
+    final now = DateTime.now();
+    final todaysSign = SignCatalogue.signOfTheDay(now);
 
     return Scaffold(
       appBar: AppBar(
         title: const _BrandTitle(),
         actions: [
+          const _ThemeToggle(),
           IconButton(
             tooltip: 'How to sign clearly',
             icon: const Icon(Icons.help_outline_rounded),
@@ -47,47 +55,66 @@ class HomeScreen extends StatelessWidget {
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.only(bottom: AppSpacing.xxxl),
+        padding: const EdgeInsets.only(
+          top: AppSpacing.md,
+          bottom: AppSpacing.xxxl,
+        ),
         children: [
-          HomeHeader(onStart: () => LiveTranslateScreen.open(context)),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.screen,
-              AppSpacing.section,
-              AppSpacing.screen,
-              0,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const SectionHeader(title: 'Sign of the day'),
-                SignOfTheDayCard(
-                  sign: todaysSign,
-                  onTap: () => SignDetailScreen.open(context, todaysSign),
-                ),
-                const SizedBox(height: AppSpacing.section),
-                SectionHeader(
-                  title: 'Signs you can use',
-                  actionLabel: 'See all',
-                  onAction: onOpenLibrary,
-                ),
-                SignsPreview(
-                  onSignTap: (sign) => SignDetailScreen.open(context, sign),
-                ),
-                const SizedBox(height: AppSpacing.section),
-                SectionHeader(
-                  title: 'Recent translations',
-                  actionLabel: 'See all',
-                  onAction: onOpenHistory,
-                ),
-                const RecentTranslations(),
-                const SizedBox(height: AppSpacing.xxl),
-                const _PrivacyNote(),
-              ],
+          _Edge(child: HomeGreeting(now: now)),
+          const SizedBox(height: AppSpacing.xl),
+          _Edge(
+            child: HomeHeader(onStart: () => LiveTranslateScreen.open(context)),
+          ),
+          const SizedBox(height: AppSpacing.tileGap),
+          _Edge(
+            child: _TileRow(
+              first: SignOfTheDayCard(
+                sign: todaysSign,
+                onTap: () => SignDetailScreen.open(context, todaysSign),
+              ),
+              second: _StatusTile(onTap: onOpenLibrary),
             ),
           ),
+          const SizedBox(height: AppSpacing.section),
+          _Edge(
+            child: SectionHeader(
+              title: 'Signs you can use',
+              actionLabel: 'See all',
+              onAction: onOpenLibrary,
+            ),
+          ),
+          SignsPreview(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screen),
+            onSignTap: (sign) => SignDetailScreen.open(context, sign),
+          ),
+          const SizedBox(height: AppSpacing.section),
+          _Edge(
+            child: SectionHeader(
+              title: 'Recent translations',
+              actionLabel: 'See all',
+              onAction: onOpenHistory,
+            ),
+          ),
+          const _Edge(child: RecentTranslations()),
+          const SizedBox(height: AppSpacing.xxl),
+          const _Edge(child: _PrivacyNote()),
         ],
       ),
+    );
+  }
+}
+
+/// The screen's side padding; the sign row runs to the edges instead.
+class _Edge extends StatelessWidget {
+  const _Edge({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screen),
+      child: child,
     );
   }
 }
@@ -103,34 +130,184 @@ class _BrandTitle extends StatelessWidget {
       children: [
         ExcludeSemantics(child: BrandMark()),
         SizedBox(width: AppSpacing.md),
-        Text('SignVoice'),
+        // Shrinks at very large text so the two action buttons still fit.
+        Flexible(
+          child: Text(
+            'SignVoice',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
       ],
     );
   }
 }
 
-/// One-line reminder that nothing leaves the phone.
+/// Switches between light and dark. It stores the opposite of what is on
+/// screen as an explicit choice; "System" stays available in Settings.
+class _ThemeToggle extends StatelessWidget {
+  const _ThemeToggle();
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return IconButton(
+      tooltip: isDark ? 'Switch to light mode' : 'Switch to dark mode',
+      icon: Icon(isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined),
+      onPressed: () => AppScope.of(context).settings.appearance = isDark
+          ? Appearance.light
+          : Appearance.dark,
+    );
+  }
+}
+
+/// Two bento tiles side by side at the same height, or stacked full width
+/// when the text is large (two narrow tiles at 2x text would overflow).
+class _TileRow extends StatelessWidget {
+  const _TileRow({required this.first, required this.second});
+
+  static const double _stackAboveScale = 1.3;
+
+  final Widget first;
+  final Widget second;
+
+  @override
+  Widget build(BuildContext context) {
+    if (MediaQuery.textScalerOf(context).scale(1) > _stackAboveScale) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          first,
+          const SizedBox(height: AppSpacing.tileGap),
+          second,
+        ],
+      );
+    }
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(child: first),
+          const SizedBox(width: AppSpacing.tileGap),
+          Expanded(child: second),
+        ],
+      ),
+    );
+  }
+}
+
+/// Sky tile with what works right now: the number of signs (from the
+/// catalogue) and that it runs offline. Opens the Library.
+class _StatusTile extends StatelessWidget {
+  const _StatusTile({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final textTheme = theme.textTheme;
+    final tint = theme.brightness == Brightness.dark
+        ? SignTints.skyDark
+        : SignTints.skyLight;
+
+    return MergeSemantics(
+      child: Semantics(
+        button: true,
+        child: Material(
+          color: tint.container,
+          borderRadius: BorderRadius.circular(AppRadius.xl),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 128),
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpacing.lg),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Ready to use',
+                          style: textTheme.labelMedium?.copyWith(
+                            color: tint.accent,
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.xs),
+                        Text(
+                          '${SignCatalogue.length} ASL signs',
+                          style: textTheme.titleMedium?.copyWith(
+                            color: tint.onContainer,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    DecoratedBox(
+                      decoration: ShapeDecoration(
+                        color: theme.colorScheme.surfaceContainerLowest,
+                        shape: const StadiumBorder(),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.md,
+                          vertical: AppSpacing.xs + 2,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.wifi_off_rounded,
+                              size: 16,
+                              color: tint.accent,
+                            ),
+                            const SizedBox(width: AppSpacing.xs + 2),
+                            Flexible(
+                              child: Text(
+                                'Works offline',
+                                style: textTheme.labelMedium?.copyWith(
+                                  color: tint.accent,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// One-line reminder that nothing leaves the phone and there is no account.
 class _PrivacyNote extends StatelessWidget {
   const _PrivacyNote();
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final muted = AppPalette.of(context).textMuted;
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(
-          Icons.lock_outline_rounded,
-          size: 18,
-          color: textTheme.bodySmall?.color,
-        ),
+        Icon(Icons.lock_outline_rounded, size: 18, color: muted),
         const SizedBox(width: AppSpacing.sm),
         Expanded(
           child: Text(
-            'Everything runs on this phone. There is no account, and no video '
-            'or audio is uploaded.',
-            style: textTheme.bodySmall,
+            'Runs on this phone. No account, nothing uploaded.',
+            style: textTheme.bodySmall?.copyWith(color: muted),
           ),
         ),
       ],

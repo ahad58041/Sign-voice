@@ -64,29 +64,18 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                     icon: Icons.record_voice_over_outlined,
                     signId: 'hello',
                     title: 'Signs become speech',
-                    body:
-                        'Prop the phone up or hold it towards someone signing. '
-                        'SignVoice recognises the sign and says it out loud, '
-                        'so the people around you hear it.\n\nIt works one '
-                        'way, from sign to speech, and everything runs on '
-                        'this phone.',
+                    body: 'Sign to the camera. SignVoice says it out loud.',
                   ),
                   _Page(
                     icon: Icons.sign_language_outlined,
                     signId: 'thank_you',
                     title: '${SignCatalogue.length} ASL signs',
-                    body:
-                        'SignVoice knows ${SignCatalogue.length} everyday '
-                        'signs of American Sign Language: '
-                        '${SignCatalogue.all.map((s) => s.displayText).join(', ')}. '
-                        'Sign one at a time and rest your hands between signs.',
+                    body: 'Everyday signs, one at a time.',
                   ),
                   _Page(
                     icon: Icons.accessibility_new_rounded,
                     title: 'Get in view',
-                    body:
-                        'Stand 0.5 to 1.5 metres from the camera in good '
-                        'light, with your head and shoulders in view.',
+                    body: 'Good light, head and shoulders in view.',
                     extra: ListenableBuilder(
                       listenable: services.settings,
                       builder: (context, _) =>
@@ -175,7 +164,11 @@ class _Page extends StatelessWidget {
                   color: theme.colorScheme.primaryContainer,
                   borderRadius: BorderRadius.circular(AppRadius.md),
                 ),
-                child: Icon(icon, size: 28, color: AppColors.primaryDark),
+                child: Icon(
+                  icon,
+                  size: 28,
+                  color: theme.colorScheme.onPrimaryContainer,
+                ),
               ),
             ),
           ),
@@ -301,17 +294,13 @@ class _PermissionPageState extends State<_PermissionPage> {
     final String body;
     final Widget action;
     if (!onPhone) {
-      body =
-          'This browser preview has no camera. On the phone, SignVoice asks '
-          'for the camera here.';
+      body = 'This preview has no camera.';
       action = FilledButton(
         onPressed: widget.onDone,
         child: const Text('Start using SignVoice'),
       );
     } else if (answer == CameraPermission.permanentlyDenied) {
-      body =
-          'Camera access is turned off for SignVoice. Turn it on in the app '
-          'settings to translate signs.';
+      body = 'Camera access is off. Turn it on in settings.';
       action = FilledButton(
         onPressed: () =>
             unawaited(services.platform.cameraPermissions.openSettings()),
@@ -325,10 +314,8 @@ class _PermissionPageState extends State<_PermissionPage> {
       );
     } else {
       body = answer == CameraPermission.denied
-          ? 'Without the camera SignVoice cannot see signs. The library, '
-                'history and settings still work.'
-          : 'SignVoice needs the camera to see signs. Frames are processed '
-                'on this phone and never saved or uploaded.';
+          ? 'Without the camera, signs cannot be read.'
+          : 'Used only on this phone. Nothing is saved or uploaded.';
       action = FilledButton(
         onPressed: _asking ? null : () => unawaited(_ask()),
         child: Text(answer == null ? 'Allow camera' : 'Try again'),
@@ -357,10 +344,10 @@ class _PermissionPageState extends State<_PermissionPage> {
                 color: theme.colorScheme.primaryContainer,
                 borderRadius: BorderRadius.circular(AppRadius.md),
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.videocam_outlined,
                 size: 28,
-                color: AppColors.primaryDark,
+                color: theme.colorScheme.onPrimaryContainer,
               ),
             ),
           ),
@@ -407,7 +394,9 @@ class _Dots extends StatelessWidget {
                 height: 8,
                 child: DecoratedBox(
                   decoration: BoxDecoration(
-                    color: i == current ? AppColors.primary : AppColors.outline,
+                    color: i == current
+                        ? Theme.of(context).colorScheme.primary
+                        : Theme.of(context).colorScheme.outline,
                     borderRadius: BorderRadius.circular(AppRadius.pill),
                   ),
                 ),

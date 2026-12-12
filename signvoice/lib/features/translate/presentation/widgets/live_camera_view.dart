@@ -174,7 +174,7 @@ class _StatusLayer extends StatelessWidget {
           child: RecognitionMessage(
             icon: Icons.pause_rounded,
             title: 'Paused',
-            message: 'The camera is off while SignVoice is in the background.',
+            message: 'The camera is off in the background.',
             actionLabel: 'Resume',
             onAction: () => unawaited(session.start(ask: false)),
           ),
@@ -205,33 +205,26 @@ class _StatusLayer extends StatelessWidget {
       RecognitionErrorKind.permissionDenied => RecognitionMessage(
         icon: Icons.no_photography_outlined,
         title: 'Camera access is needed',
-        message:
-            'SignVoice reads signs from the camera. Frames are processed on '
-            'this phone and never saved or uploaded.',
+        message: 'Used only on this phone. Nothing is saved.',
         actionLabel: 'Allow camera',
         onAction: retry,
       ),
       RecognitionErrorKind.permissionPermanentlyDenied => RecognitionMessage(
         icon: Icons.no_photography_outlined,
         title: 'Camera access is off',
-        message:
-            'Turn on the camera permission for SignVoice in the app settings, '
-            'then come back.',
+        message: 'Turn it on in settings, then come back.',
         actionLabel: 'Open settings',
         onAction: () => unawaited(openSettings()),
       ),
       RecognitionErrorKind.permissionRestricted => const RecognitionMessage(
         icon: Icons.block_rounded,
         title: 'The camera is blocked',
-        message:
-            'A device policy or parental control blocks the camera on this '
-            'phone.',
+        message: 'A device policy blocks the camera.',
       ),
       RecognitionErrorKind.cameraUnavailable => RecognitionMessage(
         icon: Icons.videocam_off_outlined,
         title: 'The camera is busy',
-        message:
-            'Another app may be using the camera. Close it, then try again.',
+        message: 'Close other camera apps, then try again.',
         actionLabel: 'Try again',
         onAction: retry,
       ),

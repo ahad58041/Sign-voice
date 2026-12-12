@@ -1,4 +1,4 @@
-# SignVoice: Implementation Plan (v3.6)
+# SignVoice: Implementation Plan (v3.7)
 
 Team: Abdul Mateen (FA24-BCS-064), Abdul Ahad (FA24-BCS-115)
 Course: Mobile Application Development (CSC303), BCS-5, COMSATS University Islamabad, Wah Campus
@@ -20,7 +20,8 @@ v3.4 edits; its findings and fixes are Appendix G. No camera, ML or storage feat
 development starts only after the user confirms this version. Each phase
 ends at a gate that the team reviews before moving on. v3.6 (6 Dec 2026)
 records the spike results (10.4) and the switch to the public ISLR dataset
-(D17, 12.0). The plan has no
+(D17, 12.0). v3.7 (12 Dec 2026) adds the visual redesign (14.13, D18)
+and its review log (Appendix H). The plan has no
 dates on purpose (user decision): the team works until it is done, and the
 cut order of 2.2 applies only if the user calls for it.
 
@@ -547,7 +548,8 @@ widgets and `home_content.dart`, and the whole `assets/images/` folder
 | D11 | No login or accounts | Done (2.3) |
 | D12 | Model rate F | Done (spike, 6 Dec 2026): F = 10 Hz, T = 16, from the measured p10 of 10 to 12 fps (10.4) |
 | D17 | Training data | Done (user, 6 Dec 2026): train on the public Google ISLR dataset (Kaggle `asl-signs`, 21 signers, about 380 clips per sign) instead of recording 180 clips per sign ourselves. Sorry and Help are not in it and were swapped for Bye and Sick. The team records only what the dataset lacks, and only if live testing shows the need (12.0) |
-| D13 | Visual direction | Done (9.7): palette taken from the launcher icon (deep teal, mint, cream), no stock photos, a drawn hand-landmark illustration instead, honest placeholder content only |
+| D13 | Visual direction | Done (9.7): palette taken from the launcher icon (deep teal, mint, cream), no stock photos, a drawn hand-landmark illustration instead, honest placeholder content only. Replaced by D18 |
+| D18 | Visual direction v2 | Approved by the user on 12 Dec 2026 from local previews: pastel bento (near-black hero, rose, sky, lilac and peach tints, no yellow or gold, no green theme), a dark theme with a System, Light, Dark setting, Plus Jakarta Sans instead of Figtree; the animated 3D hand stays on Home; no feature removed (14.13) |
 | D14 | Which model ships | Done (changed in v3.4 by the user): choose everything on the development sessions, evaluate that model once on the untouched test sessions, then retrain with the same settings on **all** sessions and ship that model. The test numbers are reported as the estimate for the method; the acceptance test (15.1) and the continuous recordings (never trained on) give the numbers of the shipped app. The replay test (13.6) compares Python and Dart on the same model, so it stays valid. v3.3 shipped the development-only model, which threw away a third of the data of a two-signer model for no gain in honesty |
 | D15 | App version shown in About | Done: `AppInfo.version` constant, kept equal to `pubspec.yaml` by a unit test (`test/domain/app_info_test.dart`); no `package_info_plus` |
 | D16 | Classifier runtime | Done (user, v3.4): `tflite_flutter` first, because the proposal promises a TFLite classifier; pure Dart inference stays the fallback (7). Checked 5 Dec 2026: its last release (0.12.1) is about 13 months old, so the spike must prove it builds with AGP 9.1 and is 16 KB aligned |
@@ -1705,7 +1707,7 @@ Stored in `shared_preferences` with these keys and defaults:
 | `show_overlay` | false | |
 | `sensitivity` | normal | low, normal, high (13.3) |
 | `language` | en | only if Urdu is added |
-| `theme_mode` | system | only if dark theme is done |
+| `theme_mode` | system | system, light, dark; done in 14.13 (Settings > Appearance and the Home toggle) |
 | `last_processing_ms` | none | rolling mean shown in Settings > About (14.10) |
 
 Also: About (version from `AppInfo.version`, which a unit test keeps equal
@@ -1787,6 +1789,412 @@ or numbers remain (the widget test that checks for invented numbers passes,
 and a search of string literals in `lib/` for "milestone", "placeholder",
 "coming soon", "Abdul" and numbers not derived from data finds nothing; a
 plain search for "50" would match unrelated code); `tools/check.ps1` passes.
+
+### 14.13 Visual redesign: pastel bento, dark theme, Plus Jakarta Sans (v3.7, D18)
+
+Asked by the user on 12 Dec 2026, after comparing palettes in the local
+previews `design/palette-options*.html` and `design/home-pastel-bento.html`
+(the approved look). This is a design change only. No feature, screen,
+setting or test is removed, and the animated 3D hand on Home stays exactly
+as it moves today.
+
+**Hard rules for this step**
+
+1. Nothing is removed: every screen, button, setting, empty/loading/error
+   state, tooltip and semantics label that exists today still exists after
+   the change. Texts that tests or TalkBack rely on stay word for word:
+   "Start translating" (once on Home), "Hear a sample: Hello" (tooltip),
+   "${SignCatalogue.length} ASL signs", "No translations yet", "See all"
+   (first one opens the Library), "How to sign clearly", "Sign of the day",
+   the hand's label "Illustration: the camera tracks 21 points on the
+   hand.", the brand mark's "SignVoice logo" label (read on the licence
+   page). Two deliberate copy changes only: the sign-of-the-day link reads
+   "Learn it" (was "See how to sign it"), and "Sign of the day" becomes the
+   start of the tile's button label instead of a separate section heading
+   (TalkBack reads "Sign of the day, Thank you, ..., Learn it, button").
+2. The Home hand (`HandLandmarksIllustration`) keeps its shapes, timing,
+   3D turn, solid bands, viewfinder corners, reduced-motion still pose,
+   `ExcludeSemantics` and `RepaintBoundary`. The only change to its file
+   is that its colours come in as a parameter (step 4). Its only visible
+   change is colour: mint bands become lilac with white joints (no green,
+   user), and in the dark theme violet with ink joints on a bone panel.
+3. Assignment 2 is graded and over; its rules no longer bind the design
+   (user, 12 Dec 2026: "go for better looking"). The `// Task 2.x` marker
+   comments are removed where the code they described changes, so no
+   comment claims something the code no longer does; CLAUDE.md section 3
+   is updated to match.
+4. Raw hex values only in `app_colors.dart` (CLAUDE.md section 5). Feature
+   widgets read roles from `Theme.of(context).colorScheme`, the text theme,
+   or the new `AppPalette` theme extension, so both themes work.
+5. Every text colour meets 4.5:1 (3:1 for 18 sp bold and larger) in both
+   themes, checked by tests, not by eye only.
+6. No new package. Fonts are files, not packages; `ThemeExtension`,
+   `ThemeMode` and `IntrinsicHeight` are part of Flutter.
+7. The live camera screen, practice camera and capture screen stay dark in
+   both themes (they sit on video); only their colours move to the new
+   tokens. They have no app bar, so each wraps its scaffold in
+   `AnnotatedRegion<SystemUiOverlayStyle>(value: SystemUiOverlayStyle
+   .light)`; otherwise the dark status bar icons set by the light Home
+   app bar would stay over the black camera view.
+
+**Design tokens (the source of truth is `app_colors.dart`)**
+
+| Role | Light | Dark |
+|---|---|---|
+| background (scaffold) | #FAF9F6 | #121214 |
+| surface (cards, nav bar) | #FFFFFF | #1C1C1F |
+| outlineVariant (card borders, dividers) | #ECEAE5 | #2C2C31 |
+| outline (switch, segmented button and input borders; 3:1 needed) | #80808A | #7A7A84 |
+| textPrimary | #0E0E10 | #F4F4F5 |
+| textSecondary (body) | #45454D | #D4D4D8 |
+| textMuted (captions) | #5E5E66 | #A1A1AA |
+| primary (buttons, switches, links) / onPrimary | #0E0E10 / #FFFFFF | #F4F4F5 / #121214 |
+| hero tile / on hero / on hero muted | #0E0E10 / #FFFFFF / #B9B9C0 | #F5F3EE / #0E0E10 / #55555C |
+| hero panel (behind the hand) | #1C1C1F | #E9E6DF |
+| hero action (start button) / on action | #FFFFFF / #0E0E10 | #0E0E10 / #FFFFFF |
+| sample pill on the hand panel / text / speaker icon | #FFFFFF / #0E0E10 / #5B3FA8 | #0E0E10 / #FFFFFF / #C3B1F5 |
+| snack bar (`inverseSurface` / `onInverseSurface`) | #1C1C1F / #F4F4F5 | #F4F4F5 / #121214 |
+| error | #B42318 | #F87171 |
+
+Measured with the WCAG formula on 12 Dec 2026, lowest first: muted text on
+a light tint 4.9 to 5.1, sign accent text on its tint 5.8 to 8.7, captions
+6.1 (light, on background) and 6.6 (dark, on surface; 7.3 on background),
+hero subtitle 9.9 and 6.7, everything else above 9; outlines 3.7 to 4.4
+against surface and background.
+
+`ColorScheme` is built with the plain constructor in both themes, every
+role set explicitly (no `fromSeed`, which would invent the roles not in
+this table): primary/onPrimary as above; primaryContainer/
+onPrimaryContainer = lilac/its text; secondary/onSecondary = sky accent/
+white (light) or sky accent/ink (dark); secondaryContainer/
+onSecondaryContainer = sky/its text; tertiary roles = rose; error,
+onError, errorContainer (rose tint), onErrorContainer; surface, onSurface,
+onSurfaceVariant = textSecondary; surfaceContainerLowest to Highest =
+light #FFFFFF, #FAF9F6, #F4F3EF, #EEEDE8, #E8E6E1 and dark #121214,
+#18181B, #1C1C1F, #232327, #2A2A2F (dialogs, sheets, switch tracks);
+outline, outlineVariant; inverseSurface/onInverseSurface as the snack bar
+row; inversePrimary = lilac (light theme) or lilac accent (dark theme),
+used by the "Undo" action; shadow and scrim black; surfaceTint
+transparent.
+
+Sign tints (container / text on it / accent text on it):
+
+| Tint | Light | Dark |
+|---|---|---|
+| rose | #FFDCE6 / #3D0F1E / #9B2C4E | #34171F / #FFE4EC / #F2A7BF |
+| sky | #CDE3FF / #0E2440 / #1D4E89 | #132338 / #E0EDFF / #9CC4F2 |
+| lilac | #E7DDFF / #2A1A5E / #5B3FA8 | #221B38 / #EEE8FF / #C3B1F5 |
+| peach | #FFD9C7 / #3D1708 / #8A3B1C | #321E16 / #FFE6DA / #F2AE8F |
+
+No yellow or gold anywhere (user, 12 Dec 2026). Camera chrome (both
+themes): ink #0E0E10, inkRaised #1C1C1F, onDark #FFFFFF, onDarkMuted
+#B9B9C0, accent on dark #9CC4F2 (replaces mint and mintSoft), phrase bar
+highlight #2A1A5E (replaces the teal `primaryDark` flash; white phrase
+14.9:1, muted text 7.7:1, so the 7:1 rule of the phrase bar holds), live
+red #DC2626 (unchanged). Material roles: `primaryContainer` = lilac,
+`secondaryContainer` = sky (segmented buttons, selected chips), navigation
+indicator = primary with an `onPrimary` icon (the black pill of the
+preview; white pill in dark).
+
+Each sign keeps one tint everywhere it appears (Home tiles, recent
+translations, History), from an explicit map in
+`lib/core/theme/sign_tints.dart`: hello rose, thank_you sky, please lilac,
+yes peach, no rose, water sky, bye lilac, sick peach; an unknown id falls
+back to a tint picked from its characters, so a history row from an older
+model still gets a stable colour (sum of the id's UTF-16 code units modulo
+4, not `String.hashCode`, which may differ between the phone and the web
+build). A history row whose id is not in the catalogue shows the
+sign-language icon instead of a monogram; that icon sits on the same tint.
+The sign name is always printed next to the colour, so colour is never the
+only clue (15.2).
+
+**Typography**
+
+Plus Jakarta Sans (SIL Open Font License 1.1, Tokotype), static TTFs for
+weights 400, 500, 600 and 700, bundled in `assets/fonts/` and declared in
+`pubspec.yaml`; never loaded from the network. It replaces Figtree (the
+Figtree files and their entry are removed; `OFL.txt` is replaced by the
+Plus Jakarta Sans licence and the licence page entry is renamed). Scale
+(size / line height, weight, tracking; every style sets `letterSpacing`
+and `height` explicitly):
+
+| Role | Use | Style |
+|---|---|---|
+| displaySmall | Home greeting | 32/40, 700, -1.1 |
+| headlineMedium | big screen titles (onboarding) | 28/36, 700, -0.8 |
+| headlineSmall = `AppTextStyles.heading` | hero heading | 24/32, 700, -0.6 |
+| titleLarge | app bar titles | 20/28, 700, -0.4 |
+| titleMedium | section headings, tile values | 18/24, 700, -0.3 |
+| titleSmall | list titles | 16/24, 600, -0.1 |
+| bodyLarge = `AppTextStyles.paragraph` (400) | paragraphs | 16/24, 400, 0 |
+| bodyMedium | secondary text | 14/20, 500, 0 |
+| bodySmall | captions | 13/20, 500, 0 |
+| labelLarge | links, eyebrows | 15/20, 600, 0 (button themes use the same size at 700) |
+| labelMedium / labelSmall | badges, nav labels | 13/16 600 / 12/16 600, 0 |
+
+The live phrase bar keeps its own style (at least 36 sp, contrast at least
+7:1, CLAUDE.md section 7).
+
+**Spacing and shape**: 4/8 grid, screen edge 20, gap between bento tiles
+12, gap between sections 32 (`AppSpacing.section` changes from 28 to 32;
+its only other user, the sign page, gets the same 4 px more air).
+Radii nest: hero 28 (`AppRadius.header`), tiles and cards 24
+(`AppRadius.xl`), sign tiles and the hand panel 20 (new `AppRadius.tile`),
+cards in lists 18 (`AppRadius.lg`, unchanged so other screens do not
+shift), buttons 14 (unchanged) or fully round for the start button and
+pills.
+
+**The new Home (top to bottom)**
+
+1. App bar on the scaffold colour (no dark band): brand mark tile, the name
+   "SignVoice", then two icon buttons: theme toggle (tooltip "Switch to
+   dark mode" or "Switch to light mode", chosen from the brightness on
+   screen now; pressing it stores the opposite of what is on screen as an
+   explicit Light or Dark, so a user on System leaves System on purpose and
+   can return to it in Settings) and the existing help button ("How to sign
+   clearly").
+2. Greeting block: today's date ("Friday, 12 December", `labelLarge`,
+   muted, formatted by a small local helper because `intl` is not a
+   dependency) and "Good morning" (05:00 to 11:59), "Good afternoon"
+   (12:00 to 16:59) or "Good evening" (otherwise) in `displaySmall`, with
+   ", <name>" only when a display name is already stored (`displayName`,
+   plan 2.3). No name field is added to Settings: that would be a new
+   feature, not a design change. Pure functions `greetingFor(DateTime,
+   String)` and `longDate(DateTime)` in
+   `features/home/domain/greeting.dart`, unit tested at 04:59, 05:00,
+   11:59, 12:00, 16:59, 17:00, with and without a name.
+3. Hero tile (`HomeHeader`, radius 28, hero colours): eyebrow
+   "ASL to speech"; heading "Turn signs into speech"
+   (`AppTextStyles.heading`, `Semantics(header: true)` as today); paragraph
+   (`AppTextStyles.paragraph`, the same sentence as today); the
+   hand panel (`AspectRatio(6 / 5)` of the hero's inner width, radius 20,
+   hero panel colour): a `Column` with the `HandLandmarksIllustration` in
+   an `Expanded` on top and the "Hello" sample pill under it with 12 dp
+   above and below (tooltip, own semantics node, speaks with the user's
+   rate and pitch, all as today). Size check: the painter draws the hand at
+   0.82 of the shorter side of its box. Today the box is 372 x 192 on a
+   412 dp phone (hand 157 dp) and 320 x 160 on a 360 dp phone (131 dp).
+   With 6/5 the box is 332 x 205 (hand 168 dp) and 280 x 161 (132 dp), so
+   the hand is never smaller than today, and at large text the taller pill
+   pushes the hand up instead of covering its wrist. Then the start
+   button: full width, 56 high,
+   stadium shape, hero action colours, label "Start translating" and a
+   trailing arrow icon, opening the live screen as today.
+4. Two tiles side by side in an `IntrinsicHeight` row with
+   `CrossAxisAlignment.stretch`, so both are always the same height
+   (minimum 128, growing with the text); when the text scale is above 1.3
+   they stack full width instead, because two 154 dp tiles at 2.0 are too
+   narrow. "Sign of the day" (lilac; eyebrow, the existing
+   `SignDemoThumbnail` at 44 px in the top right corner, the sign name,
+   the handshape and location line it shows today (two lines at most),
+   "Learn it" with an arrow; the whole tile is one button that opens the
+   sign page) and the status
+   tile (sky; eyebrow "Ready to use", value "${SignCatalogue.length} ASL
+   signs", badge "Works offline"; the tile opens the Library tab). The
+   "No account" fact moves into the privacy note, which already says it.
+5. "Signs you can use" with "See all" (opens the Library): all eight signs
+   in a horizontal row of tiles, 76 x 76 tinted monogram plus the name
+   below, each a button that opens the sign page. Built as a
+   `SingleChildScrollView` + `Row` so its height follows text scaling.
+6. "Recent translations" with "See all" (opens History): the existing
+   `RecentTranslations` (loading, empty and error states unchanged), whose
+   `TranslationTile` keeps its `ListTile`, monogram, replay button and
+   tooltip; the monogram takes the sign's tint (`SignMonogram` gains an
+   optional `tint`, default unchanged, so other callers do not move).
+7. The privacy note ("Everything runs on this phone..."), unchanged text.
+
+**Steps (one commit each on `feature/pastel-bento-theme`)**
+
+1. Fonts. Fetch the four static Plus Jakarta Sans TTFs (TTF, not the woff2
+   files of the preview: Flutter does not read woff2) and the OFL text
+   from the type foundry's repository (`tokotype/PlusJakartaSans`,
+   `fonts/ttf/PlusJakartaSans-{Regular,Medium,SemiBold,Bold}.ttf` and
+   `OFL.txt`, through jsDelivr; checked reachable on 12 Dec 2026), with the
+   commit hash written into CLAUDE.md so the same files can be fetched
+   again; check each file opens and that weights 400 to 700 render;
+   remove the Figtree TTFs, update `pubspec.yaml`, `main.dart` (licence
+   entry name), `AppTheme.fontFamily` and `AppTextStyles`.
+2. Tokens. Rewrite `app_colors.dart` (light, dark, tints, camera chrome,
+   hand colours, doc comment with every contrast ratio); add
+   `app_palette.dart` (`AppPalette extends ThemeExtension<AppPalette>`
+   with `light` and `dark` constants, `copyWith`, `lerp` that lerps every
+   field including the hand colours, and `AppPalette.of(context)`); add
+   `hand_colors.dart` (`HandIllustrationColors`: ground, bone, joint,
+   corner; const, `==`, `hashCode`, `lerp`; values from `AppColors`, so no
+   hex outside `app_colors.dart`; in `core/theme/` so the theme never
+   imports a widget); remove the colours from `AppTextStyles.heading` and
+   `.paragraph` (they were const light colours that would show dark text
+   on the dark theme) and let the text theme or the caller colour them;
+   add `sign_tints.dart` (`SignTint` with container, onContainer, accent;
+   `SignTints.forSign(String id, Brightness)`); add `AppRadius.tile`;
+   `AppSpacing.section` = 32. Old token names that no screen needs any more
+   are deleted, not left unused. The two signer stage colours
+   (`avatarBackdropTop/Bottom`) change only together with the clips, in
+   step 7b.
+3. Themes. `AppTheme.light` and `AppTheme.dark` built by one private
+   function from (ColorScheme, AppPalette), cached as `static final` so a
+   settings change never builds a new ThemeData. App bar: scaffold colour,
+   `textPrimary` title, status bar icons matching the brightness. Text
+   theme from the scale above with colours from the scheme. Card borders
+   and dividers use `outlineVariant` (pale); controls keep Material's use
+   of `outline` (3:1). The Task 2.1 and 2.2 comments go (rule 3).
+4. Hand colours. `HandLandmarksIllustration({super.key, this.colors =
+   HandIllustrationColors.onInk})`, the class from step 2. `onInk` (light
+   theme): ground #1C1C1F, bone #C3B1F5, joint #FFFFFF, corner #9CC4F2;
+   `onBone` (dark theme): ground #E9E6DF, bone #3B2585, joint #0E0E10,
+   corner #0E2440. Band contrast against the panel (the 0.38 and 0.9
+   blends the painter uses) is 2.4 and 7.4 in light and 2.05 and 7.4 in
+   dark, against 2.07 and 5.0 for today's mint, so the hand is at least as
+   visible as now. The corners are drawn at 55 percent opacity and are
+   decorative (inside `ExcludeSemantics`); blended they measure 3.75 and
+   3.45. During the 200 ms theme animation the panel and the hand both
+   come from the lerped `AppPalette`, so the bands always blend against
+   the panel actually on screen. Home is the only caller and
+   passes `AppPalette.of(context).hand`; the existing test pumps it with
+   the default and does not change. In `_HandPainter` every
+   `AppColors.mint` becomes `colors.bone`, `AppColors.cream` becomes
+   `colors.joint`, `AppColors.mintSoft` becomes `colors.corner`, and
+   `_solid` lerps from `colors.ground` (it is an instance method then);
+   `shouldRepaint` compares the clock and the colours. The ground must equal the
+   panel behind the hand, or the solid bands would show the wrong blend;
+   both come from the same `AppPalette` field. No geometry, timing or
+   motion line changes: the diff of this file is read line by line before
+   the commit, and must touch only colour lines and the constructor.
+5. Theme setting. `SettingsStore.appearance` of a new plain enum
+   `Appearance { system, light, dark }` (key `theme_mode`, stored by name,
+   default system, unknown value read as system; plan 14.9 row), so the
+   store keeps importing only `foundation.dart`. The store also exposes
+   `ValueListenable<Appearance> appearanceListenable`, updated by the
+   setter, so only an appearance change rebuilds `MaterialApp`, not every
+   slider tick. `app.dart`: a `ValueListenableBuilder` on it wraps
+   `MaterialApp` with `theme`, `darkTheme`, and `themeMode` mapped from
+   `Appearance` (the only place that knows `ThemeMode`).
+   Settings gets an "Appearance" group at the top: "Theme" with a
+   `SegmentedButton<ThemeMode>` (System, Light, Dark), same pattern as the
+   other segmented settings.
+6. Home. Rebuild `home_screen.dart`, `home_header.dart` (greeting + hero),
+   `sign_of_the_day_card.dart` (tile), `signs_preview.dart` (tile row), a
+   new private status tile, `translation_tile.dart` (tinted monogram),
+   `sign_monogram.dart` (optional tint). Keep every callback the shell
+   passes in.
+7. Other screens. Replace each of the 126 direct `AppColors` uses (15
+   files, listed by `grep -rn "AppColors\." lib`) with a theme role,
+   `AppPalette` or camera chrome token; check each screen in both themes:
+   Library, sign page, History, Settings, Help, onboarding (3 pages and the
+   camera step), Practice, live translate (all states: permission, loading,
+   no hands, phrase, error), capture (debug), the delete dialog and undo
+   snack bar in History, the licence page. `BrandMark` becomes a drawn
+   tile (primary colour, `onPrimary` sign-language icon) so it works in
+   both themes, keeping `semanticLabel: 'SignVoice logo'`; the launcher
+   icon PNG stays (decision Q2). The capture screen's red error text uses
+   `colorScheme.error` (raw #DC2626 is 3.99:1 on the dark background).
+   `SignMonogram` takes an optional corner radius so the 76 dp Home tiles
+   use `AppRadius.tile` (its default stays 18 for other callers).
+7b. Neutral signer stage (decision Q3). The clips have their stage painted
+   in, so the stage colour lives in three places that must change in one
+   commit: `BACKDROP` in `tools/avatar/pack.py`, `AppColors.avatarBackdrop
+   Top/Bottom` (used by `SignDemoView`, `SignDemoThumbnail` and onboarding
+   behind the clip), and the packed WebP files. New stage: top #F6F5F2,
+   bottom #E4E2DD (warm neutral grey, no green tint; reads as a lit stage
+   on both themes). Only a repack is needed, no render: the transparent
+   frames from the 12 Dec 2026 seamless-loop render are still in
+   `tools/avatar/out/` (958 MB, git-ignored; 8 signs, 12 views each).
+   Run `py -3 -I tools/avatar/pack.py` (default size and quality, as
+   CLAUDE.md records), then check: every sign has `_v00` to `_v11`,
+   `_turn` and `_still`; total size within 5 percent of today's 56 MB;
+   `test/domain/sign_clip_assets_test.dart` and the sign clip widget tests
+   pass; frame 0 of each clip sampled at a corner equals the new top
+   colour. Before running, confirm `out/` holds the frames of the current
+   clips (same frame count per sign as `sign_demos.json` times the steps,
+   which `pack.py` checks itself) and ask the other sessions that none is
+   rendering.
+8. Tests. (a) `test/domain/theme_contrast_test.dart`: for both palettes,
+   every text/background pair in the token tables (including each tint,
+   the hero, the sample pill, the snack bar and the camera chrome) is at
+   least 4.5:1; the phrase bar pairs at least 7:1; icons at least 3:1
+   (the hand is decorative and checked by eye on the phone); computed
+   with the WCAG formula in plain Dart (`AppColors` is plain constants,
+   so this stays a domain test). (b) `accessibility_test.dart` runs every
+   tab in light and in dark.
+   (c) `settings_store_test.dart`: appearance default (system), round
+   trip of all three values, an unknown stored value read as system, and
+   `appearanceListenable` notifying on change only. (d) `home_screen_test.dart`: the hand is on Home, the sample pill
+   speaks, start opens the live screen, the sign-of-the-day tile opens the
+   sign page, the status tile opens the Library, all eight sign tiles are
+   there and open their page, the theme button flips the theme and saves
+   it, the greeting uses the display name, and no overflow at text scale
+   2.0 on a 360 x 640 screen in both themes, the tiles stacking above
+   scale 1.3, the hand's and the logo's semantics labels, the sign of the
+   day button label. (e) `greeting_test.dart`. (g) the live and practice
+   screens set light status bar icons (find the `AnnotatedRegion` and its
+   value). (h) the contrast test also covers `outline` against surface
+   and background (3:1).
+   (f) the existing `hand_landmarks_illustration_test.dart` passes
+   unchanged, plus one test that the colours parameter repaints. Every
+   existing test passes with only these intended edits: none is deleted
+   or weakened.
+9. Checks. `tools/check.ps1` (analyze, format, every test, web build, ml
+   tests). Then plan 16.4: Chrome at 412 x 915 and 360 x 640, both themes,
+   every tab and pushed screen, text scale 2.0; then a debug APK on the
+   Galaxy A15 (`adb install -r`, never uninstall): every screen in both
+   themes, the Home hand animating at 60 fps (no new jank in a profile
+   build trace of Home), reduced motion shows the still hand, TalkBack
+   labels through `uiautomator dump`, theme switch kept after a restart,
+   "System" following the phone's dark mode. Screenshots before and after
+   into `report/screenshots/`.
+10. Docs. CLAUDE.md sections 3 (the Task markers are gone, Assignment 2
+    no longer constrains the design), 4 (file list, fonts, the neutral
+    signer stage), 7 (design system rewritten: colours, Plus Jakarta Sans
+    and its pinned commit, scale, bento, dark theme; the "never" list
+    stays and gains "no yellow or gold"); this plan: 14.9 `theme_mode`
+    done, 15.2 dark theme done, 9.2 notes the icon follow-up (Q2). Merge
+    into `develop` with `--no-ff` only after steps 8 and 9 pass;
+    `main` only when the user says so.
+
+**Decisions taken by the user on 12 Dec 2026**
+
+- Q1, app bars and Assignment 2: the assignment is over; design for looks.
+  Light app bars on the scaffold colour (title #0E0E10 in light, #F4F4F5
+  in dark); the Task markers go (rule 3).
+- Q2, launcher icon and splash: stay teal for now; recoloured in a
+  separate follow-up step after the user has seen the new screens on the
+  phone.
+- Q3, signer stage: repack every clip on a neutral stage (step 7b).
+- Copy (asked during the build): keep on-screen text concise, with clear
+  spacing and type hierarchy. This replaces the "word for word" part of
+  rule 1 for descriptions: the hero paragraph became one line ("Sign to
+  the camera, hear it spoken."), its eyebrow (a repeat of the heading)
+  and the handshape line of the sign-of-the-day tile went, and the long
+  descriptions in History, Library, the sign page, Settings, Help,
+  onboarding and the camera messages were cut to a few words. Labels that
+  tests and TalkBack rely on are unchanged, and errors still say what to
+  do.
+
+**Found while building (12 Dec 2026)**
+
+- The dark theme's snack bar is light, so `inversePrimary` there is the
+  deep lilac #5B3FA8 (6.6:1), not the lilac accent the table named
+  (1.75:1); found by the contrast test.
+- The greeting is its own widget (`home_greeting.dart`, one public widget
+  per file); the camera scaffolds share `CameraScaffold`; the brand mark
+  no longer loads `icon.png`, so that file is no longer bundled (the
+  launcher icon tool still reads it).
+
+**Risks and how they are handled**
+
+| Risk | Handling |
+|---|---|
+| A colour left hard-coded looks wrong in dark | step 7 grep must end with `AppColors.` only in theme files and camera chrome; both-theme accessibility tests |
+| The Home hand changes by accident | only colour lines change (step 4), diff reviewed, existing test unchanged, phone check |
+| Large text overflows the new tiles | tiles have minimum, not fixed, heights; overflow test at 2.0 on 360 x 640 |
+| Rebuilding MaterialApp on every settings change animates the theme | cached `static final` themes; equal ThemeData does not animate |
+| Status bar icons unreadable | `systemOverlayStyle` per theme on the app bars; the three camera screens wrap their scaffolds in a light `AnnotatedRegion` (rule 7, test 8g) |
+| Font fetch fails (TLS interception) | jsDelivr worked on 12 Dec 2026; retry, else GitHub raw; files checked before commit |
+| Web build breaks | `tools/check.ps1` builds web; fonts are plain assets |
+| Another session edits the same files | branch from current `develop`; ask other sessions before starting (12 Dec 2026: none planned) |
+| Splash colour differs from the chosen theme for a moment (the window background follows the phone's dark mode, not the app setting) | accepted: under half a second, no text; revisit with Q2 |
+| Every settings change (a slider drag) rebuilds `MaterialApp` | avoided: only `appearanceListenable` rebuilds it (step 5) |
+| `design/` previews (HTML and woff2 fonts) committed by accident | `design/` is added to `.gitignore` in the plan commit; the previews stay on the laptop |
 
 ## 15. Phase 6: Testing, polish, release, report, demo
 
@@ -2645,3 +3053,71 @@ CLAUDE.md fixes in the same pass: plan version, the git state (pushed,
 private remote), the `git show` commit for the deleted script, the
 detector-settings rule (delegate and resolution), and the early-stopping
 rule.
+
+## Appendix H: Review log of the visual redesign plan (v3.7, 14.13)
+
+The plan for 14.13 was read and corrected in ten passes on 12 Dec 2026
+before any code was written. Each pass had one focus; every finding was
+fixed in 14.13 in the same pass.
+
+1. **Facts against the code.** The Task 2.5 marker was moved to the date
+   line by mistake (it belongs to "ASL to speech"); the hand's default
+   colours kept an old teal set although Home is its only caller; the
+   greeting assumed a display-name field that Settings does not have (none
+   is added); the sign-of-the-day handshape line was silently dropped
+   (kept now); `TranslationTile` already uses `SignMonogram` (tint goes
+   there, not into a new box).
+2. **Contrast, computed.** Every pair in the token tables measured with
+   the WCAG formula. Missing tokens found and added: the sample pill, the
+   snack bar in dark (`inverseSurface`), the phrase bar highlight that
+   replaced teal (#2A1A5E, 14.9:1, keeps the 7:1 rule).
+3. **Full re-read for contradictions.** `labelLarge` had two weights;
+   step 6 still said "tint box"; the theme toggle's behaviour under
+   System was undefined; the contrast test left out camera chrome and the
+   phrase bar.
+4. **Feasibility.** The Plus Jakarta Sans TTFs and OFL text were fetched
+   from the foundry's repository by URL to prove they exist; the commit is
+   to be pinned. Flutter cannot read the woff2 files of the preview.
+   `AppSpacing.section` has one other user (the sign page), noted.
+5. **User decisions (Q1 to Q3).** Assignment 2 no longer binds the
+   design, so the Task markers go; the icon waits for a follow-up; the
+   signer stage is repacked (step 7b). The rendered frames were checked to
+   be on disk (958 MB), so only `pack.py` runs, no render.
+6. **Independent review** by a separate agent that read the plan and the
+   code without the author's notes. Twelve findings, all fixed: light
+   status bar icons on the three camera screens (`AnnotatedRegion`); the
+   hand panel would have drawn the hand about 30 percent smaller (now
+   6/5 with measured hand sizes never below today's); the corner 3:1 claim
+   was measured on the unblended colour (now decorative, measured blended,
+   darker dark corner); the hand had no `lerp` and would blend against the
+   wrong panel during the theme animation; outline was 1.2:1 and would
+   fail on switches and segmented buttons (3:1 outline, pale
+   outlineVariant for cards, every `ColorScheme` role set); semantics
+   labels that had to stay were missing from the keep list; the fallback
+   tint never showed and used `String.hashCode`; a debug text failed in
+   dark; `AppTextStyles` carried const light colours; small contradictions
+   (white title, unused `OverflowBar`, monogram radius, a caption
+   ratio); unequal tile heights and cramped tiles at 2.0 text scale
+   (`IntrinsicHeight`, stacking above 1.3); `MaterialApp` rebuilt on every
+   slider tick and `ThemeMode` leaking into the store (now a plain
+   `Appearance` enum with its own listenable); the dark hand's bands were
+   fainter than today's (deeper violet #3B2585).
+7. **Re-read after the review fixes.** Leftover wording ("theme mode" in
+   the store test, CLAUDE.md section 3 missing from the docs step, card
+   borders not tied to `outlineVariant`) fixed.
+8. **Step order.** Each step only needs earlier steps: tokens and the
+   hand colour class (2) before themes (3) and the hand (4); the setting
+   (5) before Home's toggle (6) and the both-theme tests (8); the stage
+   colour, `pack.py` and the clips change in one commit (7b).
+9. **Feature parity.** Every Home element of today mapped to its new
+   place: app bar and help, eyebrow, heading, paragraph, hand and its
+   label, sample pill, start button, the three facts (sign count tile,
+   offline badge, privacy note), sign of the day with picture and
+   handshape, all eight signs, recent translations with all states, the
+   privacy note; no other screen loses anything; the tests' fixed texts
+   all survive.
+10. **Process.** Branches from the current `develop` after the other
+    session merged its hand and clip fixes; one commit per step; checks,
+    then Chrome, then the phone, never uninstalling; `design/` ignored;
+    `develop` only after every check passes, `main` only when the user
+    says so.

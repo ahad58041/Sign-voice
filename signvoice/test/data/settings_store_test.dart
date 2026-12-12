@@ -54,4 +54,48 @@ void main() {
     expect(s.sensitivity, Sensitivity.normal);
     expect(s.dominantHand, DominantHand.right);
   });
+
+  group('appearance (plan 14.13)', () {
+    test('defaults to system', () async {
+      SharedPreferences.setMockInitialValues({});
+      final s = await SettingsStore.load();
+      expect(s.appearance, Appearance.system);
+      expect(s.appearanceListenable.value, Appearance.system);
+    });
+
+    test('every value survives a reload', () async {
+      for (final value in Appearance.values) {
+        SharedPreferences.setMockInitialValues({});
+        final s = await SettingsStore.load();
+        s.appearance = value;
+        final again = await SettingsStore.load();
+        expect(again.appearance, value);
+      }
+    });
+
+    test('an unknown stored value is read as system', () async {
+      SharedPreferences.setMockInitialValues({'theme_mode': 'sepia'});
+      final s = await SettingsStore.load();
+      expect(s.appearance, Appearance.system);
+    });
+
+    test('the listenable changes only with the appearance', () async {
+      SharedPreferences.setMockInitialValues({});
+      final s = await SettingsStore.load();
+      var changes = 0;
+      s.appearanceListenable.addListener(() => changes++);
+
+      s
+        ..ttsRate = 0.7
+        ..ttsPitch = 1.2
+        ..vibration = false;
+      expect(changes, 0);
+
+      s
+        ..appearance = Appearance.dark
+        ..appearance = Appearance.dark;
+      expect(changes, 1);
+      expect(s.appearanceListenable.value, Appearance.dark);
+    });
+  });
 }
