@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import 'package:signvoice/core/theme/app_colors.dart';
+import 'package:signvoice/core/theme/hand_colors.dart';
 import 'package:signvoice/features/recognition/domain/hand_topology.dart';
 
 /// A hand as MediaPipe sees it, 21 landmarks joined by the hand connections
@@ -15,7 +15,13 @@ import 'package:signvoice/features/recognition/domain/hand_topology.dart';
 /// the surrounding text carries the meaning. With reduced motion it shows
 /// the open hand, still.
 class HandLandmarksIllustration extends StatefulWidget {
-  const HandLandmarksIllustration({super.key});
+  const HandLandmarksIllustration({
+    super.key,
+    this.colors = HandIllustrationColors.onInk,
+  });
+
+  /// The hand's colours; their ground must equal the panel behind it.
+  final HandIllustrationColors colors;
 
   /// One run through all the hand shapes.
   static const Duration cycle = Duration(milliseconds: 12000);
@@ -63,7 +69,10 @@ class _HandLandmarksIllustrationState extends State<HandLandmarksIllustration>
   Widget build(BuildContext context) {
     return ExcludeSemantics(
       child: RepaintBoundary(
-        child: CustomPaint(painter: _HandPainter(_clock), size: Size.infinite),
+        child: CustomPaint(
+          painter: _HandPainter(_clock, widget.colors),
+          size: Size.infinite,
+        ),
       ),
     );
   }
@@ -244,9 +253,10 @@ abstract final class _HandModel {
 }
 
 class _HandPainter extends CustomPainter {
-  _HandPainter(this.clock) : super(repaint: clock);
+  _HandPainter(this.clock, this.colors) : super(repaint: clock);
 
   final Animation<double> clock;
+  final HandIllustrationColors colors;
 
   static const List<(int, int)> _connections = HandTopology.connections;
   static const List<int> _fingertips = HandTopology.fingertips;
@@ -323,7 +333,7 @@ class _HandPainter extends CustomPainter {
               from,
               to,
               Paint()
-                ..color = _solid(AppColors.mint, _fade(mid.z, 0.38))
+                ..color = _solid(colors.bone, _fade(mid.z, 0.38))
                 ..strokeWidth = scale * _fingerWidth
                 ..strokeCap = StrokeCap.round,
             )
@@ -332,7 +342,7 @@ class _HandPainter extends CustomPainter {
               from,
               to,
               Paint()
-                ..color = _solid(AppColors.mint, _fade(mid.z, 0.9))
+                ..color = _solid(colors.bone, _fade(mid.z, 0.9))
                 ..strokeWidth = scale * 0.012
                 ..strokeCap = StrokeCap.round,
             );
@@ -362,18 +372,18 @@ class _HandPainter extends CustomPainter {
                 r * 2.4,
                 // A faint glow, the one see-through mark: it only tints.
                 Paint()
-                  ..color = AppColors.mint.withValues(alpha: _fade(p.z, 0.22)),
+                  ..color = colors.bone.withValues(alpha: _fade(p.z, 0.22)),
               )
               ..drawCircle(
                 c,
                 r * 1.25,
-                Paint()..color = _solid(AppColors.mint, _fade(p.z, 1)),
+                Paint()..color = _solid(colors.bone, _fade(p.z, 1)),
               );
           } else {
             canvas.drawCircle(
               c,
               r,
-              Paint()..color = _solid(AppColors.cream, _fade(p.z, 1)),
+              Paint()..color = _solid(colors.joint, _fade(p.z, 1)),
             );
           }
         },
@@ -394,7 +404,7 @@ class _HandPainter extends CustomPainter {
     canvas.drawPath(
       Path()..addPolygon([for (final p in palmCorners) place(p)], true),
       Paint()
-        ..color = _solid(AppColors.mint, 0.2 + 0.12 * facing)
+        ..color = _solid(colors.bone, 0.2 + 0.12 * facing)
         ..style = PaintingStyle.fill,
     );
     drawAll(true);
@@ -429,8 +439,8 @@ class _HandPainter extends CustomPainter {
       n.x * (p.x - o.x) + n.y * (p.y - o.y) + n.z * (p.z - o.z);
 
   /// [colour] at strength [amount] over the panel, fully opaque.
-  static Color _solid(Color colour, double amount) =>
-      Color.lerp(AppColors.inkRaised, colour, amount)!;
+  Color _solid(Color colour, double amount) =>
+      Color.lerp(colors.ground, colour, amount)!;
 
   /// Points further from the viewer are drawn a little dimmer.
   static double _fade(double z, double amount) =>
@@ -440,7 +450,7 @@ class _HandPainter extends CustomPainter {
     final inset = size.shortestSide * 0.08;
     final arm = size.shortestSide * 0.12;
     final paint = Paint()
-      ..color = AppColors.mintSoft.withValues(alpha: 0.55)
+      ..color = colors.corner.withValues(alpha: 0.55)
       ..strokeWidth = 2
       ..strokeCap = StrokeCap.round
       ..style = PaintingStyle.stroke;
@@ -467,5 +477,6 @@ class _HandPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_HandPainter oldDelegate) => oldDelegate.clock != clock;
+  bool shouldRepaint(_HandPainter oldDelegate) =>
+      oldDelegate.clock != clock || oldDelegate.colors != colors;
 }
