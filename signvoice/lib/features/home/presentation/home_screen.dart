@@ -130,7 +130,14 @@ class _BrandTitle extends StatelessWidget {
       children: [
         ExcludeSemantics(child: BrandMark()),
         SizedBox(width: AppSpacing.md),
-        Text('SignVoice'),
+        // Shrinks at very large text so the two action buttons still fit.
+        Flexible(
+          child: Text(
+            'SignVoice',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
       ],
     );
   }
@@ -299,8 +306,7 @@ class _PrivacyNote extends StatelessWidget {
         const SizedBox(width: AppSpacing.sm),
         Expanded(
           child: Text(
-            'Everything runs on this phone. There is no account, and no video '
-            'or audio is uploaded.',
+            'Runs on this phone. No account, nothing uploaded.',
             style: textTheme.bodySmall?.copyWith(color: muted),
           ),
         ),

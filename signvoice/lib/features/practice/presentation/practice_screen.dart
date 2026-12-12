@@ -158,9 +158,7 @@ class _PracticeScreenState extends State<PracticeScreen>
           child: RecognitionMessage(
             icon: Icons.smartphone_rounded,
             title: 'Practice needs the phone',
-            message:
-                'This preview has no camera or sign model. Install SignVoice '
-                'on an Android phone to practise signs.',
+            message: 'Install SignVoice on an Android phone to practise.',
             actionLabel: 'Back',
             onAction: () => Navigator.of(context).maybePop(),
           ),

@@ -203,9 +203,7 @@ class _Demo extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.sm),
             Text(
-              'Drag sideways to turn the signer all the way round. She '
-              "moves like a Deaf signer's recording in Google's ASL "
-              'dataset.',
+              'Drag to turn the signer.',
               style: Theme.of(context).textTheme.bodySmall,
             ),
           ],

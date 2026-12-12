@@ -95,8 +95,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
       builder: (context) => AlertDialog(
         title: const Text('Clear all history?'),
         content: const Text(
-          'Every saved phrase is deleted from this phone. This cannot be '
-          'undone.',
+          'Every saved phrase will be deleted. This cannot be undone.',
         ),
         actions: [
           TextButton(
@@ -151,9 +150,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
         child: EmptyState(
           icon: Icons.error_outline_rounded,
           title: 'History could not be opened',
-          message:
-              'Live translation still works, but phrases cannot be shown or '
-              'saved right now.\n\nDetails: ${snapshot.error}',
+          message: 'Translation still works. Details: ${snapshot.error}',
           action: OutlinedButton(
             onPressed: _reload,
             child: const Text('Try again'),
@@ -173,17 +170,12 @@ class _HistoryScreenState extends State<HistoryScreen> {
             ? const EmptyState(
                 icon: Icons.history_rounded,
                 title: 'No translations yet',
-                message:
-                    'Each phrase SignVoice recognises is saved here on this '
-                    'phone, newest first, so you can play it again. Nothing '
-                    'is uploaded.',
+                message: 'Phrases you sign are saved here.',
               )
             : EmptyState(
                 icon: Icons.history_toggle_off_rounded,
                 title: 'History is off',
-                message:
-                    'Recognised phrases are not being saved. Turn history on '
-                    'to keep a record on this phone.',
+                message: 'Phrases are not being saved.',
                 action: OutlinedButton(
                   onPressed: () =>
                       AppScope.of(context).settings.saveHistory = true,

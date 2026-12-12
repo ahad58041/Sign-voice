@@ -233,9 +233,7 @@ class SettingsScreen extends StatelessWidget {
                 ListTile(
                   leading: const Icon(Icons.format_list_bulleted_rounded),
                   title: const Text('Vocabulary'),
-                  subtitle: Text(
-                    '${SignCatalogue.length} signs, recognised one at a time',
-                  ),
+                  subtitle: Text('${SignCatalogue.length} signs'),
                   trailing: onOpenLibrary == null
                       ? null
                       : const Icon(Icons.chevron_right_rounded),
@@ -249,9 +247,7 @@ class SettingsScreen extends StatelessWidget {
                 SwitchListTile(
                   secondary: const Icon(Icons.history_rounded),
                   title: const Text('Save phrases to history'),
-                  subtitle: const Text(
-                    'Off keeps no record of what was signed',
-                  ),
+                  subtitle: const Text('Keep a record on this phone'),
                   value: settings.saveHistory,
                   onChanged: (v) => settings.saveHistory = v,
                 ),
@@ -275,10 +271,7 @@ class SettingsScreen extends StatelessWidget {
                 ListTile(
                   leading: Icon(Icons.lock_outline_rounded),
                   title: Text('Everything stays on this phone'),
-                  subtitle: Text(
-                    'No account and no internet connection. Camera frames are '
-                    'processed on the phone and never saved or uploaded.',
-                  ),
+                  subtitle: Text('No account, no uploads'),
                 ),
               ],
             ),
@@ -340,11 +333,9 @@ class _ModelTileState extends State<_ModelTile> {
     final accuracy = json['test_mean_sign_accuracy'];
     final percent = accuracy is num ? (accuracy * 100).round() : null;
     return [
-      if (date is String) 'Trained $date.',
-      if (percent != null)
-        'In testing it recognised about $percent percent of signs from '
-            'people it had never seen.',
-    ].join(' ');
+      if (percent != null) '$percent% accurate on new signers',
+      if (date is String) 'Trained $date',
+    ].join(' · ');
   }
 
   @override

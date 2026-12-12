@@ -89,9 +89,7 @@ class _RecentTranslationsState extends State<RecentTranslations> {
               compact: true,
               icon: Icons.history_rounded,
               title: 'No translations yet',
-              message:
-                  'Phrases SignVoice recognises will show up here, newest '
-                  'first.',
+              message: 'Your phrases will appear here.',
             ),
           );
         }

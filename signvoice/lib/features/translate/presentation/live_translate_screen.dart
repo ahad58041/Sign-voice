@@ -363,9 +363,7 @@ class _NeedsPhone extends StatelessWidget {
             RecognitionMessage(
               icon: Icons.smartphone_rounded,
               title: 'Live translation needs the phone',
-              message:
-                  'This preview has no camera or sign model. Install SignVoice '
-                  'on an Android phone to translate signs.',
+              message: 'Install SignVoice on an Android phone to translate.',
               actionLabel: 'Back',
               onAction: () => Navigator.of(context).maybePop(),
             ),

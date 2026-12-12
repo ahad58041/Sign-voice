@@ -17,37 +17,27 @@ class HelpScreen extends StatelessWidget {
     _Tip(
       icon: Icons.light_mode_outlined,
       title: 'Face the light',
-      text:
-          'Stand facing a window or lamp so your hands are lit from the '
-          'front, not from behind.',
+      text: 'Light from the front, not behind you.',
     ),
     _Tip(
       icon: Icons.straighten_rounded,
       title: 'Step back a little',
-      text:
-          'Stay half a metre to one and a half metres from the phone, so '
-          'your head, shoulders and both hands are in view.',
+      text: '0.5 to 1.5 m away, shoulders in view.',
     ),
     _Tip(
       icon: Icons.wallpaper_outlined,
       title: 'Use a plain background',
-      text:
-          'A plain wall behind you helps the camera find your hands '
-          'quickly.',
+      text: 'A plain wall works best.',
     ),
     _Tip(
       icon: Icons.pan_tool_outlined,
       title: 'Pause between signs',
-      text:
-          'Sign at a natural speed and rest your hands at your sides '
-          'between signs.',
+      text: 'Rest your hands between signs.',
     ),
     _Tip(
       icon: Icons.phone_android_rounded,
       title: 'Keep the phone still',
-      text:
-          'Prop the phone on a stand or against something at chest height '
-          'instead of holding it.',
+      text: 'Prop it up at chest height.',
     ),
   ];
 
@@ -65,12 +55,6 @@ class HelpScreen extends StatelessWidget {
             AppSpacing.xxxl,
           ),
           children: [
-            Text(
-              'SignVoice follows points on your hands and shoulders. These '
-              'five habits make that much more reliable.',
-              style: Theme.of(context).textTheme.bodyLarge,
-            ),
-            const SizedBox(height: AppSpacing.xl),
             Card(
               child: Column(
                 children: [

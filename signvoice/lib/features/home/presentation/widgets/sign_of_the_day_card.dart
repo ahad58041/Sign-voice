@@ -7,8 +7,7 @@ import 'package:signvoice/features/library/presentation/widgets/sign_demo_thumbn
 
 /// Lilac bento tile with one sign from the catalogue, chosen by the date.
 /// The whole tile is one button that opens the sign's detail page;
-/// TalkBack reads it as one node: "Sign of the day", the sign, its
-/// handshape and location, "Learn it".
+/// TalkBack reads it as one node: "Sign of the day", the sign, "Learn it".
 class SignOfTheDayCard extends StatelessWidget {
   const SignOfTheDayCard({super.key, required this.sign, required this.onTap});
 
@@ -62,15 +61,6 @@ class SignOfTheDayCard extends StatelessWidget {
                           sign.displayText,
                           style: textTheme.titleMedium?.copyWith(
                             color: tint.onContainer,
-                          ),
-                        ),
-                        const SizedBox(height: AppSpacing.xs),
-                        Text(
-                          '${sign.handshape}. ${sign.location}.',
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: textTheme.bodySmall?.copyWith(
-                            color: tint.accent,
                           ),
                         ),
                       ],

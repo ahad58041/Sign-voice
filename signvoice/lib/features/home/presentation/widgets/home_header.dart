@@ -32,11 +32,6 @@ class HomeHeader extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              'ASL to speech',
-              style: textTheme.labelLarge?.copyWith(color: palette.onHeroMuted),
-            ),
-            const SizedBox(height: AppSpacing.sm),
             Semantics(
               header: true,
               child: Text(
@@ -44,16 +39,12 @@ class HomeHeader extends StatelessWidget {
                 style: AppTextStyles.heading.copyWith(color: palette.onHero),
               ),
             ),
-            const SizedBox(height: AppSpacing.sm),
+            const SizedBox(height: AppSpacing.xs),
             Text(
-              'Point the camera at someone signing. SignVoice recognises the '
-              'sign on this phone and says it out loud, with no internet '
-              'needed.',
-              style: AppTextStyles.paragraph.copyWith(
-                color: palette.onHeroMuted,
-              ),
+              'Sign to the camera, hear it spoken.',
+              style: textTheme.bodyMedium?.copyWith(color: palette.onHeroMuted),
             ),
-            const SizedBox(height: AppSpacing.xl),
+            const SizedBox(height: AppSpacing.lg),
             const _Viewfinder(),
             const SizedBox(height: AppSpacing.xl),
             FilledButton(
@@ -116,6 +107,7 @@ class _Viewfinder extends StatelessWidget {
           children: [
             Expanded(
               child: Semantics(
+                container: true,
                 label: 'Illustration: the camera tracks 21 points on the hand.',
                 child: HandLandmarksIllustration(colors: palette.hand),
               ),
