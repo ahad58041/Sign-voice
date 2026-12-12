@@ -116,6 +116,6 @@ abstract final class AppColors {
   /// Studio backdrop behind the signer, top and bottom of the gradient.
   /// Painted into the clips too: must match `BACKDROP` in
   /// `tools/avatar/pack.py`.
-  static const Color avatarBackdropTop = Color(0xFFF4F8F7);
-  static const Color avatarBackdropBottom = Color(0xFFDCE9E5);
+  static const Color avatarBackdropTop = Color(0xFFF6F5F2);
+  static const Color avatarBackdropBottom = Color(0xFFE4E2DD);
 }
