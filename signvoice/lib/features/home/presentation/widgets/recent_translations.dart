@@ -87,7 +87,7 @@ class _RecentTranslationsState extends State<RecentTranslations> {
           return const Card(
             child: EmptyState(
               compact: true,
-              icon: Icons.history_rounded,
+              icon: Icons.record_voice_over_outlined,
               title: 'No translations yet',
               message: 'Your phrases will appear here.',
             ),

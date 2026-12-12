@@ -168,7 +168,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
       return _Centred(
         child: saving
             ? const EmptyState(
-                icon: Icons.history_rounded,
+                icon: Icons.record_voice_over_outlined,
                 title: 'No translations yet',
                 message: 'Phrases you sign are saved here.',
               )
