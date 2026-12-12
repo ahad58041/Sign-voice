@@ -1,10 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:signvoice/app.dart';
 import 'package:signvoice/core/services/tts_service.dart';
+import 'package:signvoice/core/widgets/camera_scaffold.dart';
 import 'package:signvoice/features/library/domain/sign_catalogue.dart';
 import 'package:signvoice/features/library/presentation/sign_detail_screen.dart';
 import 'package:signvoice/features/translate/presentation/live_translate_screen.dart';
@@ -82,6 +84,16 @@ void main() {
 
     expect(find.byType(LiveTranslateScreen), findsOneWidget);
     expect(find.text('Sign to begin'), findsOneWidget);
+    // Dark camera view: light status bar icons even in the light theme.
+    final region = tester.widget<AnnotatedRegion<SystemUiOverlayStyle>>(
+      find
+          .descendant(
+            of: find.byType(CameraScaffold),
+            matching: find.byType(AnnotatedRegion<SystemUiOverlayStyle>),
+          )
+          .first,
+    );
+    expect(region.value.statusBarIconBrightness, Brightness.light);
 
     await tester.tap(find.byTooltip('Close'));
     await tester.pumpAndSettle();

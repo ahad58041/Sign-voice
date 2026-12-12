@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:signvoice/core/theme/hand_colors.dart';
 import 'package:signvoice/core/widgets/hand_landmarks_illustration.dart';
 
 double _tipToWrist(List<HandPoint> hand, int tip) =>
@@ -47,5 +48,31 @@ void main() {
     await tester.pumpWidget(host(still: true));
     await tester.pump();
     expect(tester.hasRunningAnimations, isFalse);
+  });
+
+  testWidgets('repaints when the theme gives it new colours', (tester) async {
+    Widget host(HandIllustrationColors colors) => MediaQuery(
+      data: const MediaQueryData(disableAnimations: true),
+      child: SizedBox(
+        width: 300,
+        height: 200,
+        child: HandLandmarksIllustration(colors: colors),
+      ),
+    );
+    CustomPainter painter() => tester
+        .widget<CustomPaint>(
+          find.descendant(
+            of: find.byType(HandLandmarksIllustration),
+            matching: find.byType(CustomPaint),
+          ),
+        )
+        .painter!;
+
+    await tester.pumpWidget(host(HandIllustrationColors.onInk));
+    final light = painter();
+    await tester.pumpWidget(host(HandIllustrationColors.onInk));
+    expect(painter().shouldRepaint(light), isFalse);
+    await tester.pumpWidget(host(HandIllustrationColors.onBone));
+    expect(painter().shouldRepaint(light), isTrue);
   });
 }
