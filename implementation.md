@@ -474,10 +474,10 @@ mobile project/
     assets/
       models/signs.tflite, labels.txt, model_info.json
       signs/<id>.webp               how-to-sign animations recorded by the team
-      branding/icon.png             launcher icon source; this one file is also
-                                    bundled as the app bar brand mark
+      branding/icon.png             launcher icon source (not bundled), drawn
+                                    by tools/branding/make_icon.py
       branding/icon_foreground.png  adaptive icon foreground (not bundled)
-      fonts/                        Figtree TTFs and OFL.txt (licence page)
+      fonts/                        Plus Jakarta Sans TTFs and OFL.txt (licence page)
     lib/
       main.dart                     bootstrap (14.1)
       app.dart                      MaterialApp, routes, AppScope
@@ -680,6 +680,15 @@ colour matches, but on launchers with a small mask the corners of the
 artwork could clip. Look at the icon on the phone's home screen (round and
 squircle masks); if it clips, export the foreground with transparency and
 the mark inside the central 66 percent, and regenerate.
+
+Replaced on 12 Dec 2026 (14.13, Q2 follow-up): the user asked for a new
+logo. `tools/branding/make_icon.py` draws it (a raised hand whose fingers
+are level bars, two sound arcs beside it; lilac #C3B1F5 and sky #9CC4F2
+on ink #0E0E10) and writes both sources. The foreground is now
+transparent and measured inside the safe zone (farthest pixel 297 px from
+the centre, the 66 dp circle is 313 px), so the clipping note above is
+closed. Adaptive background and web colours are `#0E0E10`. The in-app
+`BrandMark` paints the same shapes.
 
 ### 9.3 Android project settings
 
@@ -2158,7 +2167,9 @@ pills.
   in dark); the Task markers go (rule 3).
 - Q2, launcher icon and splash: stay teal for now; recoloured in a
   separate follow-up step after the user has seen the new screens on the
-  phone.
+  phone. Done the same day on `feature/launcher-icon-splash`: the user
+  asked for a new logo rather than a recolour (9.2), and the splash
+  follows the app background (15.2).
 - Q3, signer stage: repack every clip on a neutral stage (step 7b).
 - Copy (asked during the build): keep on-screen text concise, with clear
   spacing and type hierarchy. This replaces the "word for word" part of
@@ -2192,7 +2203,7 @@ pills.
 | Font fetch fails (TLS interception) | jsDelivr worked on 12 Dec 2026; retry, else GitHub raw; files checked before commit |
 | Web build breaks | `tools/check.ps1` builds web; fonts are plain assets |
 | Another session edits the same files | branch from current `develop`; ask other sessions before starting (12 Dec 2026: none planned) |
-| Splash colour differs from the chosen theme for a moment (the window background follows the phone's dark mode, not the app setting) | accepted: under half a second, no text; revisit with Q2 |
+| Splash colour differs from the chosen theme for a moment (the window background follows the phone's dark mode, not the app setting) | accepted: under half a second, no text. With Q2 the splash uses the app's own light and dark backgrounds, so only a phone in dark mode with the app set to light (or the reverse) still sees the change |
 | Every settings change (a slider drag) rebuilds `MaterialApp` | avoided: only `appearanceListenable` rebuilds it (step 5) |
 | `design/` previews (HTML and woff2 fonts) committed by accident | `design/` is added to `.gitignore` in the plan commit; the previews stay on the laptop |
 
@@ -2231,12 +2242,17 @@ pills.
 ### 15.2 Polish
 
 - Dark theme from the existing tokens (Should).
-- Splash: Android 12 and newer ignore `launch_background.xml` and use the
-  SplashScreen API. Add `values-v31/styles.xml` (and `values-night-v31`) with
-  `android:windowSplashScreenBackground` set to ink `#032A2A` (matches the
-  icon and the app bar, so there is no colour jump) and
-  `android:windowSplashScreenAnimatedIcon` set to the launcher foreground;
-  keep `launch_background.xml` in the same colour for older versions.
+- Splash (done 12 Dec 2026, with the 14.13 redesign): Android 12 and newer
+  ignore `launch_background.xml` and use the SplashScreen API.
+  `values-v31/styles.xml` and `values-night-v31/styles.xml` set
+  `android:windowSplashScreenBackground` to the app background
+  (`@color/splash_background`: #FAF9F6 light, #121214 dark, in
+  `values[-night]/splash_colors.xml`) and the icon background to ink, so
+  the splash shows the launcher icon in its ink circle and hands over to
+  Home without a colour jump. The system icon is used as is (no
+  `windowSplashScreenAnimatedIcon`). `launch_background.xml` (before
+  Android 12) and the `NormalTheme` window behind Flutter use the same
+  colour, so there is no white or black flash either.
 - Accessibility: semantic labels, 48 dp targets, text scale up to 200 percent
   without overflow on every screen, phrase bar contrast at least 7:1, no
   information shown only by colour, TalkBack pass on the main flow.
