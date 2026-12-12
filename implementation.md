@@ -1803,7 +1803,8 @@ plain search for "50" would match unrelated code); `tools/check.ps1` passes.
 
 Asked by the user on 12 Dec 2026, after comparing palettes in the local
 previews `design/palette-options*.html` and `design/home-pastel-bento.html`
-(the approved look). This is a design change only. No feature, screen,
+(the approved look; deleted after the redesign shipped, 12 Dec 2026, at
+the user's request, never pushed). This is a design change only. No feature, screen,
 setting or test is removed, and the animated 3D hand on Home stays exactly
 as it moves today.
 
@@ -2205,7 +2206,7 @@ pills.
 | Another session edits the same files | branch from current `develop`; ask other sessions before starting (12 Dec 2026: none planned) |
 | Splash colour differs from the chosen theme for a moment (the window background follows the phone's dark mode, not the app setting) | accepted: under half a second, no text. With Q2 the splash uses the app's own light and dark backgrounds, so only a phone in dark mode with the app set to light (or the reverse) still sees the change |
 | Every settings change (a slider drag) rebuilds `MaterialApp` | avoided: only `appearanceListenable` rebuilds it (step 5) |
-| `design/` previews (HTML and woff2 fonts) committed by accident | `design/` is added to `.gitignore` in the plan commit; the previews stay on the laptop |
+| `design/` previews (HTML and woff2 fonts) committed by accident | `design/` is added to `.gitignore` in the plan commit; the previews stayed on the laptop and were deleted once the redesign shipped (user, 12 Dec 2026) |
 
 ## 15. Phase 6: Testing, polish, release, report, demo
 
