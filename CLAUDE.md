@@ -87,9 +87,9 @@ dashboard widgets, `home_content.dart` and `placeholder_screen.dart`.
 
 - Assignment 1: project proposal (done, 21 Sep 2026).
 - Assignment 2: Material Design dashboard + ThemeData and TextStyle (done,
-  13 Oct 2026). The dashboard was redesigned in plan 9.7, but the graded
-  parts are kept and still marked: `// Task 2.1` and `2.2` in
-  `app_theme.dart`, `// Task 2.3` to `2.5` in `home_header.dart`. Keep them.
+  13 Oct 2026). Graded and over: the user released its rules on
+  12 Dec 2026 ("go for better looking"), so the `// Task 2.x` markers were
+  removed in the plan 14.13 redesign.
 - Future assignments: map their requirements onto the current plan step
   instead of starting separate work (plan section 8). Put deliverables in
   `assignments/assignment-NN/` as an A4 PDF.
@@ -128,13 +128,18 @@ dashboard widgets, `home_content.dart` and `placeholder_screen.dart`.
 
 ```
 lib/
-  main.dart            portrait lock, Figtree licence, AppServices.create, runApp
-  app.dart             AppScope + MaterialApp; onboarding until onboarding_done
+  main.dart            portrait lock, font licence, AppServices.create, runApp
+  app.dart             AppScope + MaterialApp (light, dark, themeMode from
+                       the appearance setting); onboarding until done
   core/app_scope.dart  AppServices (platform factory, settings, history, tts)
                        and the AppScope InheritedWidget (plan 14.2)
-  core/constants/      app_spacing (AppSpacing, AppRadius), app_info, app_assets
-  core/theme/          app_colors, app_text_styles, app_theme
-  core/widgets/        brand_mark, empty_state, section_header, sign_monogram,
+  core/constants/      app_spacing (AppSpacing, AppRadius), app_info
+  core/theme/          app_colors (all hex), app_theme (light, dark),
+                       app_palette (ThemeExtension: hero, hand panel, sample
+                       pill, muted text), hand_colors, sign_tints,
+                       app_text_styles
+  core/widgets/        brand_mark (drawn tile), camera_scaffold (ink, light
+                       status bar), empty_state, section_header, sign_monogram,
                        hand_landmarks_illustration (animated 3D hand, 21
                        points: fist, thumbs up, point, V, ILY, OK; solid
                        palm and finger-thick opaque bands, drawn back to
@@ -146,7 +151,10 @@ lib/
                        permissions (+ system_camera_permissions)
   features/shell/      app_shell (4 tabs, selectTab, PopScope back to Home)
   features/onboarding/ onboarding_screen (3 pages, signing hand, camera step)
-  features/home/       home_screen + widgets/ (home_header, sign_of_the_day_card,
+  features/home/       domain/greeting (greeting by hour, long date),
+                       home_screen (bento: greeting, hero, two tiles, sign
+                       row, recent) + widgets/ (home_greeting, home_header
+                       (hero with the hand), sign_of_the_day_card,
                        signs_preview, recent_translations)
   features/library/    domain/ (sign_catalogue: the 8 signs, byId; sign_demo:
                        the ISLR recordings, key frame), data/sign_demo_assets
@@ -183,8 +191,8 @@ android/.../kotlin/    MainActivity (registers channels), LandmarkerChannel
                        doc comment, same text as the Dart side
 assets/models/         signs.tflite, model_info.json, labels.txt (ISLR model,
                        copied from ml/models/islr-2026-12-06/)
-assets/branding/icon.png (bundled brand mark), icon_foreground.png (not bundled)
-assets/fonts/Figtree-*.ttf, OFL.txt
+assets/branding/icon.png, icon_foreground.png (launcher icon sources, not bundled)
+assets/fonts/PlusJakartaSans-{Regular,Medium,SemiBold,Bold}.ttf, OFL.txt
 assets/signs/          sign_demos.json (ml/tools/make_sign_demos.py); from
                        tools/avatar/: <id>_v00..v11.webp (a clip per view,
                        12 views 30 degrees apart, v00 front), <id>_turn.webp
@@ -193,16 +201,18 @@ assets/signs/          sign_demos.json (ml/tools/make_sign_demos.py); from
 test/helpers/fakes.dart  FakeLandmarkSource, FakeServiceFactory, testServices
 test/domain/           catalogue, app_info, landmark_frame, spike_stats,
                        contract parity (fixtures from ml/), recognition_engine,
-                       model_assets, day_label
+                       model_assets, day_label, greeting, theme_contrast
+                       (every colour pair, both themes)
 test/data/             landmarker_channel_codec, settings_store,
                        sqlite_history_repository (sqflite_common_ffi)
-test/presentation/     app, accessibility (every tab), recognition_session,
+test/presentation/     app, accessibility (every tab, light and dark),
+                       home_screen (2x text, both themes), recognition_session,
                        live_translate_screen, history_screen
 ```
 
 Every number on screen comes from `SignCatalogue`, the history repository
 or `model_info.json`; nothing is invented. Plan 14.10 lists what each part
-of the dashboard became. Not built yet: dark theme.
+of the dashboard became; plan 14.13 the pastel bento redesign.
 
 ### The 3D signer (decided 10 Dec 2026)
 
@@ -446,65 +456,78 @@ hand landmarks instead of pixels. Conventions copied from it:
 
 ## 7. Design system
 
-Direction: calm, trustworthy, accessible. Clean Material 3, flat cards, one
-dark brand surface. The palette comes from the launcher icon (deep teal
-ground, mint hand, warm off-white ear), so app and icon read as one brand.
-Redone in plan 9.7 after the review found the old look template-like.
+Direction (plan 14.13, D18, chosen by the user on 12 Dec 2026): pastel
+bento. A warm off-white ground, one ink hero tile, rounded pastel tiles,
+black as the primary colour, light and dark themes. The approved mock-up is
+`design/home-pastel-bento.html` (local only, git-ignored). Replaced the teal
+look of plan 9.7.
 
-**Never**: purple or pink gradients, neon colours, glassmorphism, emoji as
-icons or decoration, heavy motion, generic "AI" visuals, stock photos,
-all-caps eyebrow labels, invented numbers. The user explicitly does not want
-anything that looks vibe-coded or silly.
+**Never**: green or teal (user), yellow or gold (user), gradients on
+surfaces, neon colours, glassmorphism, emoji as icons or decoration, heavy
+motion, generic "AI" visuals, stock photos, all-caps eyebrow labels,
+invented numbers. The user does not want anything that looks vibe-coded or
+silly.
+
+**Copy** (user, 12 Dec 2026): concise. A heading plus a few words; no
+paragraphs of description on screens. Errors still say what to do.
 
 ### Colours (`app_colors.dart`, the only place with hex values)
-| Token | Hex | Use |
+Widgets read `Theme.of(context).colorScheme`, the text theme, `AppPalette.of
+(context)` (hero, hand panel, sample pill, muted text) or `SignTints`.
+Only the camera screens use `AppColors` directly (dark in both themes).
+
+| Role | Light | Dark |
 |---|---|---|
-| primary | #0F766E | buttons, links, selected states, icons (5.4:1 on white) |
-| primaryDark | #115E59 | selected nav label and icon, text on primaryContainer |
-| primaryContainer | #D7F3EA | icon tiles, monograms, chips, nav indicator |
-| ink | #032A2A | app bar, home header, snack bars, adaptive icon background |
-| inkRaised | #0A3A39 | panels on the ink header |
-| mint / mintSoft | #4CC4A1 / #A8E6CF | decoration and small text on ink only |
-| cream | #F8F4EE | the main button and the phrase pill on ink |
-| success / successContainer | #059669 / #D9F2E8 | "offline ready", success states |
-| live | #DC2626 | errors, the "Live" indicator |
-| background | #F3F6F5 | scaffold |
-| surface | #FFFFFF | cards |
-| outline | #DCE5E2 | card borders, dividers |
-| textPrimary | #0B1F1E | headings |
-| textSecondary | #475A58 | body text |
-| textMuted | #5E7072 | captions, labels (4.8:1 on background; #66787A failed AA) |
-| onDark / onDarkMuted | #FFFFFF / #B5D1CA | text on ink |
+| background | #FAF9F6 | #121214 |
+| surface (cards, nav bar) | #FFFFFF | #1C1C1F |
+| outlineVariant (card borders, dividers) | #ECEAE5 | #2C2C31 |
+| outline (control borders, 3:1) | #80808A | #7A7A84 |
+| text primary / secondary / muted | #0E0E10 / #45454D / #5E5E66 | #F4F4F5 / #D4D4D8 / #A1A1AA |
+| primary / onPrimary | #0E0E10 / #FFFFFF | #F4F4F5 / #121214 |
+| hero / on hero / muted | #0E0E10 / #FFFFFF / #B9B9C0 | #F5F3EE / #0E0E10 / #55555C |
+| hero panel (behind the hand) | #1C1C1F | #E9E6DF |
+| error | #B42318 | #F87171 |
+
+Sign tints (container / text / accent), light then dark: rose #FFDCE6 /
+#3D0F1E / #9B2C4E and #34171F / #FFE4EC / #F2A7BF; sky #CDE3FF / #0E2440 /
+#1D4E89 and #132338 / #E0EDFF / #9CC4F2; lilac #E7DDFF / #2A1A5E / #5B3FA8
+and #221B38 / #EEE8FF / #C3B1F5; peach #FFD9C7 / #3D1708 / #8A3B1C and
+#321E16 / #FFE6DA / #F2AE8F. Each sign keeps one tint everywhere
+(`sign_tints.dart`). Camera chrome: ink #0E0E10, inkRaised #1C1C1F, text
+#FFFFFF / #B9B9C0, accent #9CC4F2, phrase highlight #2A1A5E, live #DC2626.
+Signer stage #F6F5F2 to #E4E2DD (must match `BACKDROP` in
+`tools/avatar/pack.py`). `test/domain/theme_contrast_test.dart` checks
+every pair in both themes.
 
 ### Typography
-Figtree, bundled TTFs, weights 400 to 800 (never load fonts from the
-network). Every style sets `letterSpacing` explicitly, because Material 3's
-default tracking otherwise leaks in and makes Figtree look loose:
-headlineMedium 28/700 (-0.6), headlineSmall 24/700 (-0.4), titleLarge
-20/700 (-0.3), titleMedium 17/600 (-0.2), titleSmall 15/600 (-0.1),
-bodyLarge 16 (0, height 1.5), bodyMedium 14 (0), bodySmall 13 (0),
-labelLarge 15/600, labelMedium 13/600, labelSmall 12/600 (0.1).
-`AppTextStyles.heading` (24/700) and `.paragraph` (16/400) are kept for the
-Assignment 2 tasks. Sentence case everywhere. The live phrase bar is at
-least 36 sp with contrast at least 7:1.
+Plus Jakarta Sans (OFL, tokotype/PlusJakartaSans commit 18d1cd2), static
+TTFs 400/500/600/700, never loaded from the network. Every style sets
+`height` and `letterSpacing`: displaySmall 32/40 700 (-1.1, Home greeting),
+headlineMedium 28/36 700 (-0.8), headlineSmall = `AppTextStyles.heading`
+24/32 700 (-0.6), titleLarge 20/28 700 (-0.4, app bars), titleMedium 18/24
+700 (-0.3, sections, tile values), titleSmall 16/24 600 (-0.1, list titles),
+bodyLarge = `AppTextStyles.paragraph` 16/24 400, bodyMedium 14/20 500,
+bodySmall 13/20 500, labelLarge 15/20 600 (buttons 700), labelMedium 13/16
+600, labelSmall 12/16 600. Sentence case. The live phrase bar is at least
+36 sp with contrast at least 7:1.
 
 ### Shape and spacing
-Cards: white, 1 px outline border, radius 18 (`AppRadius.lg`), no
-elevation. Buttons: height 52, radius 14. Icon tiles radius 10, panels on
-the header 24, home header bottom corners 28, chips fully rounded. 4 dp
-grid, screen padding 20, section gap 28.
+4/8 grid, screen edge 20, gap between bento tiles 12, section gap 32.
+Radii nest: hero 28, tiles and cards 24, sign tiles and the hand panel 20,
+list cards 18, buttons 14, the start button and pills fully round. No
+elevation; cards have a 1 px outlineVariant border.
 
 ### Icons and images
 Material Icons, outlined in content and rounded in navigation (filled when
-selected). No photos. The home viewfinder is a `CustomPaint` drawing of
-MediaPipe's 21 hand landmarks. Signs show a monogram tile until the team
-records its own animations (plan 14.6; no copied dictionary clips). The
-brand mark in the app bar is `assets/branding/icon.png`.
+selected); the selected tab is a solid primary pill. No photos. The Home
+hero is the animated `CustomPaint` hand (21 MediaPipe landmarks), coloured
+through `HandIllustrationColors` (lilac on ink, violet on bone); never
+remove it. The brand mark is a drawn tile (`brand_mark.dart`).
 
 ### Design debt
-Dark theme (Should), Android 12+ splash with the ink background (plan 15.2),
-large-text check at scale 2.0 on the phone, adaptive icon mask check (plan
-9.2).
+Launcher icon and Android 12+ splash still teal: recolour in a separate
+step (user decision Q2, plan 14.13). Large-text check at scale 2.0 on the
+phone, adaptive icon mask check (plan 9.2).
 
 ## 8. Commands
 

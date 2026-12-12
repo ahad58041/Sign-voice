@@ -1707,7 +1707,7 @@ Stored in `shared_preferences` with these keys and defaults:
 | `show_overlay` | false | |
 | `sensitivity` | normal | low, normal, high (13.3) |
 | `language` | en | only if Urdu is added |
-| `theme_mode` | system | only if dark theme is done |
+| `theme_mode` | system | system, light, dark; done in 14.13 (Settings > Appearance and the Home toggle) |
 | `last_processing_ms` | none | rolling mean shown in Settings > About (14.10) |
 
 Also: About (version from `AppInfo.version`, which a unit test keeps equal
@@ -2160,6 +2160,25 @@ pills.
   separate follow-up step after the user has seen the new screens on the
   phone.
 - Q3, signer stage: repack every clip on a neutral stage (step 7b).
+- Copy (asked during the build): keep on-screen text concise, with clear
+  spacing and type hierarchy. This replaces the "word for word" part of
+  rule 1 for descriptions: the hero paragraph became one line ("Sign to
+  the camera, hear it spoken."), its eyebrow (a repeat of the heading)
+  and the handshape line of the sign-of-the-day tile went, and the long
+  descriptions in History, Library, the sign page, Settings, Help,
+  onboarding and the camera messages were cut to a few words. Labels that
+  tests and TalkBack rely on are unchanged, and errors still say what to
+  do.
+
+**Found while building (12 Dec 2026)**
+
+- The dark theme's snack bar is light, so `inversePrimary` there is the
+  deep lilac #5B3FA8 (6.6:1), not the lilac accent the table named
+  (1.75:1); found by the contrast test.
+- The greeting is its own widget (`home_greeting.dart`, one public widget
+  per file); the camera scaffolds share `CameraScaffold`; the brand mark
+  no longer loads `icon.png`, so that file is no longer bundled (the
+  launcher icon tool still reads it).
 
 **Risks and how they are handled**
 
