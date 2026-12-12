@@ -1,0 +1,408 @@
+{
+  "model": "development (train signers only, seed 7, base, 6 copies)",
+  "thresholds": {
+    "hello": 0.95,
+    "thank_you": 0.95,
+    "please": 0.85,
+    "yes": 0.95,
+    "no": 0.91,
+    "water": 0.87,
+    "bye": 0.95,
+    "sick": 0.91
+  },
+  "tracked_rule": "hand in >= 50% of the clip's frames",
+  "val": {
+    "sign_clips": 449,
+    "tracked_sign_clips": 351,
+    "high": {
+      "per_sign": {
+        "bye": 0.7368421052631579,
+        "hello": 0.6491228070175439,
+        "no": 0.8928571428571429,
+        "please": 0.8867924528301887,
+        "sick": 0.9491525423728814,
+        "thank_you": 0.8867924528301887,
+        "water": 0.9298245614035088,
+        "yes": 0.9122807017543859
+      },
+      "clips": {
+        "bye": 57,
+        "hello": 57,
+        "no": 56,
+        "please": 53,
+        "sick": 59,
+        "thank_you": 53,
+        "water": 57,
+        "yes": 57
+      },
+      "mean": 0.8554580957911248,
+      "wrong_sign_events": {
+        "hello->bye": 2,
+        "no->bye": 1,
+        "bye->yes": 1,
+        "please->hello": 1,
+        "no->sick": 1,
+        "water->hello": 1
+      },
+      "other_sign_clips": 185,
+      "false_events_on_other_signs": 40,
+      "false_events_per_minute_of_other_signs": 3.0086498683715672
+    },
+    "high_tracked": {
+      "per_sign": {
+        "bye": 0.7551020408163265,
+        "hello": 0.6136363636363636,
+        "no": 0.8913043478260869,
+        "please": 1.0,
+        "sick": 0.9411764705882353,
+        "thank_you": 0.918918918918919,
+        "water": 0.9565217391304348,
+        "yes": 0.9487179487179487
+      },
+      "clips": {
+        "bye": 49,
+        "hello": 44,
+        "no": 46,
+        "please": 39,
+        "sick": 51,
+        "thank_you": 37,
+        "water": 46,
+        "yes": 39
+      },
+      "mean": 0.8781722287042893,
+      "wrong_sign_events": {
+        "hello->bye": 2,
+        "no->bye": 1,
+        "no->sick": 1
+      },
+      "other_sign_clips": 144,
+      "false_events_on_other_signs": 32,
+      "false_events_per_minute_of_other_signs": 3.1851360318513606
+    },
+    "normal": {
+      "per_sign": {
+        "bye": 0.5789473684210527,
+        "hello": 0.45614035087719296,
+        "no": 0.9107142857142857,
+        "please": 0.8679245283018868,
+        "sick": 0.847457627118644,
+        "thank_you": 0.8113207547169812,
+        "water": 0.9122807017543859,
+        "yes": 0.8245614035087719
+      },
+      "clips": {
+        "bye": 57,
+        "hello": 57,
+        "no": 56,
+        "please": 53,
+        "sick": 59,
+        "thank_you": 53,
+        "water": 57,
+        "yes": 57
+      },
+      "mean": 0.7761683775516501,
+      "wrong_sign_events": {
+        "hello->bye": 2,
+        "bye->yes": 1,
+        "water->hello": 1
+      },
+      "other_sign_clips": 185,
+      "false_events_on_other_signs": 20,
+      "false_events_per_minute_of_other_signs": 1.5043249341857836
+    },
+    "normal_tracked": {
+      "per_sign": {
+        "bye": 0.5918367346938775,
+        "hello": 0.5,
+        "no": 0.9130434782608695,
+        "please": 1.0,
+        "sick": 0.8431372549019608,
+        "thank_you": 0.8378378378378378,
+        "water": 0.9565217391304348,
+        "yes": 0.9230769230769231
+      },
+      "clips": {
+        "bye": 49,
+        "hello": 44,
+        "no": 46,
+        "please": 39,
+        "sick": 51,
+        "thank_you": 37,
+        "water": 46,
+        "yes": 39
+      },
+      "mean": 0.820681745987738,
+      "wrong_sign_events": {
+        "hello->bye": 2
+      },
+      "other_sign_clips": 144,
+      "false_events_on_other_signs": 18,
+      "false_events_per_minute_of_other_signs": 1.7916390179163904
+    },
+    "low": {
+      "per_sign": {
+        "bye": 0.3333333333333333,
+        "hello": 0.2631578947368421,
+        "no": 0.7857142857142857,
+        "please": 0.8113207547169812,
+        "sick": 0.5084745762711864,
+        "thank_you": 0.5849056603773585,
+        "water": 0.8421052631578947,
+        "yes": 0.5789473684210527
+      },
+      "clips": {
+        "bye": 57,
+        "hello": 57,
+        "no": 56,
+        "please": 53,
+        "sick": 59,
+        "thank_you": 53,
+        "water": 57,
+        "yes": 57
+      },
+      "mean": 0.5884948920911168,
+      "wrong_sign_events": {
+        "hello->bye": 1
+      },
+      "other_sign_clips": 185,
+      "false_events_on_other_signs": 8,
+      "false_events_per_minute_of_other_signs": 0.6017299736743135
+    },
+    "low_tracked": {
+      "per_sign": {
+        "bye": 0.3673469387755102,
+        "hello": 0.3409090909090909,
+        "no": 0.8260869565217391,
+        "please": 0.9487179487179487,
+        "sick": 0.49019607843137253,
+        "thank_you": 0.5945945945945946,
+        "water": 0.8695652173913043,
+        "yes": 0.6666666666666666
+      },
+      "clips": {
+        "bye": 49,
+        "hello": 44,
+        "no": 46,
+        "please": 39,
+        "sick": 51,
+        "thank_you": 37,
+        "water": 46,
+        "yes": 39
+      },
+      "mean": 0.6380104365010284,
+      "wrong_sign_events": {
+        "hello->bye": 1
+      },
+      "other_sign_clips": 144,
+      "false_events_on_other_signs": 6,
+      "false_events_per_minute_of_other_signs": 0.5972130059721301
+    }
+  },
+  "test": {
+    "sign_clips": 594,
+    "tracked_sign_clips": 437,
+    "high": {
+      "per_sign": {
+        "bye": 0.8481012658227848,
+        "hello": 0.6052631578947368,
+        "no": 0.8450704225352113,
+        "please": 0.9066666666666666,
+        "sick": 0.6666666666666666,
+        "thank_you": 0.7567567567567568,
+        "water": 0.7794117647058824,
+        "yes": 0.5316455696202531
+      },
+      "clips": {
+        "bye": 79,
+        "hello": 76,
+        "no": 71,
+        "please": 75,
+        "sick": 72,
+        "thank_you": 74,
+        "water": 68,
+        "yes": 79
+      },
+      "mean": 0.7424477838336199,
+      "wrong_sign_events": {
+        "hello->bye": 13,
+        "water->bye": 2,
+        "no->bye": 2,
+        "bye->no": 1,
+        "yes->no": 1,
+        "thank_you->please": 1,
+        "sick->thank_you": 1,
+        "water->no": 1,
+        "hello->yes": 1,
+        "please->bye": 1,
+        "please->hello": 1
+      },
+      "other_sign_clips": 253,
+      "false_events_on_other_signs": 80,
+      "false_events_per_minute_of_other_signs": 3.9483425187134964
+    },
+    "high_tracked": {
+      "per_sign": {
+        "bye": 0.9393939393939394,
+        "hello": 0.5714285714285714,
+        "no": 0.9056603773584906,
+        "please": 0.9347826086956522,
+        "sick": 0.7777777777777778,
+        "thank_you": 0.7916666666666666,
+        "water": 0.8269230769230769,
+        "yes": 0.5272727272727272
+      },
+      "clips": {
+        "bye": 66,
+        "hello": 63,
+        "no": 53,
+        "please": 46,
+        "sick": 54,
+        "thank_you": 48,
+        "water": 52,
+        "yes": 55
+      },
+      "mean": 0.7843632181896127,
+      "wrong_sign_events": {
+        "hello->bye": 12,
+        "no->bye": 2,
+        "bye->no": 1,
+        "yes->no": 1,
+        "water->bye": 1,
+        "thank_you->please": 1,
+        "sick->thank_you": 1,
+        "water->no": 1,
+        "hello->yes": 1,
+        "please->bye": 1,
+        "please->hello": 1
+      },
+      "other_sign_clips": 155,
+      "false_events_on_other_signs": 57,
+      "false_events_per_minute_of_other_signs": 4.713990351481738
+    },
+    "normal": {
+      "per_sign": {
+        "bye": 0.8227848101265823,
+        "hello": 0.5,
+        "no": 0.8028169014084507,
+        "please": 0.9333333333333333,
+        "sick": 0.6388888888888888,
+        "thank_you": 0.5540540540540541,
+        "water": 0.7352941176470589,
+        "yes": 0.43037974683544306
+      },
+      "clips": {
+        "bye": 79,
+        "hello": 76,
+        "no": 71,
+        "please": 75,
+        "sick": 72,
+        "thank_you": 74,
+        "water": 68,
+        "yes": 79
+      },
+      "mean": 0.6771939815367264,
+      "wrong_sign_events": {
+        "hello->bye": 6,
+        "no->bye": 2,
+        "thank_you->please": 1,
+        "sick->thank_you": 1,
+        "water->bye": 1
+      },
+      "other_sign_clips": 253,
+      "false_events_on_other_signs": 52,
+      "false_events_per_minute_of_other_signs": 2.5664226371637726
+    },
+    "normal_tracked": {
+      "per_sign": {
+        "bye": 0.9090909090909091,
+        "hello": 0.4603174603174603,
+        "no": 0.8679245283018868,
+        "please": 0.9782608695652174,
+        "sick": 0.7407407407407407,
+        "thank_you": 0.5833333333333334,
+        "water": 0.8076923076923077,
+        "yes": 0.4
+      },
+      "clips": {
+        "bye": 66,
+        "hello": 63,
+        "no": 53,
+        "please": 46,
+        "sick": 54,
+        "thank_you": 48,
+        "water": 52,
+        "yes": 55
+      },
+      "mean": 0.7184200186302319,
+      "wrong_sign_events": {
+        "hello->bye": 6,
+        "no->bye": 2,
+        "thank_you->please": 1,
+        "sick->thank_you": 1
+      },
+      "other_sign_clips": 155,
+      "false_events_on_other_signs": 37,
+      "false_events_per_minute_of_other_signs": 3.059958649207444
+    },
+    "low": {
+      "per_sign": {
+        "bye": 0.6582278481012658,
+        "hello": 0.27631578947368424,
+        "no": 0.6197183098591549,
+        "please": 0.84,
+        "sick": 0.2638888888888889,
+        "thank_you": 0.22972972972972974,
+        "water": 0.7352941176470589,
+        "yes": 0.21518987341772153
+      },
+      "clips": {
+        "bye": 79,
+        "hello": 76,
+        "no": 71,
+        "please": 75,
+        "sick": 72,
+        "thank_you": 74,
+        "water": 68,
+        "yes": 79
+      },
+      "mean": 0.47979556963968795,
+      "wrong_sign_events": {
+        "hello->bye": 1,
+        "thank_you->please": 1
+      },
+      "other_sign_clips": 253,
+      "false_events_on_other_signs": 17,
+      "false_events_per_minute_of_other_signs": 0.839022785226618
+    },
+    "low_tracked": {
+      "per_sign": {
+        "bye": 0.7121212121212122,
+        "hello": 0.25396825396825395,
+        "no": 0.6792452830188679,
+        "please": 0.9130434782608695,
+        "sick": 0.2777777777777778,
+        "thank_you": 0.2708333333333333,
+        "water": 0.7884615384615384,
+        "yes": 0.21818181818181817
+      },
+      "clips": {
+        "bye": 66,
+        "hello": 63,
+        "no": 53,
+        "please": 46,
+        "sick": 54,
+        "thank_you": 48,
+        "water": 52,
+        "yes": 55
+      },
+      "mean": 0.5142040868904589,
+      "wrong_sign_events": {
+        "hello->bye": 1,
+        "thank_you->please": 1
+      },
+      "other_sign_clips": 155,
+      "false_events_on_other_signs": 13,
+      "false_events_per_minute_of_other_signs": 1.0751206064782912
+    }
+  }
+}
