@@ -80,8 +80,8 @@ class _AppShellState extends State<AppShell> {
                 label: 'Library',
               ),
               NavigationDestination(
-                icon: Icon(Icons.record_voice_over_outlined),
-                selectedIcon: Icon(Icons.record_voice_over_rounded),
+                icon: Icon(Icons.history_outlined),
+                selectedIcon: Icon(Icons.history_rounded),
                 label: 'History',
               ),
               NavigationDestination(
