@@ -293,53 +293,121 @@ class _HandPainter extends CustomPainter {
       return centre + Offset(p.x * s, -p.y * s);
     }
 
-    // Draw from the back to the front so near bones cover far ones.
-    final bones = [..._connections]
-      ..sort((a, b) {
-        final za = turned[a.$1].z + turned[a.$2].z;
-        final zb = turned[b.$1].z + turned[b.$2].z;
-        return za.compareTo(zb);
-      });
-    for (final (from, to) in bones) {
-      final z = (turned[from].z + turned[to].z) / 2;
-      final paint = Paint()
-        ..color = AppColors.mint.withValues(alpha: _fade(z, 0.85))
-        ..strokeWidth = side * 0.014 * depthScale(z)
-        ..strokeCap = StrokeCap.round;
-      canvas.drawLine(place(turned[from]), place(turned[to]), paint);
+    // The palm is a solid plate. Whatever lies on the far side of it from
+    // the viewer is drawn first and hidden by it; the rest is drawn after,
+    // nearest last. Every colour is opaque (mixed with the panel colour
+    // instead of made transparent), so a near finger always covers a far
+    // one and nothing shows through.
+    final palmCorners = [for (final i in _palm) turned[i]];
+    final normal = _palmNormal(palmCorners);
+    final origin = palmCorners.first;
+    const viewer = (x: 0.0, y: 0.0, z: _eye);
+    final viewerSide = _side(normal, origin, viewer);
+    bool inFront(HandPoint p) =>
+        _side(normal, origin, p) * viewerSide >= -_onPalm;
+
+    final items = <(double, bool, void Function())>[];
+    for (final (from, to) in _connections) {
+      final a = turned[from], b = turned[to];
+      final mid = (x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, z: (a.z + b.z) / 2);
+      items.add((
+        mid.z,
+        inFront(mid),
+        () => canvas.drawLine(
+          place(a),
+          place(b),
+          Paint()
+            ..color = _solid(AppColors.mint, _fade(mid.z, 0.85))
+            ..strokeWidth = side * 0.014 * depthScale(mid.z)
+            ..strokeCap = StrokeCap.round,
+        ),
+      ));
+    }
+    for (var i = 0; i < turned.length; i++) {
+      final p = turned[i];
+      // Lift each point a hair so it sorts above the bones that meet in it.
+      items.add((
+        p.z + 0.001,
+        inFront(p),
+        () {
+          final c = place(p);
+          final r = side * 0.018 * depthScale(p.z);
+          if (_fingertips.contains(i)) {
+            canvas
+              ..drawCircle(
+                c,
+                r * 2.4,
+                // A faint glow, the one see-through mark: it only tints.
+                Paint()
+                  ..color = AppColors.mint.withValues(alpha: _fade(p.z, 0.22)),
+              )
+              ..drawCircle(
+                c,
+                r * 1.25,
+                Paint()..color = _solid(AppColors.mint, _fade(p.z, 1)),
+              );
+          } else {
+            canvas.drawCircle(
+              c,
+              r,
+              Paint()..color = _solid(AppColors.cream, _fade(p.z, 1)),
+            );
+          }
+        },
+      ));
     }
 
-    final order = List<int>.generate(turned.length, (i) => i)
-      ..sort((a, b) => turned[a].z.compareTo(turned[b].z));
-    for (final i in order) {
-      final p = turned[i];
-      final c = place(p);
-      final r = side * 0.018 * depthScale(p.z);
-      if (_fingertips.contains(i)) {
-        canvas
-          ..drawCircle(
-            c,
-            r * 2.4,
-            Paint()..color = AppColors.mint.withValues(alpha: _fade(p.z, 0.22)),
-          )
-          ..drawCircle(
-            c,
-            r * 1.25,
-            Paint()..color = AppColors.mint.withValues(alpha: _fade(p.z, 1)),
-          );
-      } else {
-        canvas.drawCircle(
-          c,
-          r,
-          Paint()..color = AppColors.cream.withValues(alpha: _fade(p.z, 1)),
-        );
+    void drawAll(bool front) {
+      final group = items.where((item) => item.$2 == front).toList()
+        ..sort((a, b) => a.$1.compareTo(b.$1));
+      for (final item in group) {
+        item.$3();
       }
     }
+
+    drawAll(false);
+    // The palm itself, a little brighter when its inside faces the viewer.
+    final facing = (normal.z.abs()).clamp(0.0, 1.0);
+    canvas.drawPath(
+      Path()..addPolygon([for (final p in palmCorners) place(p)], true),
+      Paint()
+        ..color = _solid(AppColors.mint, 0.2 + 0.12 * facing)
+        ..style = PaintingStyle.fill,
+    );
+    drawAll(true);
   }
 
-  /// Points further from the viewer are drawn a little fainter.
-  static double _fade(double z, double alpha) =>
-      alpha * (0.62 + 0.38 * ((z + 0.35) / 0.7).clamp(0.0, 1.0));
+  /// Wrist, thumb base and the four knuckles: the outline of the palm.
+  static const List<int> _palm = [0, 1, 5, 9, 13, 17];
+
+  /// How far behind the palm plane a point may sit and still be drawn over
+  /// it (the knuckles and palm edges lie on the plane).
+  static const double _onPalm = 0.02;
+
+  static HandPoint _palmNormal(List<HandPoint> c) {
+    // Average of the fan of triangles from the wrist (Newell's method).
+    var x = 0.0, y = 0.0, z = 0.0;
+    for (var i = 0; i < c.length; i++) {
+      final a = c[i], b = c[(i + 1) % c.length];
+      x += (a.y - b.y) * (a.z + b.z);
+      y += (a.z - b.z) * (a.x + b.x);
+      z += (a.x - b.x) * (a.y + b.y);
+    }
+    final l = math.sqrt(x * x + y * y + z * z);
+    return l == 0 ? (x: 0, y: 0, z: 1) : (x: x / l, y: y / l, z: z / l);
+  }
+
+  /// Signed distance of [p] from the plane through [o] with normal [n].
+  static double _side(HandPoint n, HandPoint o, HandPoint p) =>
+      n.x * (p.x - o.x) + n.y * (p.y - o.y) + n.z * (p.z - o.z);
+
+  /// [colour] at strength [amount] over the panel, fully opaque.
+  static Color _solid(Color colour, double amount) =>
+      Color.lerp(AppColors.inkRaised, colour, amount)!;
+
+  /// Points further from the viewer are drawn a little dimmer.
+  static double _fade(double z, double amount) =>
+      amount * (0.62 + 0.38 * ((z + 0.35) / 0.7).clamp(0.0, 1.0));
 
   void _paintCorners(Canvas canvas, Size size) {
     final inset = size.shortestSide * 0.08;
