@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 
 import 'package:signvoice/core/constants/app_spacing.dart';
 import 'package:signvoice/core/theme/sign_tints.dart';
-import 'package:signvoice/core/widgets/sign_monogram.dart';
 import 'package:signvoice/features/history/domain/day_label.dart';
 import 'package:signvoice/features/history/domain/translation_record.dart';
 import 'package:signvoice/features/library/domain/sign_catalogue.dart';
+import 'package:signvoice/features/library/presentation/widgets/sign_demo_thumbnail.dart';
 
-/// One saved phrase: monogram, phrase, category and time, with buttons to
+/// One saved phrase: a still of the signer, phrase, category and time, with buttons to
 /// hear it again and (optionally) delete it.
 class TranslationTile extends StatelessWidget {
   const TranslationTile({
@@ -40,7 +40,7 @@ class TranslationTile extends StatelessWidget {
       child: ListTile(
         leading: sign == null
             ? _UnknownSign(tint: tint)
-            : SignMonogram(text: sign.monogram, size: 40, tint: tint),
+            : SignDemoThumbnail(sign: sign, size: 40, radius: AppRadius.sm),
         title: Text(record.phrase),
         subtitle: Text(category == null ? time : '$category, $time'),
         onTap: onSpeak,

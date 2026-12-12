@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 
 import 'package:signvoice/core/constants/app_spacing.dart';
-import 'package:signvoice/core/theme/sign_tints.dart';
-import 'package:signvoice/core/widgets/sign_monogram.dart';
 import 'package:signvoice/features/library/domain/sign_catalogue.dart';
+import 'package:signvoice/features/library/presentation/widgets/sign_demo_thumbnail.dart';
 
-/// Every supported sign as a tinted tile with its name, in a row that
+/// Every supported sign as a still of the 3D signer with its name, in a row that
 /// scrolls sideways. Tapping one opens its detail page.
 class SignsPreview extends StatelessWidget {
   const SignsPreview({super.key, required this.onSignTap, this.padding});
@@ -18,8 +17,6 @@ class SignsPreview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final brightness = Theme.of(context).brightness;
-
     // A Row in a scroll view rather than a ListView, so the height follows
     // the names at any text size.
     return SingleChildScrollView(
@@ -30,11 +27,7 @@ class SignsPreview extends StatelessWidget {
         children: [
           for (final (i, sign) in SignCatalogue.all.indexed) ...[
             if (i > 0) const SizedBox(width: AppSpacing.tileGap),
-            _SignTile(
-              sign: sign,
-              tint: SignTints.forSign(sign.id, brightness),
-              onTap: () => onSignTap(sign),
-            ),
+            _SignTile(sign: sign, onTap: () => onSignTap(sign)),
           ],
         ],
       ),
@@ -42,18 +35,13 @@ class SignsPreview extends StatelessWidget {
   }
 }
 
-/// One sign: a 76 dp monogram tile with the name under it.
+/// One sign: a 76 dp still of the signer with the name under it.
 class _SignTile extends StatelessWidget {
-  const _SignTile({
-    required this.sign,
-    required this.tint,
-    required this.onTap,
-  });
+  const _SignTile({required this.sign, required this.onTap});
 
   static const double _size = 76;
 
   final SignEntry sign;
-  final SignTint tint;
   final VoidCallback onTap;
 
   @override
@@ -70,10 +58,9 @@ class _SignTile extends StatelessWidget {
             width: _size,
             child: Column(
               children: [
-                SignMonogram(
-                  text: sign.monogram,
+                SignDemoThumbnail(
+                  sign: sign,
                   size: _size,
-                  tint: tint,
                   radius: AppRadius.tile,
                 ),
                 const SizedBox(height: AppSpacing.sm),

@@ -8,20 +8,28 @@ import 'package:signvoice/features/library/domain/sign_catalogue.dart';
 /// Small still picture of the 3D signer at the clearest moment of a sign,
 /// for lists. Shows the monogram if the sign has no picture.
 class SignDemoThumbnail extends StatelessWidget {
-  const SignDemoThumbnail({super.key, required this.sign, this.size = 56});
+  const SignDemoThumbnail({
+    super.key,
+    required this.sign,
+    this.size = 56,
+    this.radius = AppRadius.md,
+  });
 
   final SignEntry sign;
   final double size;
 
+  /// Corner radius; the Home sign row uses the tile radius.
+  final double radius;
+
   @override
   Widget build(BuildContext context) {
-    final radius = BorderRadius.circular(AppRadius.md);
+    final corners = BorderRadius.circular(radius);
     return ExcludeSemantics(
       child: SizedBox.square(
         dimension: size,
         child: DecoratedBox(
           decoration: BoxDecoration(
-            borderRadius: radius,
+            borderRadius: corners,
             gradient: const LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
@@ -32,7 +40,7 @@ class SignDemoThumbnail extends StatelessWidget {
             ),
           ),
           child: ClipRRect(
-            borderRadius: radius,
+            borderRadius: corners,
             child: Image.asset(
               SignDemoAssets.still(sign.id),
               width: size,
@@ -40,7 +48,7 @@ class SignDemoThumbnail extends StatelessWidget {
               fit: BoxFit.cover,
               filterQuality: FilterQuality.medium,
               errorBuilder: (context, _, _) =>
-                  SignMonogram(text: sign.monogram, size: size),
+                  SignMonogram(text: sign.monogram, size: size, radius: radius),
             ),
           ),
         ),

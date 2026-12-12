@@ -69,15 +69,15 @@ class SettingsScreen extends StatelessWidget {
                       segments: const [
                         ButtonSegment(
                           value: Appearance.system,
-                          label: Text('System'),
+                          label: _SegmentLabel('System'),
                         ),
                         ButtonSegment(
                           value: Appearance.light,
-                          label: Text('Light'),
+                          label: _SegmentLabel('Light'),
                         ),
                         ButtonSegment(
                           value: Appearance.dark,
-                          label: Text('Dark'),
+                          label: _SegmentLabel('Dark'),
                         ),
                       ],
                       selected: {settings.appearance},
@@ -150,11 +150,11 @@ class SettingsScreen extends StatelessWidget {
                       segments: const [
                         ButtonSegment(
                           value: DominantHand.right,
-                          label: Text('Right'),
+                          label: _SegmentLabel('Right'),
                         ),
                         ButtonSegment(
                           value: DominantHand.left,
-                          label: Text('Left'),
+                          label: _SegmentLabel('Left'),
                         ),
                       ],
                       selected: {settings.dominantHand},
@@ -173,11 +173,11 @@ class SettingsScreen extends StatelessWidget {
                       segments: const [
                         ButtonSegment(
                           value: CameraFacing.front,
-                          label: Text('Front camera'),
+                          label: _SegmentLabel('Front camera'),
                         ),
                         ButtonSegment(
                           value: CameraFacing.back,
-                          label: Text('Back camera'),
+                          label: _SegmentLabel('Back camera'),
                         ),
                       ],
                       selected: {settings.defaultCamera},
@@ -196,15 +196,15 @@ class SettingsScreen extends StatelessWidget {
                       segments: const [
                         ButtonSegment(
                           value: Sensitivity.low,
-                          label: Text('Careful'),
+                          label: _SegmentLabel('Careful'),
                         ),
                         ButtonSegment(
                           value: Sensitivity.normal,
-                          label: Text('Normal'),
+                          label: _SegmentLabel('Normal'),
                         ),
                         ButtonSegment(
                           value: Sensitivity.high,
-                          label: Text('Eager'),
+                          label: _SegmentLabel('Eager'),
                         ),
                       ],
                       selected: {settings.sensitivity},
@@ -423,6 +423,22 @@ class _DeveloperGroup extends StatelessWidget {
 }
 
 /// A titled card of list tiles with dividers between them.
+/// A segment label that stays on one line and shrinks to fit at large text
+/// sizes, instead of breaking a word in the middle ("Syste/m" at 2.0).
+class _SegmentLabel extends StatelessWidget {
+  const _SegmentLabel(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Text(text, maxLines: 1, softWrap: false),
+    );
+  }
+}
+
 class _Group extends StatelessWidget {
   const _Group({required this.title, required this.children});
 
