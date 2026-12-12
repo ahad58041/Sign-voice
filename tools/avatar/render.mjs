@@ -160,17 +160,24 @@ try {
           signing.push(await evaluate("window.restArmOnScreen(['rightLowerArm', 'rightHand'])"));
         }
       }
-      // Signing arm: biggest change of step between frames (a jerk spikes).
+      // Signing arm: biggest change of step between frames (a jerk spikes),
+      // counted round the loop too, since the clip plays over and over:
+      // the step from the last frame into the first must fit in.
       let accel = 0;
-      for (let i = 2; i < signing.length; i++) {
-        for (const name of Object.keys(signing[i])) {
-          const [a, b, c] = [signing[i - 2][name], signing[i - 1][name], signing[i][name]];
-          accel = Math.max(accel, Math.hypot(c[0] - 2 * b[0] + a[0], c[1] - 2 * b[1] + a[1]));
+      let seam = 0;
+      const n = signing.length;
+      for (let i = 0; i < n; i++) {
+        const [a, b, c] = [signing[i], signing[(i + 1) % n], signing[(i + 2) % n]];
+        for (const name of Object.keys(a)) {
+          const d = Math.hypot(c[name][0] - 2 * b[name][0] + a[name][0], c[name][1] - 2 * b[name][1] + a[name][1]);
+          accel = Math.max(accel, d);
+          if (i >= n - 2) seam = Math.max(seam, d);
         }
       }
       const extra = probe
         ? `, resting arm moves at most ${jump.toFixed(2)} px a frame,` +
-          ` signing arm changes speed by at most ${accel.toFixed(1)} px a frame`
+          ` signing arm changes speed by at most ${accel.toFixed(1)} px a frame` +
+          ` (${seam.toFixed(1)} across the loop)`
         : '';
       console.log(sign, 'view', k, count, `frames${extra}`);
     }

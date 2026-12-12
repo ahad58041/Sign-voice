@@ -105,7 +105,11 @@ def main():
         if args.only and sign != args.only:
             continue
         views = sorted(p for p in (frames_dir / sign).iterdir() if p.is_dir())
-        expected = (len(demo["frames"]) - 1) * STEPS + 1
+        # The recording, then render.js's way back to the first pose: at
+        # least the recorded frames, and the same count in every view.
+        expected = len(sorted((views[0]).glob("*.png")))
+        if expected < len(demo["frames"]) * STEPS:
+            raise SystemExit(f"{sign}: {expected} frames, fewer than the recording")
         key = key_index(demo["frames"]) * STEPS
         turn = []
         size = 0

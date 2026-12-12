@@ -6,14 +6,16 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 /// Plays a sign clip (an animated WebP from `tools/avatar/pack.py`) one
-/// frame at a time, so only the frame on screen is held in memory.
+/// frame at a time, so only the frame on screen and the next one are held
+/// in memory.
 ///
-/// The widget owns the timing instead of the image codec: [speed] scales
-/// the frame rate, the first and last frames are held a moment so the
-/// start and end of the sign are easy to see, and [playing] false freezes
-/// the current frame. When it starts paused it shows [stillFrame], the
-/// clearest moment of the sign. Shows nothing while the clip loads or if
-/// it cannot be read.
+/// The clips are closed loops (the last frame leads into the first), so it
+/// plays round and round at an even beat with no pause anywhere. The next
+/// frame is decoded while the current one is shown, so a slow decode never
+/// holds a frame longer than the rest. [speed] scales the frame rate and
+/// [playing] false freezes the current frame. When it starts paused it
+/// shows [stillFrame], the clearest moment of the sign. Shows nothing while
+/// the clip loads or if it cannot be read.
 class SignClipPlayer extends StatefulWidget {
   const SignClipPlayer({
     super.key,
@@ -24,8 +26,6 @@ class SignClipPlayer extends StatefulWidget {
     this.stillFrame = 0,
     this.startFrame = 0,
     this.placeholder,
-    this.holdStart = const Duration(milliseconds: 400),
-    this.holdEnd = const Duration(milliseconds: 900),
     this.fit = BoxFit.contain,
     this.alignment = Alignment.center,
   });
@@ -44,8 +44,6 @@ class SignClipPlayer extends StatefulWidget {
 
   /// Shown until the first frame is decoded.
   final Widget? placeholder;
-  final Duration holdStart;
-  final Duration holdEnd;
 
   /// How the square clip fills the space, for example [BoxFit.cover] with a
   /// top [alignment] to show only the head and hands in a wide panel.
@@ -62,9 +60,11 @@ class _SignClipPlayerState extends State<SignClipPlayer>
   ui.Codec? _codec;
   ui.Image? _image;
 
-  /// Index of the frame in [_image]; the codec hands out the next one.
-  int _index = -1;
+  /// The frame after [_image], decoded ahead and waiting for its turn.
+  ui.Image? _ready;
   bool _decoding = false;
+
+  /// When the next frame is due, on the ticker's clock.
   Duration _due = Duration.zero;
   bool _disposed = false;
 
@@ -99,7 +99,8 @@ class _SignClipPlayerState extends State<SignClipPlayer>
     _codec = null;
     _image?.dispose();
     _image = null;
-    _index = -1;
+    _ready?.dispose();
+    _ready = null;
   }
 
   Future<void> _open() async {
@@ -115,8 +116,10 @@ class _SignClipPlayerState extends State<SignClipPlayer>
       // Paused from the start (reduced motion): go straight to the still.
       final target = widget.playing ? widget.startFrame : widget.stillFrame;
       for (var i = 0; i <= target && _codec == codec; i++) {
-        await _next();
+        await _decodeNext();
+        if (_codec == codec) _show();
       }
+      unawaited(_decodeNext());
       _syncTicker();
     } on Object catch (error) {
       // A missing or broken clip leaves the stage empty; nothing to retry.
@@ -124,10 +127,10 @@ class _SignClipPlayerState extends State<SignClipPlayer>
     }
   }
 
-  /// Decodes the next frame and shows it.
-  Future<void> _next() async {
+  /// Decodes the frame after the one on screen into [_ready].
+  Future<void> _decodeNext() async {
     final codec = _codec;
-    if (codec == null || _decoding) return;
+    if (codec == null || _decoding || _ready != null) return;
     _decoding = true;
     try {
       final info = await codec.getNextFrame();
@@ -135,41 +138,45 @@ class _SignClipPlayerState extends State<SignClipPlayer>
         info.image.dispose();
         return;
       }
-      final old = _image;
-      setState(() {
-        _image = info.image;
-        _index = (_index + 1) % codec.frameCount;
-      });
-      old?.dispose();
+      _ready = info.image;
     } finally {
       _decoding = false;
     }
   }
 
+  /// Puts the decoded frame on screen.
+  void _show() {
+    final next = _ready;
+    if (next == null) return;
+    final old = _image;
+    setState(() {
+      _image = next;
+      _ready = null;
+    });
+    old?.dispose();
+  }
+
+  Duration get _step =>
+      Duration(microseconds: (1e6 / (widget.fps * widget.speed)).round());
+
   void _syncTicker() {
     final run = widget.playing && _codec != null;
     if (run && !_ticker.isActive) {
-      _due = _holdAfter(_index);
+      _due = _step;
       unawaited(_ticker.start());
     } else if (!run && _ticker.isActive) {
       _ticker.stop();
     }
   }
 
-  Duration _holdAfter(int index) {
-    final last = (_codec?.frameCount ?? 1) - 1;
-    final step = Duration(
-      microseconds: (1e6 / (widget.fps * widget.speed)).round(),
-    );
-    if (index == 0) return widget.holdStart + step;
-    if (index == last) return widget.holdEnd + step;
-    return step;
-  }
-
   void _onTick(Duration elapsed) {
-    if (elapsed < _due || _decoding) return;
-    _due = elapsed + _holdAfter((_index + 1) % (_codec?.frameCount ?? 1));
-    unawaited(_next());
+    if (elapsed < _due || _ready == null) return;
+    _show();
+    unawaited(_decodeNext());
+    // Keep an even beat; after a stall (the app was busy) start afresh
+    // instead of rushing through the missed frames.
+    _due += _step;
+    if (_due <= elapsed) _due = elapsed + _step;
   }
 
   @override

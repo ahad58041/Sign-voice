@@ -228,24 +228,77 @@ window.setup = async (opts = {}) => {
   return { signs: Object.keys(demos.signs), fps: demos.fps };
 };
 
-/** Prepares one sign: frame count after doubling the frame rate. */
-window.startSign = (id, opts = {}) => {
-  const frames = demos.signs[id].frames;
-  const steps = opts.steps ?? 2;
-  const out = [];
-  for (let i = 0; i < frames.length - 1; i++) {
-    const p0 = frames[Math.max(i - 1, 0)];
-    const p3 = frames[Math.min(i + 2, frames.length - 1)];
-    for (let s = 0; s < steps; s++) {
-      out.push(curveFrame(p0, frames[i], frames[i + 1], p3, s / steps));
+/** Each frame's values as one list per part, for the blends below. */
+function mapFrame(f, fn) {
+  return {
+    pose: fn(f.pose, 'pose'),
+    right: f.right ? fn(f.right, 'right') : null,
+    left: f.left ? fn(f.left, 'left') : null,
+  };
+}
+
+/** The way back from the last recorded pose to the first, so the clip
+ *  loops without a seam: a cubic (Hermite) path that leaves the last pose
+ *  at the speed the sign ended with and reaches the first pose at the speed
+ *  the sign starts with. Its length grows with the distance to cover (in
+ *  recorded frames, between 6 and 14). A hand must be in view, or out of
+ *  view, at both ends; otherwise the arm would jump. */
+function returnFrames(frames) {
+  const n = frames.length;
+  const last = frames[n - 1];
+  const first = frames[0];
+  for (const side of ['right', 'left']) {
+    if (!last[side] !== !first[side]) {
+      throw new Error(`the ${side} hand is in view at only one end of the sign`);
     }
   }
-  out.push(frames[frames.length - 1]);
+  // Speeds per recorded frame, averaged over two frames against noise.
+  const speed = (a, b, part) => a[part] && b[part] ? a[part].map((v, i) => (v - b[part][i]) / 2) : null;
+  const endSpeed = { pose: speed(last, frames[n - 3], 'pose'), right: speed(last, frames[n - 3], 'right'), left: speed(last, frames[n - 3], 'left') };
+  const startSpeed = { pose: speed(frames[2], first, 'pose'), right: speed(frames[2], first, 'right'), left: speed(frames[2], first, 'left') };
+  const wrist = (f) => f.right ? [f.right[0], f.right[1]] : [0, 0];
+  const distance = Math.hypot(wrist(last)[0] - wrist(first)[0], wrist(last)[1] - wrist(first)[1]);
+  const count = Math.max(6, Math.min(14, Math.round(distance * 24)));
+  const out = [];
+  for (let k = 1; k < count; k++) {
+    const s = k / count;
+    const s2 = s * s, s3 = s2 * s;
+    const h00 = 2 * s3 - 3 * s2 + 1, h10 = s3 - 2 * s2 + s;
+    const h01 = -2 * s3 + 3 * s2, h11 = s3 - s2;
+    out.push(mapFrame(last, (values, part) => values.map((p0, i) =>
+      h00 * p0 + h10 * count * endSpeed[part][i] +
+      h01 * first[part][i] + h11 * count * startSpeed[part][i])));
+  }
+  return out;
+}
+
+/** Prepares one sign: frame count after doubling the frame rate. The clip
+ *  is one closed loop: the recording, then the way back to its first pose,
+ *  smoothed by a Catmull-Rom curve that wraps round, so its last frame
+ *  leads straight into its first. */
+window.startSign = (id, opts = {}) => {
+  const recorded = demos.signs[id].frames;
+  const frames = [...recorded, ...returnFrames(recorded)];
+  const n = frames.length;
+  const steps = opts.steps ?? 2;
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const at = (k) => frames[(k + n) % n];
+    for (let s = 0; s < steps; s++) {
+      out.push(curveFrame(at(i - 1), at(i), at(i + 1), at(i + 2), s / steps));
+    }
+  }
   poseTarget = { frames: out, dt: 1 / (demos.fps * steps), yaw: opts.yaw ?? 0 };
-  // Settle the hair and clothes physics on the first pose.
+  // Settle the hair and clothes physics on the first pose, then play the
+  // loop through once unseen, so frame 0 continues the motion of the last
+  // frame instead of starting from rest.
   applyFrame(out[0]);
   frameCamera(poseTarget.yaw);
   for (let i = 0; i < 90; i++) vrm.update(poseTarget.dt);
+  for (const frame of out) {
+    applyFrame(frame);
+    vrm.update(poseTarget.dt);
+  }
   return out.length;
 };
 
