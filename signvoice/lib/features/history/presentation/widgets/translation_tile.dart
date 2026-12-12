@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'package:signvoice/core/constants/app_spacing.dart';
+import 'package:signvoice/core/theme/sign_tints.dart';
 import 'package:signvoice/core/widgets/sign_monogram.dart';
 import 'package:signvoice/features/history/domain/day_label.dart';
 import 'package:signvoice/features/history/domain/translation_record.dart';
@@ -31,13 +33,14 @@ class TranslationTile extends StatelessWidget {
         : clockTime(record.createdAt);
     final category = sign?.category.label;
     final delete = onDelete;
+    final tint = SignTints.forSign(record.signId, Theme.of(context).brightness);
 
     return Card(
       margin: EdgeInsets.zero,
       child: ListTile(
         leading: sign == null
-            ? const Icon(Icons.sign_language_outlined)
-            : SignMonogram(text: sign.monogram, size: 40),
+            ? _UnknownSign(tint: tint)
+            : SignMonogram(text: sign.monogram, size: 40, tint: tint),
         title: Text(record.phrase),
         subtitle: Text(category == null ? time : '$category, $time'),
         onTap: onSpeak,
@@ -56,6 +59,32 @@ class TranslationTile extends StatelessWidget {
                 onPressed: delete,
               ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A sign the catalogue no longer has (an older model): the sign-language
+/// icon on the id's tint, the same size as a monogram.
+class _UnknownSign extends StatelessWidget {
+  const _UnknownSign({required this.tint});
+
+  final SignTint tint;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox.square(
+      dimension: 40,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: tint.container,
+          borderRadius: BorderRadius.circular(AppRadius.sm),
+        ),
+        child: Icon(
+          Icons.sign_language_outlined,
+          size: 22,
+          color: tint.onContainer,
         ),
       ),
     );

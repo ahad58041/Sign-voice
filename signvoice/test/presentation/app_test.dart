@@ -21,6 +21,16 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  // The lower part of Home (recent translations) is below the first screen.
+  Future<void> scrollHomeTo(WidgetTester tester, Finder finder) async {
+    await tester.dragUntilVisible(
+      finder,
+      find.byType(ListView).first,
+      const Offset(0, -300),
+    );
+    await tester.pumpAndSettle();
+  }
+
   Future<void> openTab(WidgetTester tester, String label) async {
     await tester.tap(
       find.descendant(
@@ -39,6 +49,7 @@ void main() {
     expect(find.text('SignVoice'), findsOneWidget);
     expect(find.text('Start translating'), findsOneWidget);
     expect(find.text('${SignCatalogue.length} ASL signs'), findsOneWidget);
+    await scrollHomeTo(tester, find.text('No translations yet'));
     expect(find.text('No translations yet'), findsOneWidget);
   });
 
@@ -113,11 +124,13 @@ void main() {
     await tester.pumpWidget(SignVoiceApp(services: services));
     await tester.pumpAndSettle();
 
-    expect(find.text('No translations yet'), findsNothing);
-    expect(
-      find.descendant(of: find.byType(ListTile), matching: find.text('Water')),
-      findsOneWidget,
+    final saved = find.descendant(
+      of: find.byType(ListTile),
+      matching: find.text('Water'),
     );
+    await scrollHomeTo(tester, saved);
+    expect(find.text('No translations yet'), findsNothing);
+    expect(saved, findsOneWidget);
   });
 
   testWidgets('"See all" switches to the Library tab with every sign', (
