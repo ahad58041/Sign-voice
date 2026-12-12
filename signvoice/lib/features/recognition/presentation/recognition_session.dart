@@ -128,6 +128,7 @@ class RecognitionSession {
   bool _disposed = false;
   final Queue<int> _recentFrames = Queue();
   int? _firstFrameMs;
+  int _lastRateLogMs = 0;
 
   /// The current status.
   ValueListenable<RecognitionStatus> get status => _status;
@@ -358,6 +359,11 @@ class RecognitionSession {
         // One line per tick (5 a second), read with adb logcat.
         debugPrint('SignVoice tick: $text');
       }
+    } else if (tMs - _lastRateLogMs >= 1000) {
+      // No ticks without a signer in view; still log the rate once a
+      // second for the performance run (plan 15.2).
+      _lastRateLogMs = tMs;
+      debugPrint('SignVoice rate: $text');
     }
     _diagnosticText.value = text;
   }
