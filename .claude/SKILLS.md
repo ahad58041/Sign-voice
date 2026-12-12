@@ -19,6 +19,7 @@ skills that fit this project are present (no conflicting or irrelevant ones).
 | obra/superpowers v7.0.2 | 22f0b46 (3 Nov 2026) | MIT | test-driven-development, systematic-debugging, verification-before-completion, requesting-code-review, receiving-code-review |
 | sickn33/agentic-awesome-skills | 87b76a6 (5 Dec 2026) | MIT | ml-engineer |
 | anthropics/skills | c82f95b (4 Dec 2026) | Apache-2.0 (file in the skill folder) | frontend-design |
+| pbakaus/impeccable (124k stars) | 446a8aa (9 Dec 2026) | Apache-2.0 (`vendor-licenses/impeccable-LICENSE`) | impeccable (`SKILL.md` and `reference/` only; added 9 Dec 2026 for the UI review) |
 | nextlevelbuilder/ui-ux-pro-max-skill | plugin v2.11.0 (user scope, installed Aug 2026) | MIT | ui-ux-pro-max (already installed globally, not duplicated here) |
 
 ## Left out on purpose
@@ -35,6 +36,8 @@ skills that fit this project are present (no conflicting or irrelevant ones).
 | brainstorming, writing-plans, executing-plans, subagent-driven-development, using-git-worktrees, finishing-a-development-branch, dispatching-parallel-agents | obra/superpowers | Their workflow commits after every task, creates worktrees and branches, and writes plans to `docs/superpowers/`. This project commits only when the user asks and its plan is `implementation.md`. The brainstorming companion also loads a logo from the maintainer's site (telemetry) |
 | writing-skills, diagnosing-superpowers | obra/superpowers | For authoring skills and diagnosing the plugin itself |
 | The other 34 thienqo skills | thienqo/flutter-skills | Not requested; several overlap the official Flutter skills |
+
+| impeccable `scripts/` (launcher, browser bundles, font index) | pbakaus/impeccable | The launcher downloads a binary on first run and its tools target web pages. The skill's own fallback ("launcher unavailable") reads the playbooks in `reference/` directly, which is how it is used here; Android screenshots come from `adb` as `reference/android.md` says |
 
 ## Reviewed scripts
 

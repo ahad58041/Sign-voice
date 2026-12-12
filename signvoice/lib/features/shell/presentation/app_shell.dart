@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import 'package:signvoice/core/theme/app_colors.dart';
 import 'package:signvoice/features/history/presentation/history_screen.dart';
 import 'package:signvoice/features/home/presentation/home_screen.dart';
 import 'package:signvoice/features/library/presentation/library_screen.dart';
@@ -42,15 +41,29 @@ class _AppShellState extends State<AppShell> {
         body: IndexedStack(
           index: _currentIndex,
           children: [
-            HomeScreen(onOpenLibrary: () => selectTab(AppShell.libraryTab)),
-            const LibraryScreen(),
-            const HistoryScreen(),
-            const SettingsScreen(),
+            for (final (i, tab) in [
+              HomeScreen(
+                onOpenLibrary: () => selectTab(AppShell.libraryTab),
+                onOpenHistory: () => selectTab(AppShell.historyTab),
+              ),
+              const LibraryScreen(),
+              const HistoryScreen(),
+              SettingsScreen(
+                onOpenLibrary: () => selectTab(AppShell.libraryTab),
+              ),
+            ].indexed)
+              // Hidden tabs stay built but stop animating (the 3D signer on
+              // Home would otherwise keep drawing behind other tabs).
+              TickerMode(enabled: i == _currentIndex, child: tab),
           ],
         ),
         bottomNavigationBar: DecoratedBox(
-          decoration: const BoxDecoration(
-            border: Border(top: BorderSide(color: AppColors.outline)),
+          decoration: BoxDecoration(
+            border: Border(
+              top: BorderSide(
+                color: Theme.of(context).colorScheme.outlineVariant,
+              ),
+            ),
           ),
           child: NavigationBar(
             selectedIndex: _currentIndex,

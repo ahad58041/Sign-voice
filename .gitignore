@@ -1,1 +1,27 @@
 node_modules/
+report/node_modules/
+
+# Python training environment and caches (plan 9.4)
+ml/.venv/
+**/__pycache__/
+.pytest_cache/
+
+# Uncompressed clips straight from the phone; only .jsonl.gz is committed
+ml/data/raw/incoming/
+
+# Release signing secrets (plan 15.3)
+*.jks
+*.keystore
+signvoice/android/key.properties
+
+# Public datasets (Google ISLR): too large for git and under their own licence
+ml/data/external/
+
+# Avatar renderer: downloaded libraries (fetch-vendor.mjs), rendered frames,
+# and any character model copied in (models stay outside the repository)
+tools/avatar/vendor/
+tools/avatar/out/
+tools/avatar/*.vrm
+
+# Local design previews (HTML mock-ups and woff2 fonts, plan 14.13); not part of the app
+design/

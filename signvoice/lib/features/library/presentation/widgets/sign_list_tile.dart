@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 
-import 'package:signvoice/core/widgets/sign_monogram.dart';
 import 'package:signvoice/features/library/domain/sign_catalogue.dart';
+import 'package:signvoice/features/library/presentation/widgets/sign_demo_thumbnail.dart';
 
-/// One row in the library list: monogram, sign name, category and hands.
+/// One row in the library list: a still drawing of the sign, its name,
+/// category and hands.
 class SignListTile extends StatelessWidget {
   const SignListTile({super.key, required this.sign, required this.onTap});
 
@@ -14,7 +15,7 @@ class SignListTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListTile(
       onTap: onTap,
-      leading: SignMonogram(text: sign.monogram, size: 44),
+      leading: SignDemoThumbnail(sign: sign),
       title: Text(sign.displayText),
       subtitle: Text(
         '${sign.category.label}, ${sign.handsLabel.toLowerCase()}',

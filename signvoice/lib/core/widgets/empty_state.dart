@@ -56,9 +56,9 @@ class EmptyState extends StatelessWidget {
                 ? theme.textTheme.titleSmall
                 : theme.textTheme.titleLarge,
           ),
-          const SizedBox(height: AppSpacing.sm),
+          const SizedBox(height: AppSpacing.xs),
           ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 340),
+            constraints: const BoxConstraints(maxWidth: 300),
             child: Text(
               message,
               textAlign: TextAlign.center,

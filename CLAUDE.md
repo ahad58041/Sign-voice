@@ -44,10 +44,11 @@ If the two disagree, stop and ask which one is right, then fix the wrong one.
 
 ### Work rule for this phase
 
-The user approved the UI refresh (plan 9.7, 5 Dec 2026) and on 6 Dec 2026
-said to start building the app on plan v3.5. Work goes in the plan's order
-(section 8), starting with Gate 0. Packages are still added only after the
-user approves them (D6), and each in the step that needs it.
+The user confirmed plan v3.5 and approved the section 7 package list (D6)
+on 6 Dec 2026. Development follows the order of plan section 8, starting
+with the step 2 spike. Each package is still added only in the step that
+needs it, with its version pinned; a package outside section 7 needs a new
+approval.
 
 Test order (user rule, plan 16.4): every change the browser can show is
 checked first in Chrome at the phone's size, and only then installed and
@@ -65,6 +66,7 @@ mobile project/
   .mcp.json                          <- Dart MCP server (section 11)
   SignVoice Project Proposal.pdf/.docx
   signvoice/                         <- the Flutter app (section 4)
+  tools/avatar/, tools/branding/     <- signer clip renderer, logo drawer (section 4, 7)
   report/screenshots/ui-before|after <- phone screenshots of the UI review
 ```
 
@@ -86,9 +88,9 @@ dashboard widgets, `home_content.dart` and `placeholder_screen.dart`.
 
 - Assignment 1: project proposal (done, 21 Sep 2026).
 - Assignment 2: Material Design dashboard + ThemeData and TextStyle (done,
-  13 Oct 2026). The dashboard was redesigned in plan 9.7, but the graded
-  parts are kept and still marked: `// Task 2.1` and `2.2` in
-  `app_theme.dart`, `// Task 2.3` to `2.5` in `home_header.dart`. Keep them.
+  13 Oct 2026). Graded and over: the user released its rules on
+  12 Dec 2026 ("go for better looking"), so the `// Task 2.x` markers were
+  removed in the plan 14.13 redesign.
 - Future assignments: map their requirements onto the current plan step
   instead of starting separate work (plan section 8). Put deliverables in
   `assignments/assignment-NN/` as an A4 PDF.
@@ -101,37 +103,173 @@ dashboard widgets, `home_content.dart` and `placeholder_screen.dart`.
   (never change it: that moves the app's data folder and loses clips).
 - Platforms: android (product target), ios (out of scope, untouched), web
   (UI previews only; the camera and MediaPipe do not work there).
-- Packages: only `flutter`; dev: `flutter_test`, `flutter_lints`,
-  `flutter_launcher_icons`. The full package list is in plan section 7; each
-  one is added only in the phase that needs it, after the user approves it.
+- minSdk 28 (MediaPipe 1.3.0 requires it), targetSdk 36. The release
+  manifest strips the INTERNET, network-state, phone-state and storage
+  permissions that MediaPipe and the TFLite GPU library add; the release
+  APK asks for CAMERA only at runtime (VIBRATE is an install-time
+  permission). The manifest `<queries>` lists `TTS_SERVICE` (plan 14.7).
+- Packages (pinned exactly): `tflite_flutter` 0.12.1, `path_provider`
+  2.1.6, `shared_preferences` 2.5.6, `flutter_tts` 4.2.5,
+  `permission_handler` 12.0.1, `sqflite` 2.4.6 (added 6 Dec 2026, D6;
+  permission_handler stays on 12.x because 13.x needs compileSdk 37 and
+  only SDK platform 36 is installed; `flutter_tts` 4.2.5 still applies the
+  Kotlin Gradle plugin, a warning under AGP 9, recheck before release);
+  dev: `flutter_test`, `flutter_lints`, `flutter_launcher_icons`,
+  `sqflite_common_ffi` 2.4.7.
+  The `camera` package was removed in the spike (Option B, D5): Kotlin owns
+  CameraX. Android Gradle: `com.google.mediapipe:tasks-vision:1.3.0`,
+  `androidx.camera:camera-core`, `camera-camera2`, `camera-lifecycle`
+  1.6.2. MediaPipe models
+  (`hand_landmarker.task`, `pose_landmarker_lite.task`, float16, fetched
+  6 Dec 2026) live in `android/app/src/main/assets/models/`, stored
+  uncompressed (`noCompress += "task"`). Still to add from plan section 7:
+  `integration_test` (SDK, step 5).
 
-### Current code (after the UI refresh, plan 9.7)
+### Current code (step 4: recognition and the app screens)
 
 ```
 lib/
-  main.dart            portrait lock, Figtree licence, runApp
-  app.dart             MaterialApp
-  core/constants/      app_spacing (AppSpacing, AppRadius), app_info, app_assets
-  core/theme/          app_colors, app_text_styles, app_theme
-  core/widgets/        brand_mark, empty_state, section_header, sign_monogram,
-                       hand_landmarks_illustration (CustomPaint, 21 points)
+  main.dart            portrait lock, font licence, AppServices.create, runApp
+  app.dart             AppScope + MaterialApp (light, dark, themeMode from
+                       the appearance setting); onboarding until done
+  core/app_scope.dart  AppServices (platform factory, settings, history, tts)
+                       and the AppScope InheritedWidget (plan 14.2)
+  core/constants/      app_spacing (AppSpacing, AppRadius), app_info
+  core/theme/          app_colors (all hex), app_theme (light, dark),
+                       app_palette (ThemeExtension: hero, hand panel, sample
+                       pill, muted text), hand_colors, sign_tints,
+                       app_text_styles
+  core/widgets/        brand_mark (the logo, painted), camera_scaffold (ink, light
+                       status bar), empty_state, section_header, sign_monogram,
+                       hand_landmarks_illustration (animated 3D hand, 21
+                       points: fist, thumbs up, point, V, ILY, OK; solid
+                       palm and finger-thick opaque bands, drawn back to
+                       front, so the far side never shows through)
+  core/services/       service_factory (+ _io, _stub): the one conditional
+                       import (plan 16.4); settings_store (shared_preferences,
+                       plan 14.9 keys), tts_service (+ flutter_tts_service),
+                       device_channel (+ platform_device_channel), camera_
+                       permissions (+ system_camera_permissions)
   features/shell/      app_shell (4 tabs, selectTab, PopScope back to Home)
-  features/home/       home_screen + widgets/ (home_header, sign_of_the_day_card,
-                       signs_preview)
-  features/library/    domain/sign_catalogue.dart (plain Dart, the 8 signs),
+  features/onboarding/ onboarding_screen (3 pages, signing hand, camera step)
+  features/home/       domain/greeting (greeting by hour, long date),
+                       home_screen (bento: greeting, hero, two tiles, sign
+                       row, recent) + widgets/ (home_greeting, home_header
+                       (hero with the hand), sign_of_the_day_card,
+                       signs_preview, recent_translations)
+  features/library/    domain/ (sign_catalogue: the 8 signs, byId; sign_demo:
+                       the ISLR recordings, key frame), data/sign_demo_assets
+                       (recordings JSON, clip and still asset names),
                        presentation/ (library_screen, sign_detail_screen,
-                       widgets/sign_list_tile)
-  features/history/    history_screen (empty state until plan 14.8)
-  features/settings/   settings_screen, help_screen
-assets/branding/icon.png (bundled brand mark), icon_foreground.png (not bundled)
-assets/fonts/Figtree-*.ttf, OFL.txt
-test/domain/sign_catalogue_test.dart, app_info_test.dart (version = pubspec, D15)
-test/presentation/app_test.dart, accessibility_test.dart
+                       widgets/ sign_list_tile, sign_demo_view (signer with
+                       speed and pause), sign_clip_player (plays a WebP clip
+                       one frame at a time), sign_demo_thumbnail (still))
+  features/practice/   domain/ (practice_round, practice_repository), data/
+                       sqlite_practice_repository, presentation/practice_screen
+  features/history/    domain/ (translation_record, history_repository with
+                       InMemoryHistoryRepository, day_label), data/
+                       sqlite_history_repository (schema v1, plan 14.11),
+                       presentation/ (history_screen, widgets/translation_tile)
+  features/settings/   settings_screen (speech, recognition, history, about
+                       with model accuracy from model_info.json; Developer
+                       group in debug or SIGNVOICE_CAPTURE), help_screen
+  features/recognition/ domain/ (landmark_frame, landmarker_settings,
+                       contract_versions, hand_topology,
+                       landmark_contract (GridSampler, FeatureExtractor),
+                       model_info, model_assets, prediction_stabiliser,
+                       recognition_engine), data/ (landmark_source,
+                       platform_landmark_source, sign_classifier + Fake,
+                       tflite_sign_classifier), presentation/
+                       (recognition_session, landmark_overlay)
+  features/translate/  presentation/live_translate_screen + widgets/
+                       (phrase_bar, recognition_message)
+  features/capture/    domain/ (clip_record, spike_stats), presentation/
+                       landmark_spike_screen (debug only, plan 10.3)
+android/.../kotlin/    MainActivity (registers channels), LandmarkerChannel
+                       (MediaPipe on one background thread), DeviceChannel
+                       (signvoice/device: vibrate, keepScreenOn,
+                       openTtsSettings, mediaVolume); each contract is in the
+                       doc comment, same text as the Dart side
+assets/models/         signs.tflite, model_info.json, labels.txt (ISLR model,
+                       copied from ml/models/islr-2026-12-06/)
+assets/branding/icon.png, icon_foreground.png (launcher icon sources, not
+                       bundled; drawn by tools/branding/make_icon.py)
+assets/fonts/PlusJakartaSans-{Regular,Medium,SemiBold,Bold}.ttf, OFL.txt
+assets/signs/          sign_demos.json (ml/tools/make_sign_demos.py); from
+                       tools/avatar/: <id>_v00..v11.webp (a clip per view,
+                       12 views 30 degrees apart, v00 front), <id>_turn.webp
+                       (clearest pose per view, shown while dragging),
+                       <id>_still.webp (list picture)
+test/helpers/fakes.dart  FakeLandmarkSource, FakeServiceFactory, testServices
+test/domain/           catalogue, app_info, landmark_frame, spike_stats,
+                       contract parity (fixtures from ml/), recognition_engine,
+                       model_assets, day_label, greeting, theme_contrast
+                       (every colour pair, both themes)
+test/data/             landmarker_channel_codec, settings_store,
+                       sqlite_history_repository (sqflite_common_ffi)
+test/presentation/     app, accessibility (every tab, light and dark),
+                       home_screen (2x text, both themes), recognition_session,
+                       live_translate_screen, history_screen
 ```
 
-Every number on screen comes from `SignCatalogue`; nothing is invented.
-Features that do not exist yet say so (empty states, a SnackBar on "Start
-translating"). Plan 14.10 lists what each part becomes.
+Every number on screen comes from `SignCatalogue`, the history repository
+or `model_info.json`; nothing is invented. Plan 14.10 lists what each part
+of the dashboard became; plan 14.13 the pastel bento redesign.
+
+### The 3D signer (decided 10 Dec 2026)
+
+The signs are shown by a VRM character, "Captain", made by the user for
+another project of theirs. Only the one file `captain.vrm` may be read from
+that project (user rule): its path is passed to the renderer on the command
+line and the model is never copied into this repository. The clips are
+rendered offline on the laptop, not on the phone:
+
+```
+node tools/avatar/fetch-vendor.mjs     # once: three.js 0.186.1, three-vrm 3.5.5 (MIT)
+node tools/avatar/render.mjs "<path>/captain.vrm" --angles 12 --probe   # about 10 min
+py -3 -I tools/avatar/pack.py          # clips per view, turn strip, still into assets/signs/
+```
+
+`render.js` retargets each ISLR frame onto the VRM normalized humanoid rig
+(bone directions only, so the character keeps her proportions), renders at
+twice the recording's frame rate, and keeps the hand that is out of the
+recording hanging relaxed (`--probe` checks it moves 0 px a frame in every
+view). In-between frames follow a Catmull-Rom curve, so the arm's speed has
+no corners. Every clip is a closed loop (user, 12 Dec 2026: no visible
+stop when a sign repeats): after the recording a Hermite path carries her
+back to the first pose at matching speeds, the curve wraps round, the hair
+physics is warmed through one unseen loop, and `SignClipPlayer` plays at
+an even beat with no holds (`--probe` also reports the speed change across
+the loop, which must stay below the sign's own largest). The lights ride with the camera and her eyes stay on a viewer
+in front, so every view is lit and looks natural. Drag on the sign page
+turns her all the way round: the turn strip shows while dragging, then the
+clip of the nearest view plays from the same pose. The clips are opaque
+with the stage gradient painted in (half the size of transparent WebP);
+`pack.py` BACKDROP must match `AppColors.avatarBackdrop*`. Every view is
+576 px: the user chose quality over APK size (11 Dec 2026). 56 MB for all
+signs; release APK 188 MB; on the A15 the sign page drags at 60 fps with
+about 240 MB in use. Replaced the procedural Dart
+mesh avatar (commits 4a63272 to 053014c), which read as a mannequin and
+whose resting arm shivered. The user approved publishing the clips.
+
+### Lessons from the phone tests (11 Dec 2026)
+
+- Release builds are shrunk by R8. MediaPipe needs the keep rules in
+  `android/app/proguard-rules.pro` (protobuf-lite fields, Flogger class
+  names); without them hand tracking fails only in release. Test the camera
+  in a release build after any Gradle or dependency change.
+- After "Don't allow" twice Android refuses the camera without a dialog;
+  `SystemCameraPermissions.request` reports that as permanently denied so
+  the screen offers "Open settings".
+- `ThemeData.iconTheme` colours every IconButton, filled ones included:
+  give filled icon buttons an explicit `foregroundColor`.
+- A `Slider` label is also its TalkBack label; the settings sliders have no
+  value bubble so the value is read once.
+- The test suite runs with reduced motion on (`test/flutter_test_config.dart`)
+  so the endless Home hand animation does not stall `pumpAndSettle`; tests
+  about motion set their own `MediaQuery`.
+- Screen reader checks without TalkBack: `adb shell uiautomator dump`
+  exposes Flutter's semantics tree (content-desc, selected, clickable).
 
 ### Target structure
 
@@ -320,67 +458,99 @@ hand landmarks instead of pixels. Conventions copied from it:
 
 ## 7. Design system
 
-Direction: calm, trustworthy, accessible. Clean Material 3, flat cards, one
-dark brand surface. The palette comes from the launcher icon (deep teal
-ground, mint hand, warm off-white ear), so app and icon read as one brand.
-Redone in plan 9.7 after the review found the old look template-like.
+Direction (plan 14.13, D18, chosen by the user on 12 Dec 2026): pastel
+bento. A warm off-white ground, one ink hero tile, rounded pastel tiles,
+black as the primary colour, light and dark themes. The app itself is now
+the reference (screenshots in `report/screenshots/ui-pastel/`); the HTML
+mock-ups in `design/` were deleted on 12 Dec 2026 at the user's request
+and the folder stays git-ignored, never pushed. Replaced the teal look of
+plan 9.7.
 
-**Never**: purple or pink gradients, neon colours, glassmorphism, emoji as
-icons or decoration, heavy motion, generic "AI" visuals, stock photos,
-all-caps eyebrow labels, invented numbers. The user explicitly does not want
-anything that looks vibe-coded or silly.
+**Never**: green or teal (user), yellow or gold (user), gradients on
+surfaces, neon colours, glassmorphism, emoji as icons or decoration, heavy
+motion, generic "AI" visuals, stock photos, all-caps eyebrow labels,
+invented numbers. The user does not want anything that looks vibe-coded or
+silly.
+
+**Copy** (user, 12 Dec 2026): concise. A heading plus a few words; no
+paragraphs of description on screens. Errors still say what to do.
 
 ### Colours (`app_colors.dart`, the only place with hex values)
-| Token | Hex | Use |
+Widgets read `Theme.of(context).colorScheme`, the text theme, `AppPalette.of
+(context)` (hero, hand panel, sample pill, muted text) or `SignTints`.
+Only the camera screens use `AppColors` directly (dark in both themes).
+
+| Role | Light | Dark |
 |---|---|---|
-| primary | #0F766E | buttons, links, selected states, icons (5.4:1 on white) |
-| primaryDark | #115E59 | selected nav label and icon, text on primaryContainer |
-| primaryContainer | #D7F3EA | icon tiles, monograms, chips, nav indicator |
-| ink | #032A2A | app bar, home header, snack bars, adaptive icon background |
-| inkRaised | #0A3A39 | panels on the ink header |
-| mint / mintSoft | #4CC4A1 / #A8E6CF | decoration and small text on ink only |
-| cream | #F8F4EE | the main button and the phrase pill on ink |
-| success / successContainer | #059669 / #D9F2E8 | "offline ready", success states |
-| live | #DC2626 | errors, the "Live" indicator |
-| background | #F3F6F5 | scaffold |
-| surface | #FFFFFF | cards |
-| outline | #DCE5E2 | card borders, dividers |
-| textPrimary | #0B1F1E | headings |
-| textSecondary | #475A58 | body text |
-| textMuted | #5E7072 | captions, labels (4.8:1 on background; #66787A failed AA) |
-| onDark / onDarkMuted | #FFFFFF / #B5D1CA | text on ink |
+| background | #FAF9F6 | #121214 |
+| surface (cards, nav bar) | #FFFFFF | #1C1C1F |
+| outlineVariant (card borders, dividers) | #ECEAE5 | #2C2C31 |
+| outline (control borders, 3:1) | #80808A | #7A7A84 |
+| text primary / secondary / muted | #0E0E10 / #45454D / #5E5E66 | #F4F4F5 / #D4D4D8 / #A1A1AA |
+| primary / onPrimary | #0E0E10 / #FFFFFF | #F4F4F5 / #121214 |
+| hero / on hero / muted | #0E0E10 / #FFFFFF / #B9B9C0 | #F5F3EE / #0E0E10 / #55555C |
+| hero panel (behind the hand) | #1C1C1F | #E9E6DF |
+| error | #B42318 | #F87171 |
+
+Sign tints (container / text / accent), light then dark: rose #FFDCE6 /
+#3D0F1E / #9B2C4E and #34171F / #FFE4EC / #F2A7BF; sky #CDE3FF / #0E2440 /
+#1D4E89 and #132338 / #E0EDFF / #9CC4F2; lilac #E7DDFF / #2A1A5E / #5B3FA8
+and #221B38 / #EEE8FF / #C3B1F5; peach #FFD9C7 / #3D1708 / #8A3B1C and
+#321E16 / #FFE6DA / #F2AE8F. Each sign keeps one tint everywhere
+(`sign_tints.dart`). Camera chrome: ink #0E0E10, inkRaised #1C1C1F, text
+#FFFFFF / #B9B9C0, accent #9CC4F2, phrase highlight #2A1A5E, live #DC2626.
+Signer stage #F6F5F2 to #E4E2DD (must match `BACKDROP` in
+`tools/avatar/pack.py`). `test/domain/theme_contrast_test.dart` checks
+every pair in both themes.
 
 ### Typography
-Figtree, bundled TTFs, weights 400 to 800 (never load fonts from the
-network). Every style sets `letterSpacing` explicitly, because Material 3's
-default tracking otherwise leaks in and makes Figtree look loose:
-headlineMedium 28/700 (-0.6), headlineSmall 24/700 (-0.4), titleLarge
-20/700 (-0.3), titleMedium 17/600 (-0.2), titleSmall 15/600 (-0.1),
-bodyLarge 16 (0, height 1.5), bodyMedium 14 (0), bodySmall 13 (0),
-labelLarge 15/600, labelMedium 13/600, labelSmall 12/600 (0.1).
-`AppTextStyles.heading` (24/700) and `.paragraph` (16/400) are kept for the
-Assignment 2 tasks. Sentence case everywhere. The live phrase bar is at
-least 36 sp with contrast at least 7:1.
+Plus Jakarta Sans (OFL, tokotype/PlusJakartaSans commit 18d1cd2), static
+TTFs 400/500/600/700, never loaded from the network. Every style sets
+`height` and `letterSpacing`: displaySmall 32/40 700 (-1.1, Home greeting),
+headlineMedium 28/36 700 (-0.8), headlineSmall = `AppTextStyles.heading`
+24/32 700 (-0.6), titleLarge 20/28 700 (-0.4, app bars), titleMedium 18/24
+700 (-0.3, sections, tile values), titleSmall 16/24 600 (-0.1, list titles),
+bodyLarge = `AppTextStyles.paragraph` 16/24 400, bodyMedium 14/20 500,
+bodySmall 13/20 500, labelLarge 15/20 600 (buttons 700), labelMedium 13/16
+600, labelSmall 12/16 600. Sentence case. The live phrase bar is at least
+36 sp with contrast at least 7:1.
 
 ### Shape and spacing
-Cards: white, 1 px outline border, radius 18 (`AppRadius.lg`), no
-elevation. Buttons: height 52, radius 14. Icon tiles radius 10, panels on
-the header 24, home header bottom corners 28, chips fully rounded. 4 dp
-grid, screen padding 20, section gap 28.
+4/8 grid, screen edge 20, gap between bento tiles 12, section gap 32.
+Radii nest: hero 28, tiles and cards 24, sign tiles and the hand panel 20,
+list cards 18, buttons 14, the start button and pills fully round. No
+elevation; cards have a 1 px outlineVariant border.
 
 ### Icons and images
 Material Icons, outlined in content and rounded in navigation (filled when
-selected). No photos. The home viewfinder is a `CustomPaint` drawing of
-MediaPipe's 21 hand landmarks. Signs show a monogram tile until the team
-records its own animations (plan 14.6; no copied dictionary clips). The
-brand mark in the app bar is `assets/branding/icon.png`.
+selected); the selected tab is a solid primary pill. No photos. The Home
+hero is the animated `CustomPaint` hand (21 MediaPipe landmarks), coloured
+through `HandIllustrationColors` (lilac on ink, violet on bone); never
+remove it.
+
+Logo (user asked for a new one, 12 Dec 2026): a raised hand whose four
+fingers stand like level bars, with two sound arcs beside it (a sign
+becoming voice). Lilac hand, sky arcs, ink ground. Drawn by
+`tools/branding/make_icon.py` (`py -3 -I tools/branding/make_icon.py`,
+then `dart run flutter_launcher_icons` in `signvoice/`); the in-app
+`BrandMark` paints the same unit-box geometry on the hero tile (ink in
+light, bone with violet and navy in dark). Change both together.
+
+Splash: the launcher icon in its ink circle on the app background
+(#FAF9F6 light, #121214 dark, `values[-night]/splash_colors.xml`); the
+window behind Flutter uses the same colour (plan 15.2).
 
 ### Design debt
-Dark theme (Should), Android 12+ splash with the ink background (plan 15.2),
-large-text check at scale 2.0 on the phone, adaptive icon mask check (plan
-9.2).
+Large-text check at scale 2.0 on the phone (plan 9.2).
 
 ## 8. Commands
+
+Full check from the project root (analyze, format, tests, web build, and
+the `ml/tests` unit tests with stdlib `unittest` (pytest is not installed); about 4 minutes, `-SkipWeb` for a quick run):
+
+```
+powershell -ExecutionPolicy Bypass -File tools/check.ps1
+```
 
 Run from `signvoice/`:
 
@@ -407,7 +577,14 @@ Mirroring the phone on the laptop: `scrcpy` (to be installed, plan 9.6).
 ## 9. Environment (Windows 11 laptop)
 
 - Shells: PowerShell and Git Bash. Python is `py -3` (not `python`); `uv`
-  installed. ML venv will use Python 3.12 (plan 9.6).
+  installed. ML venv: `ml/.venv`, Python 3.12.13, TensorFlow 2.22.0, numpy
+  2.5.5, Keras 3.16 (created 6 Dec 2026, pinned in `ml/requirements.txt`;
+  run with `ml/.venv/Scripts/python.exe -I`). `pyarrow` 26.0.1 added
+  6 Dec 2026 to read the ISLR dataset. The first TensorFlow import takes
+  a minute or two.
+- Kaggle key at `~/.kaggle/kaggle.json` (Ahad's account; never print it).
+  The ISLR dataset (plan 12.0) lives in `ml/data/external/` (git-ignored,
+  about 2 GB with caches); `ml/tools/fetch_islr.py` refetches it.
 - Node 24, Chrome at `C:/Program Files/Google/Chrome/Application/chrome.exe`.
 - Android SDK at `%LOCALAPPDATA%\Android\Sdk` (no Android Studio):
   platform 36, build-tools 36.0.0, platform-tools, cmdline-tools, NDK
@@ -420,7 +597,8 @@ Mirroring the phone on the laptop: `scrcpy` (to be installed, plan 9.6).
 - `flutter doctor`: no issues (5 Dec 2026).
 - Lints: the stricter set in section 6 is active; `flutter analyze` must
   stay at "No issues found".
-- **Disk space is tight**: about 12 GB free on C: (96 percent used, 5 Dec 2026). Check
+- **Disk space is tight**: about 8.7 GB free on C: after the ML venv and the
+  first MediaPipe build (97 percent used, 6 Dec 2026). Check
   `df -h /c` before large downloads (TensorFlow, Gradle caches).
 - Some HTTPS hosts fail with SEC_E_UNTRUSTED_ROOT (TLS interception); a retry
   sometimes works. GitHub API, jsdelivr and npm work. Use
@@ -438,11 +616,27 @@ still to be recorded (`adb shell getprop ro.soc.model`,
 
 ### Git
 
-Repository on `main`, remote `origin` = the team's private GitHub
-repository (`ahad58041/mobile-project`). On 6 Dec 2026 everything up to
-plan v3.4 was committed in 29 small commits and pushed. Commit and push
-only when the user asks. GitHub is allowed; the no-cloud rule in section 10
-is about Anthropic-hosted storage.
+Remote `origin` = the team's private GitHub repository
+(`ahad58041/mobile-project`). On 6 Dec 2026 everything up to plan v3.4 was
+committed to `main` in 29 small commits and pushed; from then on the branch
+rule applies (user decision, 6 Dec 2026, plan 16.2):
+
+- `main` is the stable branch. Nothing is committed or pushed to `main`
+  directly; it only receives a merge from `develop` when the user confirms
+  (normally at a gate).
+- `develop` is the integration branch. All work starts from it.
+- Each piece of work gets its own branch from `develop`: `docs/<topic>`
+  for plan and CLAUDE.md changes, `chore/<topic>` for setup and tooling,
+  `feature/<step>-<topic>` for app and ML work (for example
+  `feature/s2-landmark-spike`), `fix/<topic>` for bugs.
+- On its own branch Claude commits at every checkpoint (small commits,
+  plain messages, no attribution) and pushes the branch to `origin`.
+- A branch is merged into `develop` (with `--no-ff`) only after
+  `tools/check.ps1` passes and, for anything the browser or phone can show,
+  after the 16.4 checks. Merging `develop` into `main` waits for the user.
+
+GitHub is allowed; the no-cloud rule in section 10 is about
+Anthropic-hosted storage.
 
 ## 10. User preferences (also in the global CLAUDE.md)
 
@@ -498,8 +692,10 @@ project that means the project skill `<name>`.
 The skills are general. Where one conflicts with this file or
 `implementation.md`, follow this file:
 
-- No commits unless the user asks (Superpowers and others suggest frequent
-  commits). Never create branches, worktrees or pull requests on your own.
+- Git follows the branch rule in section 9 (user, 6 Dec 2026): never
+  commit or push to `main`; work on a branch from `develop`, commit at
+  checkpoints there, push the branch. No worktrees. Pull requests only when
+  the user asks.
 - No new packages without the user's approval, and none of: `freezed`,
   `built_value`, `provider`, `get_it`, `riverpod`, `go_router`, `http`,
   `mockito`, `build_runner`, Pigeon, Patrol, Maestro. The architecture skill

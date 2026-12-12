@@ -1,0 +1,76 @@
+{
+  "feature_version": 1,
+  "contract": 1,
+  "fps": 10.0,
+  "window": 16,
+  "feature_size": 90,
+  "labels": [
+    "none",
+    "hello",
+    "thank_you",
+    "please",
+    "yes",
+    "no",
+    "water",
+    "bye",
+    "sick"
+  ],
+  "thresholds": {
+    "hello": 0.95,
+    "thank_you": 0.95,
+    "please": 0.85,
+    "yes": 0.95,
+    "no": 0.91,
+    "water": 0.87,
+    "bye": 0.95,
+    "sick": 0.91
+  },
+  "stabiliser": {
+    "tick_s": 0.2,
+    "streak": 3,
+    "gap_s": 0.5,
+    "repeat_gap_s": 1.0,
+    "no_hands_s": 1.0
+  },
+  "landmarker": {
+    "hand_det": 0.7,
+    "hand_presence": 0.7,
+    "hand_track": 0.7,
+    "num_hands": 2,
+    "pose": "lite",
+    "delegate": "cpu",
+    "resolution": "medium"
+  },
+  "variant": "base",
+  "copies": 6,
+  "variant_config": {
+    "width": 64,
+    "layers": 2,
+    "dense": 64,
+    "dropout": 0.3,
+    "smoothing": 0.0
+  },
+  "epochs": 9,
+  "seed": 7,
+  "python": "3.12.13",
+  "tensorflow": "2.22.0",
+  "numpy": "2.5.5",
+  "trained_at": "2026-12-06",
+  "git_commit": "c79369b",
+  "data": "Google ISLR (Kaggle asl-signs), signer split in ml/data/islr_splits.json",
+  "shipped": "all signers (D14)",
+  "test_scores_from": "development model (trained without the test signers)",
+  "test_mean_sign_accuracy": 0.6367005134675627,
+  "test_per_sign_accuracy": {
+    "hello": 0.4868421052631579,
+    "thank_you": 0.5,
+    "please": 0.8266666666666667,
+    "yes": 0.3037974683544304,
+    "no": 0.8169014084507042,
+    "water": 0.7647058823529411,
+    "bye": 0.7974683544303798,
+    "sick": 0.5972222222222222
+  },
+  "test_none_recall": 0.8893360160965795,
+  "tflite_max_abs_diff": 2.682209014892578e-07
+}

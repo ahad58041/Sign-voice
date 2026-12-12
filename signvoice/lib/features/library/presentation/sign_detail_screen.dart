@@ -1,15 +1,20 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
+import 'package:signvoice/core/app_scope.dart';
 import 'package:signvoice/core/constants/app_spacing.dart';
 import 'package:signvoice/core/widgets/section_header.dart';
-import 'package:signvoice/core/widgets/sign_monogram.dart';
+import 'package:signvoice/features/library/data/sign_demo_assets.dart';
 import 'package:signvoice/features/library/domain/sign_catalogue.dart';
+import 'package:signvoice/features/library/presentation/widgets/sign_demo_view.dart';
+import 'package:signvoice/features/practice/presentation/practice_screen.dart';
 
-/// How to perform one sign: steps, and the handshape, location and movement
-/// the recogniser looks for.
+/// How to perform one sign: the 3D signer first, then the steps, and the
+/// handshape, location and movement the recogniser looks for.
 ///
-/// The recorded animation (plan 14.6) and the "Practise this sign" button
-/// (plan 14.12) are added here when those phases start.
+/// The signer moves like a real signer's landmarks (ISLR, plan 12.0);
+/// "Practise this sign" opens practice mode (plan 14.12).
 class SignDetailScreen extends StatelessWidget {
   const SignDetailScreen({super.key, required this.sign});
 
@@ -34,15 +39,16 @@ class SignDetailScreen extends StatelessWidget {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(
             AppSpacing.screen,
-            AppSpacing.xxl,
+            AppSpacing.lg,
             AppSpacing.screen,
             AppSpacing.xxxl,
           ),
           children: [
+            _Demo(sign: sign),
+            const SizedBox(height: AppSpacing.xl),
             Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                SignMonogram(text: sign.monogram, size: 72),
-                const SizedBox(width: AppSpacing.lg),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -51,7 +57,7 @@ class SignDetailScreen extends StatelessWidget {
                         header: true,
                         child: Text(
                           sign.displayText,
-                          style: theme.textTheme.headlineSmall,
+                          style: theme.textTheme.headlineMedium,
                         ),
                       ),
                       const SizedBox(height: AppSpacing.xs),
@@ -59,20 +65,39 @@ class SignDetailScreen extends StatelessWidget {
                         'Spoken as "${sign.spokenText}"',
                         style: theme.textTheme.bodyLarge,
                       ),
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(
+                        '${sign.category.label} · ${sign.handsLabel}',
+                        style: theme.textTheme.bodySmall,
+                      ),
                     ],
                   ),
                 ),
+                const SizedBox(width: AppSpacing.md),
+                IconButton.filledTonal(
+                  tooltip: 'Hear "${sign.spokenText}"',
+                  icon: const Icon(Icons.volume_up_rounded),
+                  onPressed: () {
+                    final services = AppScope.of(context);
+                    unawaited(
+                      services.tts.speak(
+                        sign.spokenText,
+                        rate: services.settings.ttsRate,
+                        pitch: services.settings.ttsPitch,
+                      ),
+                    );
+                  },
+                ),
               ],
             ),
-            const SizedBox(height: AppSpacing.lg),
-            Wrap(
-              spacing: AppSpacing.sm,
-              runSpacing: AppSpacing.sm,
-              children: [
-                _Tag(label: sign.category.label),
-                _Tag(label: sign.handsLabel),
-              ],
+            const SizedBox(height: AppSpacing.xl),
+            FilledButton.icon(
+              onPressed: () => PracticeScreen.open(context, sign),
+              icon: const Icon(Icons.fitness_center_rounded),
+              label: const Text('Practise this sign'),
             ),
+            const SizedBox(height: AppSpacing.sm),
+            _PracticeCount(signId: sign.id),
             const SizedBox(height: AppSpacing.section),
             const SectionHeader(title: 'How to sign'),
             Card(
@@ -150,29 +175,40 @@ class SignDetailScreen extends StatelessWidget {
   }
 }
 
-/// Small outlined label such as "Greetings" or "One hand".
-class _Tag extends StatelessWidget {
-  const _Tag({required this.label});
+/// The 3D signer making the sign, with its source line. Keeps the space
+/// while the recordings load so the page does not jump; nothing if this
+/// sign has none.
+class _Demo extends StatelessWidget {
+  const _Demo({required this.sign});
 
-  final String label;
+  final SignEntry sign;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        border: Border.all(color: theme.colorScheme.outline),
-        borderRadius: BorderRadius.circular(AppRadius.pill),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.md,
-          vertical: AppSpacing.xs + 2,
-        ),
-        child: Text(label, style: theme.textTheme.labelMedium),
-      ),
+    return FutureBuilder(
+      future: SignDemoAssets.load(DefaultAssetBundle.of(context)),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return const AspectRatio(aspectRatio: 1);
+        }
+        final demo = snapshot.data?[sign.id];
+        if (demo == null) return const SizedBox.shrink();
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SignDemoView(
+              signId: sign.id,
+              demo: demo,
+              signName: sign.displayText,
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              'Drag to turn the signer.',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ],
+        );
+      },
     );
   }
 }
@@ -248,6 +284,36 @@ class _Feature extends StatelessWidget {
       leading: Icon(icon),
       title: Text(label),
       subtitle: Text(value),
+    );
+  }
+}
+
+/// How often this sign was practised successfully, from the repository.
+class _PracticeCount extends StatelessWidget {
+  const _PracticeCount({required this.signId});
+
+  final String signId;
+
+  @override
+  Widget build(BuildContext context) {
+    final practice = AppScope.of(context).practice;
+    return ListenableBuilder(
+      listenable: practice,
+      builder: (context, _) => FutureBuilder<Map<String, int>>(
+        future: practice.successCounts(),
+        builder: (context, snapshot) {
+          final count = snapshot.data?[signId] ?? 0;
+          return Text(
+            switch (count) {
+              0 => 'Not practised yet',
+              1 => 'Signed correctly once in practice',
+              _ => 'Signed correctly $count times in practice',
+            },
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.bodySmall,
+          );
+        },
+      ),
     );
   }
 }

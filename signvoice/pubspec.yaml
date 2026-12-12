@@ -10,30 +10,44 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_tts: 4.2.5
+  path_provider: 2.1.6
+  permission_handler: 12.0.1
+  shared_preferences: 2.5.6
+  sqflite: 2.4.6
+  tflite_flutter: 0.12.1
 
 dev_dependencies:
   flutter_launcher_icons: ^0.14.4
   flutter_lints: ^6.0.0
   flutter_test:
     sdk: flutter
+  sqflite_common_ffi: 2.4.7
 
 flutter:
   uses-material-design: true
 
   assets:
-    - assets/branding/icon.png
     - assets/fonts/OFL.txt
+    # The sign model and its description (plan 4.5), copied from
+    # ml/models/<run>/ by hand after each training run.
+    - assets/models/signs.tflite
+    - assets/models/model_info.json
+    - assets/models/labels.txt
+    # Sign recordings from ISLR landmarks (ml/tools/make_sign_demos.py) and
+    # the signer clips rendered from them (tools/avatar/).
+    - assets/signs/
 
   fonts:
-    - family: Figtree
+    # Plus Jakarta Sans (SIL OFL 1.1), static TTFs from tokotype/PlusJakartaSans
+    # at commit 18d1cd2 (plan 14.13). Never loaded from the network.
+    - family: Plus Jakarta Sans
       fonts:
-        - asset: assets/fonts/Figtree-Regular.ttf
+        - asset: assets/fonts/PlusJakartaSans-Regular.ttf
           weight: 400
-        - asset: assets/fonts/Figtree-Medium.ttf
+        - asset: assets/fonts/PlusJakartaSans-Medium.ttf
           weight: 500
-        - asset: assets/fonts/Figtree-SemiBold.ttf
+        - asset: assets/fonts/PlusJakartaSans-SemiBold.ttf
           weight: 600
-        - asset: assets/fonts/Figtree-Bold.ttf
+        - asset: assets/fonts/PlusJakartaSans-Bold.ttf
           weight: 700
-        - asset: assets/fonts/Figtree-ExtraBold.ttf
-          weight: 800
