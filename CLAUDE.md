@@ -66,6 +66,7 @@ mobile project/
   .mcp.json                          <- Dart MCP server (section 11)
   SignVoice Project Proposal.pdf/.docx
   signvoice/                         <- the Flutter app (section 4)
+  tools/avatar/, tools/branding/     <- signer clip renderer, logo drawer (section 4, 7)
   report/screenshots/ui-before|after <- phone screenshots of the UI review
 ```
 
@@ -138,7 +139,7 @@ lib/
                        app_palette (ThemeExtension: hero, hand panel, sample
                        pill, muted text), hand_colors, sign_tints,
                        app_text_styles
-  core/widgets/        brand_mark (drawn tile), camera_scaffold (ink, light
+  core/widgets/        brand_mark (the logo, painted), camera_scaffold (ink, light
                        status bar), empty_state, section_header, sign_monogram,
                        hand_landmarks_illustration (animated 3D hand, 21
                        points: fist, thumbs up, point, V, ILY, OK; solid
@@ -191,7 +192,8 @@ android/.../kotlin/    MainActivity (registers channels), LandmarkerChannel
                        doc comment, same text as the Dart side
 assets/models/         signs.tflite, model_info.json, labels.txt (ISLR model,
                        copied from ml/models/islr-2026-12-06/)
-assets/branding/icon.png, icon_foreground.png (launcher icon sources, not bundled)
+assets/branding/icon.png, icon_foreground.png (launcher icon sources, not
+                       bundled; drawn by tools/branding/make_icon.py)
 assets/fonts/PlusJakartaSans-{Regular,Medium,SemiBold,Bold}.ttf, OFL.txt
 assets/signs/          sign_demos.json (ml/tools/make_sign_demos.py); from
                        tools/avatar/: <id>_v00..v11.webp (a clip per view,
@@ -522,12 +524,22 @@ Material Icons, outlined in content and rounded in navigation (filled when
 selected); the selected tab is a solid primary pill. No photos. The Home
 hero is the animated `CustomPaint` hand (21 MediaPipe landmarks), coloured
 through `HandIllustrationColors` (lilac on ink, violet on bone); never
-remove it. The brand mark is a drawn tile (`brand_mark.dart`).
+remove it.
+
+Logo (user asked for a new one, 12 Dec 2026): a raised hand whose four
+fingers stand like level bars, with two sound arcs beside it (a sign
+becoming voice). Lilac hand, sky arcs, ink ground. Drawn by
+`tools/branding/make_icon.py` (`py -3 -I tools/branding/make_icon.py`,
+then `dart run flutter_launcher_icons` in `signvoice/`); the in-app
+`BrandMark` paints the same unit-box geometry on the hero tile (ink in
+light, bone with violet and navy in dark). Change both together.
+
+Splash: the launcher icon in its ink circle on the app background
+(#FAF9F6 light, #121214 dark, `values[-night]/splash_colors.xml`); the
+window behind Flutter uses the same colour (plan 15.2).
 
 ### Design debt
-Launcher icon and Android 12+ splash still teal: recolour in a separate
-step (user decision Q2, plan 14.13). Large-text check at scale 2.0 on the
-phone, adaptive icon mask check (plan 9.2).
+Large-text check at scale 2.0 on the phone (plan 9.2).
 
 ## 8. Commands
 
