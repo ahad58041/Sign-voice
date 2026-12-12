@@ -86,7 +86,8 @@ abstract final class AppTheme {
     outlineVariant: AppColors.darkOutlineVariant,
     inverseSurface: AppColors.darkTextPrimary,
     onInverseSurface: AppColors.darkBackground,
-    inversePrimary: AppColors.lilacAccentDark,
+    // The dark theme's snack bar is light, so its action is the deep lilac.
+    inversePrimary: AppColors.lilacAccentLight,
     shadow: Colors.black,
     scrim: Colors.black,
     surfaceTint: Colors.transparent,
