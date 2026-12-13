@@ -794,7 +794,8 @@ build).
 ### 9.7 UI review and refresh of the existing app (done 5 Dec 2026)
 
 Before any feature work, the Assignment 2 dashboard was reviewed on the
-phone (screenshots in `report/screenshots/ui-before/`). It looked like a
+phone (screenshots were in `report/screenshots/ui-before/`, removed
+13 Dec 2026; recover with `git show 254cc11:<path>`). It looked like a
 template and claimed things the app cannot do.
 
 Findings:
@@ -845,8 +846,8 @@ Changes made (no new packages, no feature code):
   clean, all tests pass (22 on 5 Dec 2026, including the D15 version test
   in `test/domain/app_info_test.dart`). (v3.3: `textMuted` darkened from `#66787A` to
   `#5E7072`, because the old value gave only 4.3:1 on the background colour
-  for 13 sp text; the widget-test contrast check had not caught it.) After screenshots:
-  `report/screenshots/ui-after/`.
+  for 13 sp text; the widget-test contrast check had not caught it.) After screenshots were in
+  `report/screenshots/ui-after/` (removed 13 Dec 2026, still in commit 254cc11).
 
 Still open from the review: dark theme (Should), Android 12+ splash with the
 ink background (15.2), the sign animations that replace the monogram tiles

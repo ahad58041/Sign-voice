@@ -70,7 +70,8 @@ mobile project/
   report/                           <- lab project report: report.html, report.css,
                                         SignVoice-Report.pdf (built by tools/report/build.py)
   report/screenshots/lab/           <- phone screenshots in the report (13 Dec 2026)
-  report/screenshots/ui-before|after <- phone screenshots of the UI review
+  report/screenshots/ui-pastel/      <- splash and launcher icon shots used by the report
+  report/screenshots/signer-angles/  <- hello-all-views.png (report figure)
 ```
 
 Target layout after the plan is cleared (`ml/`, `tools/check.ps1`, the
@@ -473,7 +474,9 @@ hand landmarks instead of pixels. Conventions copied from it:
 Direction (plan 14.13, D18, chosen by the user on 12 Dec 2026): pastel
 bento. A warm off-white ground, one ink hero tile, rounded pastel tiles,
 black as the primary colour, light and dark themes. The app itself is now
-the reference (screenshots in `report/screenshots/ui-pastel/`); the HTML
+the reference (current screenshots in `report/screenshots/lab/`; the
+older screenshot sets were removed on 13 Dec 2026 at the user's request
+and stay in git history at commit 254cc11); the HTML
 mock-ups in `design/` were deleted on 12 Dec 2026 at the user's request
 and the folder stays git-ignored, never pushed. Replaced the teal look of
 plan 9.7.
