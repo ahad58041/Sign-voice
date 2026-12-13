@@ -83,7 +83,7 @@ class SettingsStore extends ChangeNotifier {
       : DominantHand.right;
   set dominantHand(DominantHand value) => _setString(_dominantHand, value.name);
 
-  bool get showOverlay => _prefs.getBool(_showOverlay) ?? false;
+  bool get showOverlay => _prefs.getBool(_showOverlay) ?? true;
   set showOverlay(bool value) => _setBool(_showOverlay, value);
 
   Sensitivity get sensitivity => switch (_prefs.getString(_sensitivity)) {

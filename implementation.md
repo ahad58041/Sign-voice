@@ -1714,7 +1714,7 @@ Stored in `shared_preferences` with these keys and defaults:
 | `save_history` | true | what a Deaf user said is private; this lets them keep no record at all (v3.4) |
 | `default_camera` | front | |
 | `dominant_hand` | right | feeds 4.4 step 2 |
-| `show_overlay` | false | |
+| `show_overlay` | true | on by default so a fresh install shows the tracking lines (user, 13 Dec 2026) |
 | `sensitivity` | normal | low, normal, high (13.3) |
 | `language` | en | only if Urdu is added |
 | `theme_mode` | system | system, light, dark; done in 14.13 (Settings > Appearance and the Home toggle) |

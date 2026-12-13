@@ -16,7 +16,7 @@ void main() {
     expect(s.saveHistory, isTrue);
     expect(s.defaultCamera, CameraFacing.front);
     expect(s.dominantHand, DominantHand.right);
-    expect(s.showOverlay, isFalse);
+    expect(s.showOverlay, isTrue);
     expect(s.sensitivity, Sensitivity.normal);
   });
 
