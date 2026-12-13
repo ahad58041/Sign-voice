@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- AppColors.background in the light theme. The splash and the window
-         behind Flutter use it, so the app opens without a white flash. -->
-    <color name="splash_background">#FAF9F6</color>
+    <!-- AppColors.ink, light and dark alike: the same forest green as the
+         launcher icon and the moving splash that follows (plan 14.14). -->
+    <color name="splash_background">#082412</color>
+    <!-- AppColors.lightBackground: the window behind Flutter. -->
+    <color name="app_background">#FFF9F0</color>
 </resources>
