@@ -1669,7 +1669,7 @@ add a row to history if `save_history` is on.
   readably at large text) with category chips (All, Greetings, Needs and
   answers). The chips cover the proposal's category filter cheaply. Search
   is added only past 12 signs (Could).
-- Detail page: animation, steps, "Practise this sign" button.
+- Detail page: animation, steps, practice button ("Try it", see 14.14).
 
 ### 14.6 Sign animations
 
@@ -2231,11 +2231,19 @@ with stepped tabs and each sign's drawn hand. A category folder on Home opens
 it on that category, with "All signs" to go back; the filter chips are gone.
 Above 1.3 times text the folders become a plain list.
 
+Step 3 (built on the same branch): the sign page. The 3D signer with Pause,
+Slow, Normal and Turn (a quarter turn each press, so dragging is never
+needed), then two or three steps, each a drawn person from the sign's own
+recording with a few words, all on the first screen of a 412 x 915 phone.
+"Back", "Hear it" and "Try it" have words, and "Try it" stays at the bottom.
+The steps were shortened, so a person who knows ASL should check the words
+together with the drawings. The long "start and finish" tip is now one row
+under "What the camera looks for". Sick says that its pictures show one hand.
+
 Next steps, in this order:
-1. Sign page: drawn steps beside the 3D signer, all on the first screen.
-2. Live and practice: the word as wide as the phone, buttons with words, and
+1. Live and practice: the word as wide as the phone, buttons with words, and
    no confidence figure (this changes 14.4; agree it first).
-3. History, Settings, Help, onboarding.
+2. History, Settings, Help, onboarding.
 
 Still to check on a phone: the launcher icon under round masks, the hand-over
 from Android's splash to `SplashGate`, and the Home hand's frame rate in a

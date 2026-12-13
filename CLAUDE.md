@@ -174,7 +174,8 @@ lib/
                        presentation/ (library_screen (the Signs tab),
                        sign_detail_screen, widgets/ sign_folder_stack,
                        sign_row (large text), sign_demo_view (signer with
-                       speed and pause), sign_clip_player (plays a WebP clip
+                       Pause, Slow, Normal and Turn), sign_step_row and
+                       sign_figure (a step drawn as a person), sign_clip_player (plays a WebP clip
                        one frame at a time), sign_demo_thumbnail (still),
                        sign_hand (the drawn hand of a sign))
   features/practice/   domain/ (practice_round, practice_repository), data/
@@ -477,8 +478,8 @@ Ahad gave freedom over the colours): folders. Cream or forest green ground,
 file folders in six bright colours with their tabs stepping across the
 screen, drawn hands, one plain bold font, light and dark themes. Replaces the
 pastel bento of plan 14.13. Built so far on `feature/folder-redesign`:
-colours, type, logo, launcher icon, splash, Home and the Signs tab. Sign
-page, live, practice, History, Settings and onboarding have the new colours
+colours, type, logo, launcher icon, splash, Home, the Signs tab and the sign
+page. Live, practice, History, Settings and onboarding have the new colours
 and type but still their old layouts. The screenshots in
 `report/screenshots/lab/` and the report show the old look.
 
@@ -536,7 +537,9 @@ tiles and the start button 24, buttons 14, pills fully round.
 ### Hands, icons and images
 Hands are drawn by `PrintedHand` from 21 landmarks: the moving Home hand
 (never remove it) and `SignHand`, one per sign, from `sign_demos.json`, so a
-sign's picture is always its recorded handshape. Three skin tones. Open:
+sign's picture is always its recorded handshape. Three skin tones. `SignFigure` draws the
+whole signer (head, shoulders, hand) for each step of the sign page, from
+the frame named in the catalogue's `SignStep`. Open:
 Sick is a two-handed sign but its recording has one hand, so its picture
 needs the second hand; a person who knows ASL should check all eight.
 Material Icons elsewhere. No photos.
