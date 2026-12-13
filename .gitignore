@@ -25,3 +25,6 @@ tools/avatar/*.vrm
 
 # Local design previews (HTML mock-ups and woff2 fonts, plan 14.13); not part of the app
 design/
+
+# Report build output (tools/report/build.py)
+report/build/

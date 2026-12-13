@@ -316,3 +316,72 @@ figure.code figcaption { margin-top: 1.5mm; }
 svg text { font-family: "Plus Jakarta Sans", sans-serif; }
 
 .refs li { font-size: 9pt; margin-bottom: 2mm; }
+
+/* ---------------------------------------------------------------- overview */
+
+.facts { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm; margin: 4mm 0 6mm 0; }
+.facts div {
+  border: 1px solid var(--rule);
+  border-radius: 2mm;
+  padding: 3mm 4mm;
+  background: var(--panel);
+  break-inside: avoid;
+}
+.facts span { display: block; font-size: 8pt; font-weight: 600; color: var(--muted); }
+.facts b { display: block; font-size: 10.5pt; color: var(--ink); margin-top: 0.5mm; }
+
+/* ---------------------------------------------------------------- source appendices */
+
+table.fileindex { font-size: 8pt; break-inside: auto; }
+table.fileindex td { padding: 0.9mm 2mm; }
+table.fileindex td.idx { color: var(--lilac); font-weight: 700; white-space: nowrap; }
+table.fileindex code { background: none; padding: 0; font-size: 7.8pt; }
+table.fileindex tr { break-inside: avoid; }
+
+.srcfiles { break-before: page; }
+.srcfile { margin: 0 0 6mm 0; }
+.srchead {
+  display: flex;
+  align-items: baseline;
+  gap: 3mm;
+  border-bottom: 1.5px solid var(--ink);
+  padding: 0 0 1.2mm 0;
+  margin: 0 0 1.5mm 0;
+  break-after: avoid;
+}
+.srchead .idx { font-weight: 700; color: var(--lilac); font-size: 8.5pt; white-space: nowrap; }
+.srchead .path {
+  flex: 1;
+  font-family: Consolas, "Cascadia Mono", monospace;
+  font-size: 8.5pt;
+  font-weight: 700;
+  color: var(--ink);
+  word-break: break-all;
+}
+.srchead .cnt { font-size: 8pt; color: var(--muted); white-space: nowrap; }
+
+pre.src {
+  font-size: 7.1pt;
+  line-height: 1.36;
+  background: none;
+  border: none;
+  padding: 0;
+  break-inside: auto;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+pre.src .l { display: block; padding-left: 9mm; text-indent: -9mm; break-inside: avoid; }
+pre.src .n {
+  display: inline-block;
+  width: 7mm;
+  margin-right: 2mm;
+  text-indent: 0;
+  text-align: right;
+  color: #A1A1AA;
+  user-select: none;
+}
+pre.src .com { color: #6E6E78; font-style: italic; }
+pre.src .str { color: #8A3B1C; }
+pre.src .kw { color: #5B3FA8; font-weight: 700; }
+pre.src .typ { color: #1D4E89; }
+pre.src .num, pre.src .ann { color: #9B2C4E; }
