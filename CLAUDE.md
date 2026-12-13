@@ -67,6 +67,9 @@ mobile project/
   SignVoice Project Proposal.pdf/.docx
   signvoice/                         <- the Flutter app (section 4)
   tools/avatar/, tools/branding/     <- signer clip renderer, logo drawer (section 4, 7)
+  report/                           <- lab project report: report.html, report.css,
+                                        SignVoice-Report.pdf (built by tools/report/build.py)
+  report/screenshots/lab/           <- phone screenshots in the report (13 Dec 2026)
   report/screenshots/ui-before|after <- phone screenshots of the UI review
 ```
 
@@ -91,6 +94,15 @@ dashboard widgets, `home_content.dart` and `placeholder_screen.dart`.
   13 Oct 2026). Graded and over: the user released its rules on
   12 Dec 2026 ("go for better looking"), so the `// Task 2.x` markers were
   removed in the plan 14.13 redesign.
+- Lab project submission (report built 13 Dec 2026, submitted to
+  Mr. Majid Ayub through a Google Form, one upload per group): report PDF
+  with full source code, screenshots of every major screen and of database
+  operations, and the database technology named. The instructions ask for
+  Firebase or Supabase plus authentication; the user chose to keep the app
+  offline (13 Dec 2026), so the report names SQLite (sqflite) and explains
+  why there is no login (report "Submission overview"). Names on that
+  cover, as the user gave them: Abdul Ahad FA24-BCS-115, Abdul Mateen
+  Mustaq Sarwar FA24-BCS-064.
 - Future assignments: map their requirements onto the current plan step
   instead of starting separate work (plan section 8). Put deliverables in
   `assignments/assignment-NN/` as an A4 PDF.
@@ -572,6 +584,15 @@ custom device "Galaxy A15" (size from section 9; until it is measured,
 on the phone.
 
 Phone screenshots for reports: `adb exec-out screencap -p > shot.png`.
+
+Report PDF (lab submission, plan 15.5): `py -3 -I tools/report/build.py`
+from the project root, about 1 minute. It inserts Appendix A (every file in
+`lib/`, the Kotlin channels, pubspec, manifest, Gradle) and Appendix B
+(tests) from the real source at the `<!-- SOURCE-APPENDICES -->` line,
+prints with Chrome twice and fills the contents and file index page numbers
+with pdftotext. Output `report/SignVoice-Report.pdf` (259 pages, 16 MB on
+13 Dec 2026; the team chose full syntax colour and full-size screenshots
+over a smaller file). Rebuild after any code change so Appendix A matches.
 Mirroring the phone on the laptop: `scrcpy` (to be installed, plan 9.6).
 
 ## 9. Environment (Windows 11 laptop)
