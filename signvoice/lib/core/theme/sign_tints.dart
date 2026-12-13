@@ -2,64 +2,63 @@ import 'package:flutter/material.dart';
 
 import 'package:signvoice/core/theme/app_colors.dart';
 
-/// One folder colour: the folder, text on it, and secondary text on it.
+/// One folder colour and the text colour that reads best on it.
 @immutable
 class SignTint {
   /// Creates a tint.
-  const SignTint({
-    required this.container,
-    required this.onContainer,
-    required this.accent,
-  });
+  const SignTint({required this.container, required this.onContainer});
 
   /// Folder or tile background.
   final Color container;
 
-  /// Main text and icons on [container].
+  /// Text and icons on [container].
   final Color onContainer;
-
-  /// Secondary text (captions) on [container].
-  final Color accent;
 }
 
 /// Gives every sign one folder colour wherever it appears (plan 14.14). The
 /// sign's name is always shown next to the colour, so colour is never the
 /// only clue. The folders are the same in the light and the dark theme.
 abstract final class SignTints {
-  static const SignTint blue = SignTint(
-    container: AppColors.blue,
-    onContainer: AppColors.onBlue,
-    accent: AppColors.blueAccent,
+  static const SignTint orange = SignTint(
+    container: AppColors.orange,
+    onContainer: AppColors.folderInk,
   );
-  static const SignTint sage = SignTint(
-    container: AppColors.sage,
-    onContainer: AppColors.onSage,
-    accent: AppColors.sageAccent,
+  static const SignTint indigo = SignTint(
+    container: AppColors.indigo,
+    onContainer: AppColors.white,
   );
-  static const SignTint paper = SignTint(
-    container: AppColors.paper,
-    onContainer: AppColors.onPaper,
-    accent: AppColors.teal,
+  static const SignTint mint = SignTint(
+    container: AppColors.mint,
+    onContainer: AppColors.folderInk,
   );
   static const SignTint teal = SignTint(
     container: AppColors.teal,
-    onContainer: AppColors.onTeal,
-    accent: AppColors.tealAccent,
+    onContainer: AppColors.white,
+  );
+  static const SignTint lime = SignTint(
+    container: AppColors.lime,
+    onContainer: AppColors.folderInk,
+  );
+  static const SignTint magenta = SignTint(
+    container: AppColors.magenta,
+    onContainer: AppColors.folderInk,
   );
 
-  /// The four folder colours, in the order they repeat down a stack.
-  static const List<SignTint> all = [blue, sage, paper, teal];
+  /// The folder colours in the order they repeat down a stack. Of all
+  /// orders this one keeps neighbours furthest apart for people with red,
+  /// green or blue colour blindness.
+  static const List<SignTint> all = [orange, indigo, mint, teal, lime, magenta];
 
-  /// Index into [all] for each catalogue sign, in catalogue order.
+  /// Index into [all] for each catalogue sign, in the order of the Signs tab.
   static const Map<String, int> _bySign = {
     'hello': 0,
     'thank_you': 1,
     'please': 2,
-    'yes': 3,
-    'no': 0,
-    'water': 1,
-    'bye': 2,
-    'sick': 3,
+    'bye': 3,
+    'yes': 4,
+    'no': 5,
+    'water': 0,
+    'sick': 1,
   };
 
   /// The tint of the sign [id].
@@ -69,6 +68,7 @@ abstract final class SignTints {
   /// is used instead of `String.hashCode`, which may differ between the
   /// phone and the web build.
   static SignTint forSign(String id) {
-    return all[_bySign[id] ?? id.codeUnits.fold<int>(0, (a, b) => a + b) % 4];
+    final index = _bySign[id] ?? id.codeUnits.fold<int>(0, (a, b) => a + b);
+    return all[index % all.length];
   }
 }

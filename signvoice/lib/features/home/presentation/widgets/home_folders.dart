@@ -9,7 +9,7 @@ import 'package:signvoice/features/home/presentation/widgets/sign_of_the_day_fol
 import 'package:signvoice/features/library/domain/sign_catalogue.dart';
 
 /// The three folders on Home: the sign of the day in front, and behind it
-/// one folder per category that opens the Library on that category.
+/// one folder per category that opens the Signs tab on that category.
 class HomeFolders extends StatelessWidget {
   const HomeFolders({
     super.key,
@@ -39,7 +39,7 @@ class HomeFolders extends StatelessWidget {
               child: FolderCard(
                 label: 'Needs',
                 semanticLabel: SignCategory.needs.label,
-                tint: SignTints.sage,
+                tint: SignTints.orange,
                 tabStart: width - 124 - AppSpacing.xl,
                 tabWidth: 124,
                 onTap: () => onCategory(SignCategory.needs),
@@ -49,7 +49,7 @@ class HomeFolders extends StatelessWidget {
               top: _step,
               child: FolderCard(
                 label: SignCategory.greetings.label,
-                tint: SignTints.blue,
+                tint: SignTints.indigo,
                 // Between the other two tabs.
                 tabStart: math.max(84, (width - 140) / 2 - 14),
                 tabWidth: 140,

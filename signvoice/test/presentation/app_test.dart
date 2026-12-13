@@ -95,47 +95,11 @@ void main() {
     expect(find.text('Start signing'), findsOneWidget);
   });
 
-  testWidgets('the Library tab lists every sign', (tester) async {
-    await pumpApp(tester);
-    await openTab(tester, 'Library');
-
-    expect(find.text('Sign library'), findsOneWidget);
-    for (final sign in SignCatalogue.all) {
-      expect(
-        find.descendant(
-          of: find.byType(ListTile),
-          matching: find.text(sign.displayText),
-        ),
-        findsOneWidget,
-        reason: sign.id,
-      );
-    }
-  });
-
-  testWidgets('category chip filters the library', (tester) async {
-    await pumpApp(tester);
-    await openTab(tester, 'Library');
-
-    await tester.tap(
-      find.descendant(
-        of: find.byType(ChoiceChip),
-        matching: find.textContaining(SignCategory.greetings.label),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.byType(ListTile), findsNWidgets(4));
-    expect(
-      find.descendant(of: find.byType(ListTile), matching: find.text('Water')),
-      findsNothing,
-    );
-  });
-
   testWidgets('tapping a sign opens its detail page', (tester) async {
     await pumpApp(tester);
-    await openTab(tester, 'Library');
+    await openTab(tester, 'Signs');
 
-    await tester.tap(find.text('Thank you'));
+    await tester.tap(find.text('Thank you').last);
     await tester.pumpAndSettle();
 
     expect(find.byType(SignDetailScreen), findsOneWidget);
@@ -172,7 +136,7 @@ void main() {
     expect(find.text('Face the light'), findsOneWidget);
   });
 
-  testWidgets('the vocabulary row in settings opens the Library tab', (
+  testWidgets('the vocabulary row in settings opens the Signs tab', (
     tester,
   ) async {
     await pumpApp(tester);

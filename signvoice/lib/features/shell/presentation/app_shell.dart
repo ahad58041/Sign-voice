@@ -26,7 +26,7 @@ class AppShell extends StatefulWidget {
 class _AppShellState extends State<AppShell> {
   int _currentIndex = AppShell.homeTab;
 
-  /// The Library's filter, kept here so a folder on Home can set it.
+  /// The Signs tab's filter, kept here so a folder on Home can set it.
   SignCategory? _category;
 
   void _openCategory(SignCategory category) {
@@ -37,8 +37,12 @@ class _AppShellState extends State<AppShell> {
   }
 
   void selectTab(int index) {
-    if (index == _currentIndex) return;
-    setState(() => _currentIndex = index);
+    if (index == _currentIndex && _category == null) return;
+    setState(() {
+      _currentIndex = index;
+      // The tab itself always shows every sign.
+      _category = null;
+    });
   }
 
   @override
@@ -56,7 +60,7 @@ class _AppShellState extends State<AppShell> {
               HomeScreen(onOpenCategory: _openCategory),
               LibraryScreen(
                 category: _category,
-                onCategory: (value) => setState(() => _category = value),
+                onShowAll: () => setState(() => _category = null),
               ),
               const HistoryScreen(),
               SettingsScreen(
@@ -86,9 +90,9 @@ class _AppShellState extends State<AppShell> {
                 label: 'Home',
               ),
               NavigationDestination(
-                icon: Icon(Icons.sign_language_outlined),
-                selectedIcon: Icon(Icons.sign_language_rounded),
-                label: 'Library',
+                icon: Icon(Icons.back_hand_outlined),
+                selectedIcon: Icon(Icons.back_hand_rounded),
+                label: 'Signs',
               ),
               NavigationDestination(
                 icon: Icon(Icons.history_outlined),

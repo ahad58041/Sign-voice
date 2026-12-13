@@ -8,7 +8,8 @@ import 'package:flutter/material.dart';
 /// screens, which are dark in both themes, use the camera chrome tokens
 /// below directly.
 ///
-/// The palette is cream, blue, sage, teal and forest green with yellow.
+/// Cream and forest green grounds, yellow on the dark ones, and six bright
+/// folder colours from a colour-blind friendly palette.
 /// `test/domain/theme_contrast_test.dart` checks every pair.
 abstract final class AppColors {
   // Light theme neutrals.
@@ -44,7 +45,7 @@ abstract final class AppColors {
   static const Color darkError = Color(0xFFFFB0A6);
 
   // Brand: teal on light grounds, yellow on forest green.
-  static const Color teal = Color(0xFF0B5B57);
+  static const Color teal = Color(0xFF24796C);
   static const Color yellow = Color(0xFFFFE07A);
   static const Color white = Color(0xFFFFFFFF);
 
@@ -63,17 +64,14 @@ abstract final class AppColors {
   /// The "Live" indicator and tracking warnings on the camera view.
   static const Color live = Color(0xFFDC2626);
 
-  // Folder colours: the folder, text on it, secondary text on it.
-  static const Color blue = Color(0xFFACC8E5);
-  static const Color onBlue = Color(0xFF152434);
-  static const Color blueAccent = Color(0xFF1E3A57);
-  static const Color sage = Color(0xFFD0DFB9);
-  static const Color onSage = Color(0xFF2B2F2D);
-  static const Color sageAccent = Color(0xFF38442B);
-  static const Color paper = Color(0xFFFFFFFF);
-  static const Color onPaper = Color(0xFF152434);
-  static const Color onTeal = Color(0xFFFFFFFF);
-  static const Color tealAccent = Color(0xFFE3F3F1);
+  // Folder colours. Text on them is [folderInk] or white, whichever reads
+  // better (at least 4.5:1).
+  static const Color orange = Color(0xFFE58606);
+  static const Color indigo = Color(0xFF5D69B1);
+  static const Color mint = Color(0xFF52BCA3);
+  static const Color lime = Color(0xFF99C945);
+  static const Color magenta = Color(0xFFCC61B0);
+  static const Color folderInk = Color(0xFF0C1622);
 
   // Material roles with no folder colour.
   static const Color secondaryLight = Color(0xFF1B4B7A);
@@ -83,7 +81,7 @@ abstract final class AppColors {
   static const Color onErrorTintDark = Color(0xFFFFDAD4);
 
   /// Sound rings behind the Home hand.
-  static const Color ringLight = blue;
+  static const Color ringLight = Color(0xFFB9E0D7);
   static const Color ringDark = Color(0xFF2C5A46);
 
   // Drawn hands: three skin tones with their shading, the line, the sleeve.
@@ -95,8 +93,8 @@ abstract final class AppColors {
   static const Color skinLightShade = Color(0xFFA87150);
   static const Color handLine = Color(0xFF152434);
   static const Color handShine = Color(0xFFFFF3E8);
-  static const Color sleeve = teal;
-  static const Color sleeveStripe = blue;
+  static const Color sleeve = Color(0xFF0B5B57);
+  static const Color sleeveStripe = Color(0xFFACC8E5);
 
   // 3D signer (library and practice).
   /// Studio backdrop behind the signer, top and bottom of the gradient.

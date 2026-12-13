@@ -26,11 +26,7 @@ class SignOfTheDayFolder extends StatelessWidget {
     return FolderCard(
       label: 'Today',
       semanticLabel: 'Sign of the day, ${sign.displayText}, ${sign.movement}',
-      tint: SignTint(
-        container: scheme.surface,
-        onContainer: scheme.onSurface,
-        accent: scheme.onSurfaceVariant,
-      ),
+      tint: SignTint(container: scheme.surface, onContainer: scheme.onSurface),
       tabStart: 4,
       tabWidth: 112,
       onTap: onTap,

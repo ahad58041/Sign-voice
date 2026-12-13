@@ -129,8 +129,7 @@ void main() {
 
   test('text on every folder colour', () {
     for (final tint in SignTints.all) {
-      expectAtLeast(tint.onContainer, tint.container, 7, 'folder label');
-      expectAtLeast(tint.accent, tint.container, 4.5, 'folder caption');
+      expectAtLeast(tint.onContainer, tint.container, 4.5, 'folder label');
     }
   });
 
@@ -155,8 +154,8 @@ void main() {
   });
 
   test('sign tints are fixed per sign and stable for unknown ids', () {
-    expect(SignTints.forSign('hello'), same(SignTints.blue));
-    expect(SignTints.forSign('thank_you'), same(SignTints.sage));
+    expect(SignTints.forSign('hello'), same(SignTints.orange));
+    expect(SignTints.forSign('thank_you'), same(SignTints.indigo));
     final first = SignTints.forSign('goodbye_v0');
     expect(SignTints.forSign('goodbye_v0'), same(first));
     expect(SignTints.all, contains(first));

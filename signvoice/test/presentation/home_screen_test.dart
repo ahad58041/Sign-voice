@@ -74,16 +74,16 @@ void main() {
     ('Greetings', SignCategory.greetings),
     ('Needs', SignCategory.needs),
   ]) {
-    testWidgets('the $tab tab opens the Library on that category', (
+    testWidgets('the $tab tab opens the Signs tab on that category', (
       tester,
     ) async {
       await pumpHome(tester);
       await tester.tap(find.text(tab));
       await tester.pumpAndSettle();
 
-      expect(find.text('Sign library'), findsOneWidget);
+      expect(find.text('All signs'), findsOneWidget);
       expect(
-        find.byType(ListTile),
+        find.byType(FolderCard),
         findsNWidgets(SignCatalogue.inCategory(category).length),
       );
     });
@@ -105,7 +105,7 @@ void main() {
 
     await tester.tap(find.text('Greetings'));
     await tester.pumpAndSettle();
-    expect(find.text('Sign library'), findsOneWidget);
+    expect(find.text('All signs'), findsOneWidget);
   });
 
   for (final mode in ['light', 'dark']) {

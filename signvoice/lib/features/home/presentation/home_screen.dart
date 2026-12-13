@@ -19,7 +19,7 @@ import 'package:signvoice/features/translate/presentation/live_translate_screen.
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key, required this.onOpenCategory});
 
-  /// Opens the Library tab on a category.
+  /// Opens the Signs tab on a category.
   final ValueChanged<SignCategory> onOpenCategory;
 
   /// Above this text scale the folder tabs no longer fit their words, so
@@ -162,15 +162,15 @@ class _LargeTextBody extends StatelessWidget {
         const SizedBox(height: AppSpacing.md),
         _LargeButton(
           title: SignCategory.greetings.label,
-          color: SignTints.blue.container,
-          onColor: SignTints.blue.onContainer,
+          color: SignTints.indigo.container,
+          onColor: SignTints.indigo.onContainer,
           onTap: () => onCategory(SignCategory.greetings),
         ),
         const SizedBox(height: AppSpacing.md),
         _LargeButton(
           title: SignCategory.needs.label,
-          color: SignTints.sage.container,
-          onColor: SignTints.sage.onContainer,
+          color: SignTints.orange.container,
+          onColor: SignTints.orange.onContainer,
           onTap: () => onCategory(SignCategory.needs),
         ),
         const SizedBox(height: 220, child: _MovingHand()),
