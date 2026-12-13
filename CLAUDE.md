@@ -640,8 +640,8 @@ still to be recorded (`adb shell getprop ro.soc.model`,
 
 ### Git
 
-Remote `origin` = the team's private GitHub repository
-(`ahad58041/mobile-project`). On 6 Dec 2026 everything up to plan v3.4 was
+Remote `origin` = the team's GitHub repository (`ahad58041/mobile-project`,
+owned by Abdul Ahad; it showed as public on 13 Dec 2026). On 6 Dec 2026 everything up to plan v3.4 was
 committed to `main` in 29 small commits and pushed; from then on the branch
 rule applies (user decision, 6 Dec 2026, plan 16.2):
 
@@ -663,6 +663,9 @@ GitHub is allowed; the no-cloud rule in section 10 is about
 Anthropic-hosted storage.
 
 ## 10. User preferences (also in the global CLAUDE.md)
+
+These bind every Claude session in this repository, on either team
+laptop, whether or not that laptop has the global file.
 
 - No emojis or hashtags anywhere (code, comments, docs, UI, replies).
 - No AI or Claude attribution in commits, PRs or documents.
@@ -742,3 +745,63 @@ The skills are general. Where one conflicts with this file or
 - The Dart MCP server needs the user's approval once (Claude Code prompts on
   start). Its `pub_dev_search` tool queries pub.dev; prefer it over guessing
   package facts.
+
+## 12. Working as a team of two (from 13 Dec 2026)
+
+Two people now work on this repository, each with their own Claude Code:
+Abdul Ahad (repository owner, the laptop in section 9) and a collaborator
+added on GitHub on 13 Dec 2026 (`Rammsarwar73`). Every rule in this file
+applies to both. Section 9 describes Ahad's laptop; the second laptop's
+facts go in a new subsection "Second laptop" under section 9 (add it, never
+overwrite the first).
+
+Git, on top of the branch rule in section 9:
+
+- Never commit to `main`, never push to `main`, never merge into `main`.
+  Only Ahad merges `develop` into `main`, when he decides.
+- Start every session with `git fetch origin`, `git checkout develop`,
+  `git pull --ff-only origin develop`, then create the work branch from
+  that `develop`. Check `git log origin/develop` and `git branch -r` for
+  work the other person pushed.
+- Never force-push, never rebase or amend a pushed commit, never delete
+  or push to the other person's branch.
+- Before merging a branch: `git fetch origin`, `git merge origin/develop`
+  into the branch, fix conflicts, run the full
+  `powershell -ExecutionPolicy Bypass -File tools/check.ps1` (with the web
+  build) and the 16.4 browser and phone checks for anything visible. Then
+  `git checkout develop`, `git pull --ff-only origin develop`,
+  `git merge --no-ff <branch>`, `git push origin develop`. If that push is
+  rejected because the other person pushed first, pull again and re-run
+  the check before pushing.
+- Commit messages are plain and short, written as a person would. No
+  `Co-Authored-By` trailer, no "Generated with Claude Code", no mention of
+  Claude or AI (Claude Code adds a trailer by default: leave it out).
+- No pull requests unless asked, no worktrees.
+- Files that conflict easily: `CLAUDE.md`, `implementation.md`,
+  `pubspec.yaml`, `pubspec.lock`, `signvoice/assets/models/`. Change them
+  in small, separate commits and say so in the hand-over message.
+
+Not in git, so each laptop has its own or none:
+
+- Release signing (`signvoice/android/key.properties` and the `.jks`):
+  only on Ahad's laptop. Never commit or upload them. Without them a
+  release build falls back to the debug key and cannot be installed over
+  the release app already on a phone without uninstalling it first.
+- `ml/.venv` (recreate from `ml/requirements.txt`), the ISLR dataset in
+  `ml/data/external/` (`ml/tools/fetch_islr.py`, needs that person's own
+  Kaggle key), `report/build/`, the avatar renderer's `tools/avatar/vendor/`.
+- The VRM model behind the signer (`captain.vrm`) belongs to Ahad's other
+  project and is never copied here; the rendered clips are already in
+  `signvoice/assets/signs/`, so app work does not need it.
+
+Phones: never uninstall the app, clear its data, delete history rows,
+tap "Clear all" or reset a team phone without asking that phone's owner
+(it deletes recorded history and clips, plan 11.2). Copy `signvoice.db`
+off the phone first when a test could change data:
+`adb exec-out run-as com.signvoice.signvoice cat databases/signvoice.db > backup.db`
+(debug and profile builds only; `exec-out`, not `shell`, or the bytes are
+corrupted).
+
+The report PDF (`report/SignVoice-Report.pdf`) prints the source code, so
+rebuild it with `py -3 -I tools/report/build.py` after code changes if it is
+going to be submitted again.
