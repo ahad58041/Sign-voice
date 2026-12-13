@@ -70,13 +70,13 @@ class _AppShellState extends State<AppShell> {
             onDestinationSelected: selectTab,
             destinations: const [
               NavigationDestination(
-                icon: Icon(Icons.home_outlined),
-                selectedIcon: Icon(Icons.home_rounded),
+                icon: Icon(Icons.space_dashboard_outlined),
+                selectedIcon: Icon(Icons.space_dashboard_rounded),
                 label: 'Home',
               ),
               NavigationDestination(
-                icon: Icon(Icons.menu_book_outlined),
-                selectedIcon: Icon(Icons.menu_book_rounded),
+                icon: Icon(Icons.sign_language_outlined),
+                selectedIcon: Icon(Icons.sign_language_rounded),
                 label: 'Library',
               ),
               NavigationDestination(
@@ -85,8 +85,8 @@ class _AppShellState extends State<AppShell> {
                 label: 'History',
               ),
               NavigationDestination(
-                icon: Icon(Icons.settings_outlined),
-                selectedIcon: Icon(Icons.settings_rounded),
+                icon: Icon(Icons.tune_outlined),
+                selectedIcon: Icon(Icons.tune_rounded),
                 label: 'Settings',
               ),
             ],

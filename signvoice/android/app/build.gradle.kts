@@ -1,7 +1,17 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
+}
+
+// Release signing (plan 15.3): android/key.properties and the .jks it names
+// stay out of git (9.4). Without them, release builds fall back to the debug
+// key so a fresh checkout still builds.
+val keyProperties = Properties().apply {
+    val file = rootProject.file("key.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
 }
 
 android {
@@ -31,11 +41,24 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        if (keyProperties.containsKey("storeFile")) {
+            create("release") {
+                storeFile = file(keyProperties.getProperty("storeFile"))
+                storePassword = keyProperties.getProperty("storePassword")
+                keyAlias = keyProperties.getProperty("keyAlias")
+                keyPassword = keyProperties.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // Debug keys until the release keystore exists (plan 15.3). Switching
-            // keys needs an uninstall, so pull all clips first (plan 11.2).
-            signingConfig = signingConfigs.getByName("debug")
+            // The release key when key.properties exists, else the debug key.
+            // Moving an installed app from one key to the other needs an
+            // uninstall, which deletes its data: back it up first (plan 15.3).
+            signingConfig = signingConfigs.findByName("release")
+                ?: signingConfigs.getByName("debug")
             // R8 must not rename MediaPipe's protobuf fields (see the file).
             proguardFiles("proguard-rules.pro")
         }

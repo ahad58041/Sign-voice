@@ -1,0 +1,874 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SignVoice: final project report</title>
+<link rel="stylesheet" href="report.css">
+</head>
+<body>
+
+<!-- ================================================================ cover -->
+<section class="cover">
+  <div class="institution">
+    COMSATS University Islamabad, Wah Campus
+    <span>Department of Computer Science</span>
+    <span>Mobile Application Development (CSC303), BCS-5</span>
+  </div>
+  <div class="rule"></div>
+  <p class="kind">Semester project, final report</p>
+  <h1>SignVoice</h1>
+  <p class="subtitle">A real-time sign language to speech translator for Android. Hand and body landmarks are tracked on the phone, a small classifier recognises eight American Sign Language signs, and the phrase is shown, spoken and confirmed with a vibration, fully offline.</p>
+  <div class="spacer"></div>
+  <table class="authors">
+    <thead><tr><th>Team member</th><th>Registration number</th></tr></thead>
+    <tbody>
+      <tr><td>Abdul Mateen</td><td>FA24-BCS-064</td></tr>
+      <tr><td>Abdul Ahad</td><td>FA24-BCS-115</td></tr>
+    </tbody>
+  </table>
+  <div class="meta">
+    <div><span>Submission</span>One shared submission for the team</div>
+    <div><span>Date</span>12 December 2026</div>
+    <div><span>Status</span>Draft; some measurements pending (section 10)</div>
+  </div>
+</section>
+
+<!-- ================================================================ toc -->
+<section class="toc">
+  <h2>Contents</h2>
+  <ol>
+    <li><span class="n">1</span><span class="t"><a href="#s1">Introduction</a></span><span class="p" data-for="s1">3</span></li>
+    <li><span class="n">2</span><span class="t"><a href="#s2">Users</a></span><span class="p" data-for="s2">4</span></li>
+    <li><span class="n">3</span><span class="t"><a href="#s3">Scope and sign choice</a></span><span class="p" data-for="s3">4</span></li>
+    <li><span class="n">4</span><span class="t"><a href="#s4">Limitations</a></span><span class="p" data-for="s4">6</span></li>
+    <li><span class="n">5</span><span class="t"><a href="#s5">Architecture</a></span><span class="p" data-for="s5">7</span></li>
+    <li><span class="n">6</span><span class="t"><a href="#s6">Technical contracts</a></span><span class="p" data-for="s6">10</span></li>
+    <li><span class="n">7</span><span class="t"><a href="#s7">Training data</a></span><span class="p" data-for="s7">12</span></li>
+    <li><span class="n">8</span><span class="t"><a href="#s8">Model and stabiliser</a></span><span class="p" data-for="s8">13</span></li>
+    <li><span class="n">9</span><span class="t"><a href="#s9">Results</a></span><span class="p" data-for="s9">15</span></li>
+    <li><span class="n">10</span><span class="t"><a href="#s10">Still to be measured</a></span><span class="p" data-for="s10">19</span></li>
+    <li><span class="n">11</span><span class="t"><a href="#s11">Screens and design</a></span><span class="p" data-for="s11">20</span></li>
+    <li><span class="n">12</span><span class="t"><a href="#s12">Storage, privacy and permissions</a></span><span class="p" data-for="s12">23</span></li>
+    <li><span class="n">13</span><span class="t"><a href="#s13">Testing</a></span><span class="p" data-for="s13">24</span></li>
+    <li><span class="n">14</span><span class="t"><a href="#s14">Proposal compliance</a></span><span class="p" data-for="s14">25</span></li>
+    <li><span class="n">15</span><span class="t"><a href="#s15">Future work</a></span><span class="p" data-for="s15">26</span></li>
+    <li><span class="n"></span><span class="t"><a href="#refs">References</a></span><span class="p" data-for="refs">26</span></li>
+  </ol>
+</section>
+
+<!-- ================================================================ 1 -->
+<section class="chapter" id="s1">
+  <h2><span class="num">1</span>Introduction</h2>
+
+  <h3><span class="num">1.1</span>Problem</h3>
+  <p>Many Deaf and hard-of-hearing people communicate mainly in sign language, while most hearing people cannot understand it. In everyday places such as a pharmacy counter, a reception desk, a shop or a classroom, the usual workarounds are a professional interpreter, handwritten notes or lip-reading. Interpreters are costly and must be booked in advance; notes and lip-reading are slow and error-prone for short, spontaneous exchanges.</p>
+  <p>A smartphone is already in almost every pocket and has a camera and a processor that can run small machine learning models on the device. That makes it a natural place for a low-cost, interpreter-free aid for short everyday messages.</p>
+
+  <h3><span class="num">1.2</span>What SignVoice does</h3>
+  <p>SignVoice watches a person signing through the phone camera. MediaPipe extracts hand landmarks (21 points per hand, up to two hands) and three body anchor points (nose and both shoulders) on the device. A feature vector is built for each frame, a small one-dimensional convolutional classifier labels a sliding window of frames, and a stabiliser decides when a sign has really been made. The recognised phrase is then shown in large text, spoken aloud with the phone's text-to-speech engine and confirmed with a short vibration.</p>
+  <p>Everything runs on the phone. There is no server, no account and no login, and no image or video ever leaves the device. The release build has no INTERNET permission.</p>
+
+  <h3><span class="num">1.3</span>Delivered</h3>
+  <ul>
+    <li>A Flutter Android app (Flutter 3.47.0, Dart 3.13.0, Material 3) with onboarding, live translation, a sign library with an animated 3D signer, practice mode, history, settings and help, in light and dark themes.</li>
+    <li>A Kotlin platform channel that owns the camera (CameraX) and runs MediaPipe on background threads.</li>
+    <li>A training pipeline in Python that turns the public Google Isolated Sign Language Recognition (ISLR) dataset into windows, trains and evaluates the model, and exports a TensorFlow Lite file.</li>
+    <li>Written contracts for coordinates, frame rate and features, implemented line by line in Python and Dart and checked by parity tests on the laptop and on the phone.</li>
+  </ul>
+</section>
+
+<!-- ================================================================ 2 -->
+<section class="chapter flow" id="s2">
+  <h2><span class="num">2</span>Users</h2>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th style="width:32%">User group</th><th>How they use SignVoice</th></tr></thead>
+    <tbody>
+      <tr><td>Deaf and hard-of-hearing people (primary)</td><td>Prop the phone up, sign to the front camera, and let the app speak the phrase to the hearing person nearby.</td></tr>
+      <tr><td>Family members and friends</td><td>Communicate at home and learn common signs in the library and practice mode.</td></tr>
+      <tr><td>Service staff (pharmacists, receptionists, shopkeepers, teachers)</td><td>Hold the phone with the back camera towards a Deaf customer, patient or student and read the phrase on screen.</td></tr>
+      <tr><td>Sign language learners</td><td>Watch each sign performed by the 3D signer, then practise it in front of the camera and get feedback.</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>The two camera modes serve different situations. With the front camera the screen faces the signer, so the hearing person receives the phrase by speech and the on-screen text confirms to the signer what was said. With the back camera the screen faces the person holding the phone, who reads the text. A vibration is felt only by whoever holds the phone, so the signer's main confirmation is visual: each new phrase briefly highlights the phrase bar.</p>
+</section>
+
+<!-- ================================================================ 3 -->
+<section class="chapter flow" id="s3">
+  <h2><span class="num">3</span>Scope and sign choice</h2>
+
+  <h3><span class="num">3.1</span>Sign language and vocabulary</h3>
+  <p>The app recognises <strong>American Sign Language (ASL)</strong>. The proposal named fifty signs; the course teacher allows any signs used in everyday life, so the team chose a small vocabulary of <strong>eight everyday signs plus a "none" class</strong>, because recognition accuracy matters more than the number of signs in a live demo. The plan allows a stretch to fifteen signs only while held-out accuracy stays on target.</p>
+  <p>The first candidate list contained Sorry and Help. When the team switched to the public ISLR dataset (section 7), these two signs turned out not to be in it, so they were replaced by Bye (which pairs with Hello) and Sick (useful at a pharmacy or reception). Drink and Hungry were not chosen because they are made at the mouth, next to Water and Thank you.</p>
+
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>Sign</th><th>Category</th><th>Hands</th><th>Spoken as</th><th class="r">Threshold</th></tr></thead>
+    <tbody>
+      <tr><td>Hello</td><td>Greetings</td><td>1</td><td>"Hello"</td><td class="r">0.95</td></tr>
+      <tr><td>Thank you</td><td>Greetings</td><td>1</td><td>"Thank you"</td><td class="r">0.95</td></tr>
+      <tr><td>Please</td><td>Greetings</td><td>1</td><td>"Please"</td><td class="r">0.85</td></tr>
+      <tr><td>Bye</td><td>Greetings</td><td>1</td><td>"Bye"</td><td class="r">0.95</td></tr>
+      <tr><td>Yes</td><td>Needs and answers</td><td>1</td><td>"Yes"</td><td class="r">0.95</td></tr>
+      <tr><td>No</td><td>Needs and answers</td><td>1</td><td>"No"</td><td class="r">0.91</td></tr>
+      <tr><td>Water</td><td>Needs and answers</td><td>1</td><td>"Water"</td><td class="r">0.87</td></tr>
+      <tr><td>Sick</td><td>Needs and answers</td><td>2</td><td>"I feel sick"</td><td class="r">0.91</td></tr>
+    </tbody>
+  </table>
+  <p class="caption"><b>Table 1.</b> The eight signs as defined in <code>sign_catalogue.dart</code>, with the per-sign confidence thresholds from <code>model_info.json</code> (section 8.3). Each category keeps at least three signs, which a unit test checks.</p>
+  </div>
+
+  <h3><span class="num">3.2</span>Feature priority</h3>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th style="width:18%">Priority</th><th>Features</th></tr></thead>
+    <tbody>
+      <tr><td>Must</td><td>Onboarding with camera permission, live translation, text-to-speech, vibration, sign library with category chips, history, settings, real dashboard data, offline operation, portrait lock, release APK</td></tr>
+      <tr><td>Should</td><td>Practice mode, dark theme, idle auto-pause</td></tr>
+      <tr><td>Could</td><td>Urdu display text and speech, stretch vocabulary up to 15 signs, library search (only past 12 signs)</td></tr>
+      <tr><td>Won't (this semester)</td><td>Login or accounts, continuous sentence translation, speech-to-text reply, text-to-sign avatar, cloud sync, notifications, iOS build</td></tr>
+    </tbody>
+  </table>
+  <p class="caption"><b>Table 2.</b> MoSCoW priorities from the implementation plan (section 2.2). Practice mode and the dark theme, both Should items, are implemented.</p>
+  </div>
+
+  <h3><span class="num">3.3</span>Why there is no login</h3>
+  <p>SignVoice has no login screen, no sign-up and no user accounts, for four reasons:</p>
+  <ol>
+    <li>The app works fully offline. A login needs a server and the INTERNET permission, which would break the offline and privacy promise.</li>
+    <li>There is nothing to sync. History and settings belong to the one phone.</li>
+    <li>A Deaf user who needs to communicate at a pharmacy counter should not be stopped by a sign-in form. The first launch goes straight to onboarding.</li>
+    <li>The proposal listed Firebase authentication only as optional future work.</li>
+  </ol>
+  <p>An optional display name can be typed in Settings. It is stored only in <code>shared_preferences</code> on the phone and only changes the greeting.</p>
+</section>
+
+<!-- ================================================================ 4 -->
+<section class="chapter flow" id="s4">
+  <h2><span class="num">4</span>Limitations</h2>
+  <ul>
+    <li><strong>One-way communication.</strong> SignVoice translates sign to speech only. The hearing person's spoken reply is not converted to text.</li>
+    <li><strong>Isolated signs.</strong> One sign at a time with a short pause between signs; continuous sentences are not recognised.</li>
+    <li><strong>ASL, not Pakistan Sign Language (PSL).</strong> Most Deaf users in Pakistan sign PSL. ASL was chosen because clear reference material and a large public landmark dataset exist for it. The pipeline does not depend on the language and can be retrained on PSL signs with new recordings.</li>
+    <li><strong>Trained on public data, not on the team.</strong> The model learned from 21 signers of the ISLR dataset. It has not yet seen the two team members or the test phone's camera, and the window-level and event-level results (section 9) are below the plan's targets.</li>
+    <li><strong>Assumptions about the dataset.</strong> ISLR frames carry no timestamps and no image size. The frame rate was taken as 30 frames per second and the image as 3:4 portrait, so time and shape are approximations.</li>
+    <li><strong>Hand loss in the source data.</strong> In 23 percent of the test windows the dominant hand is present in two frames or fewer, because MediaPipe Holistic lost the hand when the dataset was made. No window model can recognise these clips.</li>
+    <li><strong>App size.</strong> The arm64 release APK is 116.7 MB, well above the plan's target of under 60 MB, mainly because of the 3D signer clips (sections 9.6 and 11.3).</li>
+  </ul>
+</section>
+
+<!-- ================================================================ 5 -->
+<section class="chapter" id="s5">
+  <h2><span class="num">5</span>Architecture</h2>
+  <p>The work is split along one clear boundary. Kotlin owns the camera and MediaPipe, because pixels are heavy and must never be copied into Dart. Only landmarks, a few hundred numbers per frame, cross the platform channel. Everything after that point (resampling, features, the classifier, the stabiliser, the screens, storage and speech) is written in Dart.</p>
+
+  <figure>
+  <svg viewBox="0 0 680 610" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Architecture of the recognition pipeline">
+    <defs>
+      <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="#0E0E10"/>
+      </marker>
+      <marker id="arrl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="#5B3FA8"/>
+      </marker>
+    </defs>
+
+    <!-- Kotlin lane -->
+    <rect x="0" y="0" width="680" height="200" rx="10" fill="#F6F5F2" stroke="#ECEAE5"/>
+    <text x="14" y="22" font-size="11.5" font-weight="700" fill="#0E0E10">Android side (Kotlin, LandmarkerChannel)</text>
+    <text x="666" y="22" font-size="9" fill="#5E5E66" text-anchor="end">MediaPipe tasks-vision 1.3.0, CPU delegate, 640 x 480</text>
+
+    <g font-size="9" fill="#45454D" text-anchor="middle">
+      <rect x="14" y="56" width="96" height="60" rx="8" fill="#FFFFFF" stroke="#D9D6CF"/>
+      <text x="62" y="80" font-size="10" font-weight="700" fill="#0E0E10">Phone camera</text>
+      <text x="62" y="95">front or back</text>
+
+      <rect x="128" y="56" width="124" height="60" rx="8" fill="#FFFFFF" stroke="#D9D6CF"/>
+      <text x="190" y="75" font-size="10" font-weight="700" fill="#0E0E10">CameraX 1.6.2</text>
+      <text x="190" y="90">Preview and ImageAnalysis</text>
+      <text x="190" y="103">newest frame only</text>
+
+      <rect x="270" y="56" width="112" height="60" rx="8" fill="#FFFFFF" stroke="#D9D6CF"/>
+      <text x="326" y="75" font-size="10" font-weight="700" fill="#0E0E10">Upright frame</text>
+      <text x="326" y="90">sensor rotation applied,</text>
+      <text x="326" y="103">not mirrored</text>
+
+      <rect x="400" y="34" width="132" height="52" rx="8" fill="#FFFFFF" stroke="#D9D6CF"/>
+      <text x="466" y="52" font-size="10" font-weight="700" fill="#0E0E10">HandLandmarker</text>
+      <text x="466" y="66">21 points, up to 2 hands</text>
+      <text x="466" y="78">analysis thread</text>
+
+      <rect x="400" y="100" width="132" height="52" rx="8" fill="#FFFFFF" stroke="#D9D6CF"/>
+      <text x="466" y="118" font-size="10" font-weight="700" fill="#0E0E10">PoseLandmarker lite</text>
+      <text x="466" y="132">nose, two shoulders</text>
+      <text x="466" y="144">every 2nd frame, own thread</text>
+
+      <rect x="550" y="56" width="116" height="60" rx="8" fill="#FFFFFF" stroke="#D9D6CF"/>
+      <text x="608" y="75" font-size="10" font-weight="700" fill="#0E0E10">Landmark event</text>
+      <text x="608" y="90">time, hands, pose</text>
+      <text x="608" y="103">one per processed frame</text>
+
+      <rect x="128" y="140" width="124" height="44" rx="8" fill="#FFFFFF" stroke="#D9D6CF" stroke-dasharray="4 3"/>
+      <text x="190" y="158" font-size="10" font-weight="700" fill="#0E0E10">Preview texture</text>
+      <text x="190" y="172">pixels stay in Kotlin</text>
+    </g>
+    <g stroke="#0E0E10" stroke-width="1.3" fill="none">
+      <line x1="110" y1="86" x2="126" y2="86" marker-end="url(#arr)"/>
+      <line x1="252" y1="86" x2="268" y2="86" marker-end="url(#arr)"/>
+      <path d="M382,80 L392,80 L392,60 L398,60" marker-end="url(#arr)"/>
+      <path d="M382,92 L392,92 L392,126 L398,126" marker-end="url(#arr)"/>
+      <path d="M532,60 L541,60 L541,80 L548,80" marker-end="url(#arr)"/>
+      <path d="M532,126 L541,126 L541,94 L548,94" marker-end="url(#arr)"/>
+      <line x1="190" y1="116" x2="190" y2="138" marker-end="url(#arr)"/>
+    </g>
+
+    <!-- channels -->
+    <rect x="0" y="214" width="680" height="44" rx="8" fill="#F1ECFF" stroke="#5B3FA8"/>
+    <text x="14" y="233" font-size="10.5" font-weight="700" fill="#2A1A5E">Platform channels</text>
+    <text x="14" y="249" font-size="9" fill="#2A1A5E">signvoice/landmarker: start, stop</text>
+    <text x="170" y="249" font-size="9" fill="#2A1A5E">signvoice/device: vibrate, screen on, TTS, volume</text>
+    <text x="600" y="249" font-size="9" fill="#2A1A5E" text-anchor="end">signvoice/landmarks: frame events</text>
+
+    <!-- Dart lane -->
+    <rect x="0" y="272" width="680" height="196" rx="10" fill="#F6F5F2" stroke="#ECEAE5"/>
+    <text x="14" y="294" font-size="11.5" font-weight="700" fill="#0E0E10">Flutter side (Dart, RecognitionSession)</text>
+    <text x="14" y="310" font-size="9" fill="#5E5E66">F, T, thresholds and stabiliser timings are read from model_info.json</text>
+
+    <g font-size="9" fill="#45454D" text-anchor="middle">
+      <rect x="542" y="330" width="124" height="66" rx="8" fill="#FFFFFF" stroke="#D9D6CF"/>
+      <text x="604" y="352" font-size="9.5" font-weight="700" fill="#0E0E10">PlatformLandmark-</text>
+      <text x="604" y="364" font-size="9.5" font-weight="700" fill="#0E0E10">Source</text>
+      <text x="604" y="380">typed LandmarkFrame</text>
+
+      <rect x="412" y="330" width="112" height="66" rx="8" fill="#FFFFFF" stroke="#D9D6CF"/>
+      <text x="468" y="352" font-size="9.5" font-weight="700" fill="#0E0E10">GridSampler</text>
+      <text x="468" y="367">F = 10 Hz time grid,</text>
+      <text x="468" y="380">sample and hold</text>
+
+      <rect x="282" y="330" width="112" height="66" rx="8" fill="#FFFFFF" stroke="#D9D6CF"/>
+      <text x="338" y="352" font-size="9.5" font-weight="700" fill="#0E0E10">FeatureExtractor</text>
+      <text x="338" y="367">90 values per frame,</text>
+      <text x="338" y="380">feature version 1</text>
+
+      <rect x="152" y="330" width="112" height="66" rx="8" fill="#FFFFFF" stroke="#D9D6CF"/>
+      <text x="208" y="352" font-size="9.5" font-weight="700" fill="#0E0E10">TFLite classifier</text>
+      <text x="208" y="367">window T = 16 frames,</text>
+      <text x="208" y="380">every 0.2 s</text>
+
+      <rect x="14" y="330" width="120" height="66" rx="8" fill="#FFFFFF" stroke="#D9D6CF"/>
+      <text x="74" y="352" font-size="9.5" font-weight="700" fill="#0E0E10">PredictionStabiliser</text>
+      <text x="74" y="367">thresholds, three</text>
+      <text x="74" y="380">agreeing ticks, gaps</text>
+
+      <text x="208" y="416" fill="#5E5E66">signs.tflite (226 KB)</text>
+      <text x="208" y="429" fill="#5E5E66">via tflite_flutter</text>
+    </g>
+    <line x1="608" y1="116" x2="608" y2="327" stroke="#5B3FA8" stroke-width="1.6" marker-end="url(#arrl)"/>
+    <g stroke="#0E0E10" stroke-width="1.3" fill="none">
+      <line x1="542" y1="363" x2="526" y2="363" marker-end="url(#arr)"/>
+      <line x1="412" y1="363" x2="396" y2="363" marker-end="url(#arr)"/>
+      <line x1="282" y1="363" x2="266" y2="363" marker-end="url(#arr)"/>
+      <line x1="152" y1="363" x2="136" y2="363" marker-end="url(#arr)"/>
+      <line x1="74" y1="396" x2="74" y2="484" marker-end="url(#arr)"/>
+    </g>
+
+    <!-- event stream -->
+    <rect x="14" y="486" width="652" height="32" rx="8" fill="#FFFFFF" stroke="#0E0E10"/>
+    <text x="340" y="506" font-size="10" font-weight="700" fill="#0E0E10" text-anchor="middle">RecognitionEvent stream (sign id, confidence, time)</text>
+
+    <!-- outputs -->
+    <g font-size="9" fill="#45454D" text-anchor="middle">
+      <rect x="14" y="546" width="152" height="56" rx="8" fill="#E7DDFF" stroke="#C9BCEB"/>
+      <text x="90" y="568" font-size="10" font-weight="700" fill="#2A1A5E">Phrase bar</text>
+      <text x="90" y="583" fill="#2A1A5E">large text, live region</text>
+
+      <rect x="180" y="546" width="152" height="56" rx="8" fill="#CDE3FF" stroke="#A9C8EE"/>
+      <text x="256" y="568" font-size="10" font-weight="700" fill="#0E2440">Speech</text>
+      <text x="256" y="583" fill="#0E2440">flutter_tts, phone's voice</text>
+
+      <rect x="346" y="546" width="152" height="56" rx="8" fill="#FFDCE6" stroke="#EFB8C8"/>
+      <text x="422" y="568" font-size="10" font-weight="700" fill="#3D0F1E">Vibration</text>
+      <text x="422" y="583" fill="#3D0F1E">80 ms, through signvoice/device</text>
+
+      <rect x="512" y="546" width="154" height="56" rx="8" fill="#FFD9C7" stroke="#EDB79E"/>
+      <text x="589" y="568" font-size="10" font-weight="700" fill="#3D1708">History</text>
+      <text x="589" y="583" fill="#3D1708">sqflite, translations table</text>
+    </g>
+    <g stroke="#0E0E10" stroke-width="1.3" fill="none">
+      <line x1="90" y1="518" x2="90" y2="544" marker-end="url(#arr)"/>
+      <line x1="256" y1="518" x2="256" y2="544" marker-end="url(#arr)"/>
+      <line x1="422" y1="518" x2="422" y2="544" marker-end="url(#arr)"/>
+      <line x1="589" y1="518" x2="589" y2="544" marker-end="url(#arr)"/>
+    </g>
+  </svg>
+  <figcaption><b>Figure 1.</b> The recognition pipeline. Kotlin turns camera frames into landmarks on background threads; only landmarks cross the platform channel. Dart resamples them onto a fixed time grid, builds features, classifies a window every 0.2 s and passes the output through the stabiliser. Each event updates the screen, speaks, vibrates and, if history is on, adds a row to SQLite.</figcaption>
+  </figure>
+
+  <h3><span class="num">5.1</span>Why the camera lives in Kotlin</h3>
+  <p>A technical spike on the test phone (Samsung Galaxy A15, SM-A155F, Android 17) compared two designs before any app feature was built. In Option A the Flutter <code>camera</code> plugin delivered frames to Dart, which sent them back to Kotlin for MediaPipe. It worked but was too slow: a median of 6 processed frames per second in debug and profile builds, because the plugin delivered only 10 to 14 frames a second to Dart and conversion plus hand tracking cost about 80 ms per frame. In Option B Kotlin owns CameraX, the preview reaches Flutter as a texture, and only landmarks cross the channel. Option B was chosen (decision D5) and the <code>camera</code> package was removed.</p>
+  <figure class="code">
+<pre>val analysis = ImageAnalysis.Builder()
+    .setResolutionSelector(analysisSelector)
+    // At most one frame in flight: CameraX drops frames while the
+    // analyzer is busy (plan 10.2).
+    .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+    .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_RGBA_8888)
+    .build()
+analysis.setAnalyzer(executor) { image -&gt; analyze(image) }</pre>
+  <figcaption><b>Listing 1.</b> <code>signvoice/android/app/src/main/kotlin/com/signvoice/signvoice/LandmarkerChannel.kt</code>: back-pressure keeps one frame in flight, so the pipeline never builds a queue.</figcaption>
+  </figure>
+  <p>Two further spike findings shaped the code. MediaPipe returned coordinates in the unrotated image even with a rotation option, so Kotlin draws each frame upright into a reused bitmap first. And on this upright, unmirrored frame MediaPipe's handedness label already names the signer's real hand on both cameras, so no swap is applied. Pose runs on every second frame on its own thread, in parallel with hand tracking.</p>
+
+  <h3><span class="num">5.2</span>Code structure</h3>
+  <p>The Flutter code is organised feature-first, <code>lib/features/&lt;feature&gt;/{data, domain, presentation}</code>, a layering taken from large open-source Flutter apps. The <code>domain</code> layer is plain Dart with no dependency on widgets or platform code, so the contract, features, stabiliser and catalogue are fully testable on the laptop. Services are reached through one <code>AppScope</code> InheritedWidget; state uses <code>ChangeNotifier</code> and <code>ListenableBuilder</code>; navigation uses <code>Navigator</code> with <code>MaterialPageRoute</code>. No state management, routing, dependency injection or code generation package is used.</p>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th style="width:24%">Feature folder</th><th>Contents</th></tr></thead>
+    <tbody>
+      <tr><td><code>recognition</code></td><td>Landmark frame and settings types, the landmark contract (<code>GridSampler</code>, <code>FeatureExtractor</code>), model info, stabiliser and recognition engine (domain); platform landmark source, channel codec, TFLite classifier (data); <code>RecognitionSession</code> and the landmark overlay (presentation)</td></tr>
+      <tr><td><code>translate</code></td><td>Live translation screen, phrase bar, status messages</td></tr>
+      <tr><td><code>library</code></td><td>Sign catalogue, 3D signer clips and player, library list and sign page</td></tr>
+      <tr><td><code>practice</code></td><td>Practice rounds and their SQLite repository</td></tr>
+      <tr><td><code>history</code></td><td>Translation records, day labels, SQLite repository, history screen</td></tr>
+      <tr><td><code>home</code>, <code>onboarding</code>, <code>settings</code>, <code>shell</code></td><td>Dashboard, first-launch flow, settings and help, the four-tab shell</td></tr>
+      <tr><td><code>core</code></td><td>Theme, colours, spacing, shared widgets, and the services: settings store, TTS, device channel, camera permissions, database, and the one conditional import that picks real or web implementations</td></tr>
+    </tbody>
+  </table>
+  <p class="caption"><b>Table 3.</b> Main folders of <code>signvoice/lib/</code>.</p>
+  </div>
+
+  <h3><span class="num">5.3</span>Packages</h3>
+  <p>Each package was approved before it was added and is pinned to an exact version.</p>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>Package or library</th><th>Version</th><th>Used for</th></tr></thead>
+    <tbody>
+      <tr><td><code>tflite_flutter</code></td><td>0.12.1</td><td>Running <code>signs.tflite</code> on the phone</td></tr>
+      <tr><td><code>flutter_tts</code></td><td>4.2.5</td><td>Speaking the phrase with the phone's built-in voice</td></tr>
+      <tr><td><code>sqflite</code></td><td>2.4.6</td><td>History and practice attempts</td></tr>
+      <tr><td><code>shared_preferences</code></td><td>2.5.6</td><td>Settings and the onboarding flag</td></tr>
+      <tr><td><code>permission_handler</code></td><td>12.0.1</td><td>Camera permission, including "permanently denied"</td></tr>
+      <tr><td><code>path_provider</code></td><td>2.1.6</td><td>App files folder (spike clips, on-device test fixtures)</td></tr>
+      <tr><td>MediaPipe <code>tasks-vision</code> (Gradle)</td><td>1.3.0</td><td>Hand and pose landmarks</td></tr>
+      <tr><td>AndroidX CameraX (Gradle)</td><td>1.6.2</td><td>Camera preview and frame analysis</td></tr>
+      <tr><td><code>sqflite_common_ffi</code> (dev)</td><td>2.4.7</td><td>Repository tests against a real database on the laptop</td></tr>
+    </tbody>
+  </table>
+  <p class="caption"><b>Table 4.</b> Runtime and test dependencies. The app targets SDK 36 with minimum SDK 28, which MediaPipe 1.3.0 requires.</p>
+  </div>
+</section>
+
+<!-- ================================================================ 6 -->
+<section class="chapter" id="s6">
+  <h2><span class="num">6</span>Technical contracts</h2>
+  <p>The Kotlin channel, the Dart app and the Python training code must agree exactly, or the model would be trained on input it never sees live. The rules are therefore written down as versioned contracts in the implementation plan. If a contract changes, the text changes first, its version number goes up, and the Python and Dart code change together. The app checks the versions in <code>model_info.json</code> at load time and refuses a mismatched model with a clear message.</p>
+
+  <h3><span class="num">6.1</span>Coordinates and handedness (contract version 1)</h3>
+  <ul>
+    <li><strong>Canonical frame:</strong> upright and not mirrored, as an observer at the camera would see the signer. The mirrored front-camera preview is a display effect only; the overlay is mirrored when drawn, never the data.</li>
+    <li><strong>Units:</strong> MediaPipe returns x and y normalised to [0, 1] by image width and height separately. Before any distance is computed, x (and z, for the palm size) is multiplied by the aspect ratio so that both axes are in the same units.</li>
+    <li><strong>Handedness:</strong> MediaPipe's <code>Right</code> label maps to <code>person_right</code> with no swap, as verified in the spike. The ISLR data follows the same convention.</li>
+    <li><strong>Detector settings are part of the contract:</strong> hand detection, presence and tracking confidence 0.7, two hands, the lite pose model, the CPU delegate and medium resolution (640 x 480). The live screen sends the values stored in <code>model_info.json</code> to Kotlin, so the app can only run the detector the model was trained with.</li>
+  </ul>
+
+  <h3><span class="num">6.2</span>Frame rate and windows (contract version 1)</h3>
+  <ul>
+    <li><strong>Model rate F = 10 Hz</strong> (decision D12), fixed from the spike, where the processed rate had a 10th percentile of 10 to 12 frames per second.</li>
+    <li><strong>Window T = 16 frames</strong>, that is 1.6 s at 10 Hz, the plan's starting value of round(1.6 s x F).</li>
+    <li><strong>Resampling:</strong> frames are placed on a fixed time grid with a step of 1/F seconds. Each grid frame takes the most recent processed frame at or before its time (sample and hold). There is no interpolation, so the method is causal and identical offline and live.</li>
+    <li><strong>Missing data:</strong> a hand is held for up to 2 grid frames, the pose for up to 1 s. With no pose for longer, the window is not classified and the screen asks the user to step back so the shoulders are visible.</li>
+    <li><strong>Ticks follow frame time:</strong> a classification tick happens on the first grid frame at or after each multiple of 0.2 s on the session clock, not on a wall-clock timer. The same frames therefore always give the same ticks, which is what makes replay tests exact.</li>
+    <li><strong>Resets:</strong> the window is emptied on session start, camera switch, wake from idle and resume, so one window never mixes two cameras.</li>
+  </ul>
+
+  <h3><span class="num">6.3</span>Feature vector (feature version 1)</h3>
+  <p>For each grid frame the extractor first scales x by the aspect ratio, then mirrors left-handed signers so the dominant hand is always "right", then assigns the hands to a dominant and a non-dominant slot. The slot rules use the side label when it is reliable and fall back to the nearest previous wrist or the position relative to the shoulder midpoint, which removes slot flipping caused by noisy handedness labels.</p>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>Part</th><th class="r">Values per hand</th><th>Computed as</th></tr></thead>
+    <tbody>
+      <tr><td>Hand shape</td><td class="r">42</td><td>The 21 (x, y) points minus the wrist, divided by the palm size (the 3D distance from the wrist to the middle-finger knuckle)</td></tr>
+      <tr><td>Hand location</td><td class="r">2</td><td>Wrist minus the shoulder midpoint, divided by the shoulder width</td></tr>
+      <tr><td>Presence flag</td><td class="r">1</td><td>1 when the slot holds a hand, otherwise the whole slot is zeros</td></tr>
+      <tr class="total"><td>Per frame (two slots)</td><td class="r">90</td><td>Standardisation is a layer inside the model, so Dart passes raw values</td></tr>
+    </tbody>
+  </table>
+  <p class="caption"><b>Table 5.</b> Feature version 1. Palm size and shoulder width are clamped to at least 0.02 before dividing, so a hand seen edge-on never produces infinities.</p>
+  </div>
+  <p>The shape features say what the hand looks like; the location features say where it is (forehead, chin, chest) and how it travels, which is what separates signs such as Hello and Thank you that share a handshape. Listing 2 shows the same step in both languages.</p>
+  <figure class="code">
+<pre>def _hand_features(lm: np.ndarray, anchor: tuple[float, float, float]) -&gt; np.ndarray:
+    wrist = lm[WRIST]
+    palm = float(np.linalg.norm(lm[MIDDLE_MCP] - wrist))  # 3D (plan 4.4 step 4)
+    palm = max(palm, MIN_SCALE)
+    shape = (lm[:, :2] - wrist[:2]) / palm
+    mid_x, mid_y, width = anchor
+    location = np.array([(wrist[0] - mid_x) / width, (wrist[1] - mid_y) / width])
+    return np.concatenate([shape.reshape(-1), location, [1.0]])</pre>
+  <figcaption><b>Listing 2a.</b> <code>ml/src/contract.py</code></figcaption>
+  </figure>
+  <figure class="code">
+<pre>final palm = math.max(
+  math.sqrt(
+    math.pow(mcp.x - wrist.x, 2) +
+        math.pow(mcp.y - wrist.y, 2) +
+        math.pow(mcp.z - wrist.z, 2),
+  ),
+  LandmarkContract.minScale,
+);
+for (var i = 0; i &lt; HandLandmarks.pointCount; i++) {
+  out[start + 2 * i] = (points[i].x - wrist.x) / palm;
+  out[start + 2 * i + 1] = (points[i].y - wrist.y) / palm;
+}
+out[start + 42] = (wrist.x - anchor.midX) / anchor.width;
+out[start + 43] = (wrist.y - anchor.midY) / anchor.width;
+out[start + 44] = 1;</pre>
+  <figcaption><b>Listing 2b.</b> <code>signvoice/lib/features/recognition/domain/landmark_contract.dart</code>, the Dart port of Listing 2a. Parity tests compare the two on fixtures written by Python.</figcaption>
+  </figure>
+
+  <h3><span class="num">6.4</span>Model files and load-time checks</h3>
+  <p>Training writes three files, copied into <code>signvoice/assets/models/</code>: <code>signs.tflite</code> (input [1, T, 90], output [1, 9] softmax), <code>labels.txt</code> (one id per line, <code>none</code> first) and <code>model_info.json</code>. The last one is the single home of every tuned number: F, T, the thresholds, the stabiliser timings, the landmarker settings and the training versions. At load time the app checks that the output size equals the label count, that the input shape equals [1, window, feature size], that the feature and contract versions match the Dart constants, and that the labels match <code>labels.txt</code> and the sign catalogue. These are runtime checks, not asserts, because they depend on files.</p>
+</section>
+
+<!-- ================================================================ 7 -->
+<section class="chapter flow" id="s7">
+  <h2><span class="num">7</span>Training data</h2>
+
+  <h3><span class="num">7.1</span>From team recordings to a public dataset (decision D17)</h3>
+  <p>The original plan was to record about 180 clips per sign with the two team members, using a capture screen built into the app. On 6 December 2026 the team decided instead to train on the <strong>Google Isolated Sign Language Recognition dataset</strong> (Kaggle competition <code>asl-signs</code>, 2023). It holds 94,477 clips of 250 ASL signs by 21 Deaf signers, recorded on phones and already reduced to MediaPipe Holistic landmarks, so no video is involved. Use is governed by the competition rules the team accepted on Kaggle; the underlying PopSign videos are licensed CC BY 4.0.</p>
+  <p>The dataset was checked against the contract before training. It has the same 21 hand points and 33 pose points, and it is upright and unmirrored like the app, so no label swap is needed. It lacks three things, each handled explicitly:</p>
+  <ul>
+    <li>Frames have no timestamps; they are taken as 30 frames per second.</li>
+    <li>The image size is not given; it was estimated from finger bone lengths, and clips are taken as 3:4 portrait (480 x 640), the shape of the app's camera image.</li>
+    <li>There is no handedness score and no pose visibility; both are set to 1.0.</li>
+  </ul>
+  <p>Eight of the 21 signers sign mainly with the left hand. Each signer's dominant hand is taken as the hand seen in more frames, and the contract's mirroring step turns them into right-handed input.</p>
+
+  <h3><span class="num">7.2</span>Signer split</h3>
+  <p>A random split would put near-identical windows of one clip in both training and test data and give a falsely high score. The split is therefore by signer, fixed with seed 7 before any model was trained and saved in <code>ml/data/islr_splits.json</code>.</p>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>Split</th><th class="r">Signers</th><th>Used for</th></tr></thead>
+    <tbody>
+      <tr><td>Training</td><td class="r">14</td><td>Fitting the model</td></tr>
+      <tr><td>Validation</td><td class="r">3</td><td>Model choice, epoch count and per-sign thresholds</td></tr>
+      <tr><td>Test</td><td class="r">4</td><td>Scored once, at the end, on the development model</td></tr>
+    </tbody>
+  </table>
+  <p class="caption"><b>Table 6.</b> Signer split. The data used: 3,053 clips of the eight signs by the 21 signers, plus 1,210 clips of 242 other ISLR signs (five per sign) as "none".</p>
+  </div>
+
+  <h3><span class="num">7.3</span>Windows and the "none" class</h3>
+  <p>ISLR clips are trimmed to the sign itself (median 18 frames, about 0.6 s). Training windows therefore place the sign inside empty-hand lead-in and lead-out frames with the pose held, and each window is labelled by overlap: the sign label if it contains at least 80 percent of the sign, "none" if it contains at most 20 percent, and unused in between. Windows that the app itself would never classify (no usable pose) are never used.</p>
+  <p>The "none" class, always label index 0, is made of empty windows, windows holding at most 20 percent of a sign, and clips of the other ISLR signs. Resting and fidgeting hands appear in no public dataset that the team found, so if the live app fires on such movements the plan is to record about 40 "none" clips with the capture screen.</p>
+
+  <h3><span class="num">7.4</span>Augmentation</h3>
+  <p>Augmentation is applied to the raw landmarks before feature extraction, so the same feature code runs: rotation of all points by up to 10 degrees around the shoulder midpoint, unequal x and y scaling between 0.9 and 1.1, small Gaussian jitter, a time stretch between 0.7 and 1.4 (wider than the plan's 0.8 to 1.2 because the ISLR frame rate is assumed), and dropping a few frames. There is no left-right mirroring: left-handed signers are already handled by the contract. Each training clip is used in six augmented copies.</p>
+</section>
+
+<!-- ================================================================ 8 -->
+<section class="chapter flow" id="s8">
+  <h2><span class="num">8</span>Model and stabiliser</h2>
+
+  <h3><span class="num">8.1</span>Model</h3>
+  <p>One model covers all signs. A <code>Normalization</code> layer, fitted on the training data, is followed by two one-dimensional convolution layers of width 64 with batch normalisation, global average pooling, a dense layer of 64 units, dropout of 0.3 and a softmax over nine classes. Recurrent layers were avoided because, depending on conversion, they can need TensorFlow ops that <code>tflite_flutter</code> does not include. Training uses Adam with a learning rate of 0.001 decaying by 0.99, class weights for the large "none" class and a fixed seed of 7.</p>
+  <figure class="code">
+<pre>norm = tf.keras.layers.Normalization(axis=-1)
+norm.adapt(train_x.reshape(-1, contract.FEATURE_SIZE))
+layers = [tf.keras.Input(shape=(WINDOW, contract.FEATURE_SIZE)), norm]
+for _ in range(cfg["layers"]):
+    layers += [
+        tf.keras.layers.Conv1D(cfg["width"], 5, padding="same", activation="relu"),
+        tf.keras.layers.BatchNormalization(),
+    ]
+layers += [
+    tf.keras.layers.GlobalAveragePooling1D(),
+    tf.keras.layers.Dense(cfg["dense"], activation="relu"),
+    tf.keras.layers.Dropout(cfg["dropout"]),
+    tf.keras.layers.Dense(len(LABELS), activation="softmax"),
+]</pre>
+  <figcaption><b>Listing 3.</b> <code>ml/src/train_islr.py</code>, <code>make_model</code>. The chosen "base" variant sets two layers, width 64, dense 64 and dropout 0.3.</figcaption>
+  </figure>
+
+  <h3><span class="num">8.2</span>Model choice on the validation signers</h3>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>Variant</th><th class="r">Copies</th><th class="r">Epochs</th><th class="r">Raw top-1</th><th class="r">Mean sign accuracy after thresholds</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Base:</strong> 2 x Conv1D 64, dense 64, dropout 0.3</td><td class="r">6</td><td class="r">9</td><td class="r">0.898</td><td class="r"><strong>0.746</strong></td></tr>
+      <tr><td>Wide: 3 x Conv1D 128, dense 128, dropout 0.4, label smoothing 0.1</td><td class="r">6</td><td class="r">7</td><td class="r">0.895</td><td class="r">0.669</td></tr>
+      <tr><td>Wide, no label smoothing</td><td class="r">6</td><td class="r">5</td><td class="r">0.882</td><td class="r">0.742</td></tr>
+      <tr><td>Wide</td><td class="r">10</td><td class="r">4</td><td class="r">0.900</td><td class="r">0.734</td></tr>
+    </tbody>
+  </table>
+  <p class="caption"><b>Table 7.</b> Variants compared on the 3 validation signers only (<code>ml/src/tune_islr.py</code>). The base variant gave the best score with the smallest model and was chosen.</p>
+  </div>
+
+  <h3><span class="num">8.3</span>Thresholds</h3>
+  <p>Each sign's threshold is the lowest value from 0.50 to 0.95 at which that sign's window precision on the validation signers reaches 95 percent; a sign that never reaches it gets 0.95. The resulting values are in Table 1. Four signs (Hello, Thank you, Yes and Bye) sit at the 0.95 ceiling. A sensitivity setting in the app multiplies every threshold by 0.9 (high), 1.0 (normal) or 1.1 (low), capped at 0.99.</p>
+
+  <h3><span class="num">8.4</span>Prediction stabiliser</h3>
+  <p>The classifier runs every 0.2 s, so a single sign produces many outputs. The stabiliser turns them into one event per sign:</p>
+  <ol>
+    <li>The top class becomes the candidate only if its probability reaches its threshold; otherwise the candidate is "none".</li>
+    <li>A sign fires when the same candidate wins three ticks in a row (spanning 0.4 s), at least 0.5 s after the last event.</li>
+    <li>The same sign fires again only after "none" was seen in between and at least 1.0 s has passed, so holding a sign still never repeats it.</li>
+    <li>With no hand in view for 1 s the streak resets and the screen shows a hand hint.</li>
+  </ol>
+  <figure class="code">
+<pre>_streak = candidate == _previous ? _streak + 1 : 1;
+_previous = candidate;
+if (candidate == _none) {
+  _noneSinceLast = true;
+  return null;
+}
+final s = info.stabiliser;
+final sinceLast = timeS - _lastEventS;
+final repeatOk =
+    candidate != _lastEvent ||
+    (_noneSinceLast &amp;&amp; sinceLast &gt;= s.repeatGapS - 1e-9);
+if (_streak &gt;= s.streak &amp;&amp; sinceLast &gt;= s.gapS - 1e-9 &amp;&amp; repeatOk) {</pre>
+  <figcaption><b>Listing 4.</b> <code>signvoice/lib/features/recognition/domain/prediction_stabiliser.dart</code>. All times are seconds on the session clock, so the rules do not change if F changes. A Python twin, <code>ml/src/stabiliser.py</code>, is used for offline evaluation.</figcaption>
+  </figure>
+
+  <h3><span class="num">8.5</span>Shipped model and export</h3>
+  <p>All choices were made on the training and validation signers, and the resulting development model was scored once on the four test signers. The shipped model was then retrained with exactly the same settings on all 21 signers for 9 epochs (decision D14), so the test numbers describe how well the method generalises to new signers. The model was exported to TensorFlow Lite in float32 without quantisation: <code>signs.tflite</code> is 226 KB, and its outputs differ from the Keras model by at most 2.7e-7. Training ran with Python 3.12.13, TensorFlow 2.22.0 and NumPy 2.5.5, recorded in <code>model_info.json</code> together with the seed and the git commit.</p>
+</section>
+
+<!-- ================================================================ 9 -->
+<section class="chapter flow" id="s9">
+  <h2><span class="num">9</span>Results</h2>
+  <p>All accuracy figures below are on signers the scored model never saw. They come from <code>ml/reports/eval-2026-12-06.md</code> (window level) and <code>ml/reports/event-eval-2026-12-12.md</code> (event level and on-phone tests).</p>
+
+  <h3><span class="num">9.1</span>Window level, four test signers</h3>
+  <div class="cols">
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>Sign</th><th class="r">Accuracy</th></tr></thead>
+    <tbody>
+      <tr><td>Hello</td><td class="r">0.487</td></tr>
+      <tr><td>Thank you</td><td class="r">0.500</td></tr>
+      <tr><td>Please</td><td class="r">0.827</td></tr>
+      <tr><td>Yes</td><td class="r">0.304</td></tr>
+      <tr><td>No</td><td class="r">0.817</td></tr>
+      <tr><td>Water</td><td class="r">0.765</td></tr>
+      <tr><td>Bye</td><td class="r">0.797</td></tr>
+      <tr><td>Sick</td><td class="r">0.597</td></tr>
+      <tr class="total"><td>Mean per-sign accuracy</td><td class="r">0.637</td></tr>
+    </tbody>
+  </table>
+  <p class="caption"><b>Table 8.</b> One window centred on each sign clip, thresholds applied, development model scored once.</p>
+  </div>
+  <div>
+  <p>Without thresholds the raw top-1 accuracy is 0.818. "None" recall is 0.889 on 497 windows (empty, partial and other-sign windows).</p>
+  <p>Sign-to-sign confusion is almost zero: only 3 of 594 test clips were labelled as another sign. Nearly every miss is a correct sign whose probability fell below its threshold and became "none". This is the safer failure for the users: the app stays silent rather than speaking the wrong word.</p>
+  <p>A large share of the misses has a cause in the data: in 23 percent of the test windows the dominant hand is present in two frames or fewer, because MediaPipe Holistic lost the hand when the dataset was made.</p>
+  </div>
+  </div>
+
+  <h3><span class="num">9.2</span>Event level, four test signers</h3>
+  <p>The app does not classify one window per clip; it classifies every 0.2 s and shows a sign only when the stabiliser agrees. To measure this, each clip of the test signers was padded with 1.6 s of rest before and after and replayed through the Python stabiliser, which produces the same ticks and events as the Dart engine. A clip counts as right when the correct sign fires and no other sign does.</p>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>Sensitivity</th><th class="r">Test (594 clips)</th><th class="r">Test, hand tracked (437)</th><th class="r">Validation (449)</th></tr></thead>
+    <tbody>
+      <tr><td>High (thresholds x 0.9)</td><td class="r">0.742</td><td class="r">0.784</td><td class="r">0.855</td></tr>
+      <tr><td><strong>Normal</strong></td><td class="r"><strong>0.677</strong></td><td class="r">0.718</td><td class="r">0.776</td></tr>
+      <tr><td>Low (thresholds x 1.1)</td><td class="r">0.480</td><td class="r">0.537</td><td class="r">0.588</td></tr>
+    </tbody>
+  </table>
+  <p class="caption"><b>Table 9.</b> Share of clips recognised correctly at event level, development model. "Hand tracked" leaves out clips where MediaPipe Holistic found a hand in under half the frames; the phone uses the Hand Landmarker, so live tracking may sit between the two test columns.</p>
+  </div>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th>Sign</th><th class="r">Bye</th><th class="r">Hello</th><th class="r">No</th><th class="r">Please</th><th class="r">Sick</th><th class="r">Thank you</th><th class="r">Water</th><th class="r">Yes</th></tr></thead>
+    <tbody>
+      <tr><td>Test, normal</td><td class="r">0.82</td><td class="r">0.50</td><td class="r">0.80</td><td class="r">0.93</td><td class="r">0.64</td><td class="r">0.55</td><td class="r">0.74</td><td class="r">0.43</td></tr>
+    </tbody>
+  </table>
+  <p class="caption"><b>Table 10.</b> Event-level accuracy per sign on the test signers at normal sensitivity.</p>
+  </div>
+  <p>False triggers were measured on the test signers' clips of the 242 other ASL signs: at normal sensitivity, 52 events on 253 clips, or 2.6 per minute of signing. This is real signing of other words, a harder case than idle hands, which no dataset here measures. Wrong-sign events on the eight signs stay rare (11 at normal sensitivity). In a first informal try on the phone, a team member found that Please was often not recognised; this is an early observation consistent with the results above, not a measurement.</p>
+
+  <h3><span class="num">9.3</span>On-phone parity tests</h3>
+  <p>The Dart pipeline and the TFLite runtime on the phone were checked against Python with <code>integration_test/model_on_device_test.dart</code>, run on the Galaxy A15 in a debug build.</p>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th style="width:52%">Check</th><th>Result</th></tr></thead>
+    <tbody>
+      <tr><td>Model parity, 20 windows: TFLite through <code>tflite_flutter</code> against Python</td><td>Maximum difference 2.98e-7; top-1 equal in 20 of 20</td></tr>
+      <tr><td>Replay of 80 test-signer clips through the full Dart pipeline: window accuracy</td><td>Dart 0.825, Python 0.825 (plan: within 3 points)</td></tr>
+      <tr><td>Replay: event list per clip, Dart engine against the Python twin</td><td>Identical in 80 of 80</td></tr>
+      <tr><td><code>predict</code> time per window, debug build</td><td>Median 7.4 ms, maximum 87 ms (first call)</td></tr>
+    </tbody>
+  </table>
+  <p class="caption"><b>Table 11.</b> On-phone tests. The replay uses the shipped model, which has seen these signers, so it checks parity, not accuracy. The predict time in a debug build includes slow debug-mode Dart; the profile-mode time is still to be measured (section 10).</p>
+  </div>
+
+  <h3><span class="num">9.4</span>Spike measurements on the phone</h3>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th style="width:42%">Measurement</th><th>Result</th></tr></thead>
+    <tbody>
+      <tr><td>Processed rate, Option B, profile build, medium resolution, CPU, hands in view</td><td>Median 14 fps, 10th percentile 12 (78 s run); later runs 12, with a 10th percentile of 10 to 11</td></tr>
+      <tr><td>Time per stage</td><td>Upright conversion 5 ms; hands 60 ms; pose 60 ms (in parallel)</td></tr>
+      <tr><td>GPU delegate</td><td>Slower on the phone's Mali GPU (4 fps), so the CPU delegate was kept</td></tr>
+      <tr><td>Camera frame rate</td><td>Without a 30 fps request the sensor ran at about 15 fps indoors and processing halved it to 8; Kotlin now requests 30 fps</td></tr>
+      <tr><td>Two-hand tracking (Help, phone propped)</td><td>578 of 601 frames had two hands</td></tr>
+      <tr><td>TFLite build and inference</td><td>Builds with AGP 9.1; a dummy model ran in 4.37 ms (median)</td></tr>
+      <tr><td>Release build</td><td>Works after R8 with keep rules for MediaPipe; native libraries pass the 16 KB alignment check</td></tr>
+    </tbody>
+  </table>
+  <p class="caption"><b>Table 12.</b> Results of the technical spike, 6 December 2026, which fixed F = 10 Hz, the CPU delegate and the medium resolution.</p>
+  </div>
+
+  <h3><span class="num">9.5</span>Five-minute live run</h3>
+  <p>On 12 December 2026 the live translation screen ran for about five minutes (13:39:03 to 13:44:45) in a profile build on the Galaxy A15, with a team member in front of the camera part of the time. Figures were sampled every 30 s with <code>adb</code> (<code>ml/reports/performance-2026-12-12.md</code>).</p>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th style="width:42%">Measure</th><th>Result</th></tr></thead>
+    <tbody>
+      <tr><td>Processed frames per second (465 one-second samples)</td><td>Median 12, mean 11.7, 10th percentile 9, minimum 4</td></tr>
+      <tr><td>Seconds below F = 10</td><td>69 of 465 (15 percent)</td></tr>
+      <tr><td>Memory (PSS) over 5 minutes</td><td>320 to 344 MB, no upward trend</td></tr>
+      <tr><td>CPU (8 cores = 800 percent)</td><td>296 to 384 percent</td></tr>
+      <tr><td>Battery temperature</td><td>26.5 to 28.0 degrees C (a rise of 1.5 degrees)</td></tr>
+      <tr><td>Crash or error</td><td>None; the screen stayed on the live view</td></tr>
+    </tbody>
+  </table>
+  <p class="caption"><b>Table 13.</b> Five-minute run in profile mode on the Galaxy A15.</p>
+  </div>
+  <p>Three caveats apply. The frame-rate log covers only the first 2 minutes of the run, because the logcat buffer dropped older lines before they were read; the next run will stream the log to a file. The phone was charging (battery 30 to 32 percent), so no battery drop can be reported. And although the median rate is above F, it dips below 10 frames per second in 15 percent of seconds, so the Gate 4 criterion "processed rate at least F for 5 minutes" is not met strictly. The app's slow-rate warning covers these dips; if the results on the phone suffer from them, F can be lowered to 8 with a retrain. UI frame times need a DevTools trace, which is still to be done.</p>
+
+  <h3><span class="num">9.6</span>Release build check</h3>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th style="width:42%">Check</th><th>Result</th></tr></thead>
+    <tbody>
+      <tr><td>Permissions in the arm64 release APK (<code>aapt dump permissions</code>)</td><td>CAMERA and VIBRATE only, plus an app-internal permission that AndroidX adds; no INTERNET, so nothing can leave the phone</td></tr>
+      <tr><td>Minimum and target SDK</td><td>28 and 36</td></tr>
+      <tr><td>arm64-v8a APK (the one installed and submitted)</td><td>116.7 MB, against a target of under 60 MB</td></tr>
+      <tr><td>armeabi-v7a and x86_64 APKs</td><td>107.0 MB and 124.1 MB</td></tr>
+    </tbody>
+  </table>
+  <p class="caption"><b>Table 14.</b> Release build check: <code>flutter build apk --release --split-per-abi</code>, R8 enabled. The build is still debug-signed until the release keystore exists.</p>
+  </div>
+  <p>The APK misses its size target because 56 MB of it are the 3D signer clips, which the team chose to keep at 576 px for quality. The full flow in airplane mode with the release build (first launch, onboarding, speech) is still to be checked on the phone.</p>
+
+  <h3><span class="num">9.7</span>Against the targets</h3>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th style="width:40%">Target</th><th style="width:22%">Result</th><th>Status</th></tr></thead>
+    <tbody>
+      <tr><td>Mean per-sign window accuracy at least 0.90 (plan 12.4)</td><td>0.637</td><td>Not met</td></tr>
+      <tr><td>No sign pair above 10 percent confusion (plan 12.4)</td><td>3 of 594 clips confused</td><td>Met</td></tr>
+      <tr><td>"None" recall at least 0.95 (plan 12.4)</td><td>0.889</td><td>Not met</td></tr>
+      <tr><td>Event level: at least 85 percent of scripted signs found in continuous recordings; at most 1 false trigger per 2 minutes (plan 12.4)</td><td>No continuous recordings yet</td><td>Not measured; the nearest figures are Table 9 and the false-trigger rate above</td></tr>
+      <tr><td>Processed rate at least F for 5 minutes, no crash, phone not too hot (plan 13.7)</td><td>Median 12 fps; below 10 in 15 percent of seconds; no crash; 1.5 degree rise</td><td>Rate not met strictly; no crash and no heat problem</td></tr>
+      <tr><td>Release APK under 60 MB, no INTERNET permission (plan 15.4)</td><td>116.7 MB (arm64); CAMERA and VIBRATE only</td><td>Size not met; permissions met</td></tr>
+    </tbody>
+  </table>
+  <p class="caption"><b>Table 15.</b> Results against the plan's targets.</p>
+  </div>
+  <p>The honest reading is that a model trained only on public signers reaches roughly 0.68 to 0.74 at event level for new signers, and that Yes, Hello and Thank you are recognised only about one time in two. The plan's response is to record sessions of the eight signs with both team members using the capture screen, fine-tune the model with them, and score it on a session held out from training.</p>
+</section>
+
+<!-- ================================================================ 10 -->
+<section class="chapter flow" id="s10">
+  <h2><span class="num">10</span>Still to be measured</h2>
+  <div class="note">
+    <span class="label">Not yet measured</span>
+    <p>The measurements below have not been carried out yet, so this draft reports no numbers for them, only the method and, where the plan sets one, the target.</p>
+  </div>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th style="width:24%">Measurement</th><th style="width:38%">Method</th><th>Target</th></tr></thead>
+    <tbody>
+      <tr><td>Latency (plan 13.7)</td><td>Record the phone screen while a team member signs 40 times; step through the recording frame by frame from the moment the hand reaches rest to the frame where the text appears.</td><td>Median at most 1.0 s; 90th percentile at most 1.5 s</td></tr>
+      <tr><td>Acceptance test with both team members (plan 15.1)</td><td>Each member signs each sign 10 times in two places not used for training, plus 2 minutes of idle movement per place.</td><td>Each sign recognised in at least 9 of 10 tries by each member; at most 1 false trigger in 2 minutes</td></tr>
+      <tr><td>Classifier time per window, profile build (plan 13.2)</td><td>Time <code>predict</code> in a profile build on the phone; the debug-build figure in Table 11 includes slow debug-mode Dart.</td><td>Inference moves off the main isolate only if it costs more than about 5 ms per call</td></tr>
+      <tr><td>UI frame times (plan 15.2)</td><td>DevTools trace of the live screen in profile mode.</td><td>No target set; a baseline before any optimisation</td></tr>
+      <tr><td>Offline flow, release build (plan 15.4)</td><td>Install the release APK and run first launch, onboarding and speech in airplane mode.</td><td>The whole flow works offline</td></tr>
+      <tr><td>TalkBack listening pass (plan 15.2)</td><td>Go through the main flow with the screen reader on.</td><td>No numeric target</td></tr>
+    </tbody>
+  </table>
+  <p class="caption"><b>Table 16.</b> Measurements still open.</p>
+  </div>
+</section>
+
+<!-- ================================================================ 11 -->
+<section class="chapter" id="s11">
+  <h2><span class="num">11</span>Screens and design</h2>
+
+  <h3><span class="num">11.1</span>Design system</h3>
+  <p>The visual direction is a calm "pastel bento" layout: a warm off-white background, one near-black hero tile, rounded pastel tiles and black as the primary colour, with a full dark theme selectable as System, Light or Dark. Each sign keeps one tint (rose, sky, lilac or peach) everywhere it appears, and its name is always printed beside the colour so colour is never the only clue. Text uses Plus Jakarta Sans, bundled with the app under the SIL Open Font License and never loaded from the network.</p>
+  <p>Accessibility rules are enforced by tests rather than by eye: every text colour reaches a contrast of 4.5:1 against its background (3:1 for large bold text) in both themes, touch targets are at least 48 x 48 dp, icon-only buttons have tooltips, images have semantic labels, and the live phrase bar is at least 36 sp with a contrast of at least 7:1. A dedicated test checks every colour pair in both themes.</p>
+
+  <figure>
+    <div class="shots">
+      <div class="shot"><img src="screenshots/ui-pastel/home-light.png" alt="Home screen, light theme"><span>Home, light</span></div>
+      <div class="shot"><img src="screenshots/ui-pastel/home-light-lower.png" alt="Home screen scrolled, light theme"><span>Home, lower part</span></div>
+      <div class="shot"><img src="screenshots/ui-pastel/home-dark.png" alt="Home screen, dark theme"><span>Home, dark</span></div>
+    </div>
+    <figcaption><b>Figure 2.</b> Home. The hero tile holds an animated hand drawn from the 21 MediaPipe landmarks and the "Start translating" button. Below it: sign of the day, the number of signs, a row of signs and the most recent translations, all read from the catalogue and the history database.</figcaption>
+  </figure>
+
+  <h3><span class="num">11.2</span>The screens</h3>
+  <ul>
+    <li><strong>Onboarding</strong> (first launch only): three short pages on what the app does (one-way, sign to speech), the ASL signs, and how to place the phone, including the choice of signing hand; then the camera permission step. Denied, permanently denied and "Not now" each lead somewhere useful, so onboarding never traps the user.</li>
+    <li><strong>Home:</strong> the dashboard of Figure 2. Every number on it comes from the catalogue, the history database or <code>model_info.json</code>.</li>
+    <li><strong>Live translation:</strong> a full-screen route opened from Home, not a tab, so the camera can never keep running behind another tab. It shows the camera preview, an optional landmark overlay, the large phrase bar (announced by screen readers), a "Live" indicator, hand and shoulder hints, a replay button, camera switch and mute, a hint when the media volume is off, and a message with an action for every error (no permission, camera busy, MediaPipe failure, invalid model files, missing voice).</li>
+    <li><strong>Library and sign page:</strong> the eight signs with category chips; each sign page plays the 3D signer (section 11.3) with speed and pause controls, the spoken text, how-to steps and a "Practise this sign" button.</li>
+    <li><strong>Practice:</strong> after a countdown the user signs in front of the camera; the screen shows "Recognised" when that sign fires within 10 s, otherwise "Not yet, try again", and names another sign if one fired instead. Attempts are stored in SQLite.</li>
+    <li><strong>History:</strong> newest first, grouped by day, with replay, swipe to delete with undo, clear all with confirmation, and empty and error states. When saving history is off, the tab says so and links to the setting.</li>
+    <li><strong>Settings and Help:</strong> theme, speech (speak automatically, rate, pitch, test voice), recognition (signing hand, start camera, sensitivity, overlay), vibration, history, and an About section with the model's test accuracy from <code>model_info.json</code> and the privacy note.</li>
+  </ul>
+
+  <figure>
+    <div class="shots">
+      <div class="shot"><img src="screenshots/ui-pastel/library-dark.png" alt="Sign library, dark theme"><span>Sign library</span></div>
+      <div class="shot"><img src="screenshots/ui-pastel/sign-dark.png" alt="Sign page for Thank you, dark theme"><span>Sign page</span></div>
+      <div class="shot"><img src="screenshots/ui-pastel/history-dark.png" alt="History, dark theme"><span>History</span></div>
+    </div>
+    <figcaption><b>Figure 3.</b> Library, the sign page for Thank you with the 3D signer, and History (dark theme). The library chips show the two categories with four signs each.</figcaption>
+  </figure>
+
+  <figure>
+    <div class="shots four">
+      <div class="shot"><img src="screenshots/ui-pastel/settings-light.png" alt="Settings, light theme"><span>Settings, light</span></div>
+      <div class="shot"><img src="screenshots/ui-pastel/settings-dark.png" alt="Settings, dark theme"><span>Settings, dark</span></div>
+      <div class="shot"><img src="screenshots/ui-pastel/splash-light.png" alt="Splash screen, light"><span>Splash, light</span></div>
+      <div class="shot"><img src="screenshots/ui-pastel/splash-dark.png" alt="Splash screen, dark"><span>Splash, dark</span></div>
+    </div>
+    <figcaption><b>Figure 4.</b> Settings in both themes, and the Android 12+ splash screen, which uses the app background so it hands over to Home without a colour jump.</figcaption>
+  </figure>
+
+  <div class="cols keep">
+    <div style="flex:0 0 30mm"><img class="icon" src="screenshots/ui-pastel/launcher-icon.png" alt="SignVoice launcher icon"></div>
+    <div><p class="caption" style="margin-top:2mm"><b>Figure 5.</b> The launcher icon on the phone's home screen. Screenshots of onboarding, the live translation screen and practice mode are not included in this draft.</p></div>
+  </div>
+
+  <h3><span class="num">11.3</span>The 3D signer</h3>
+  <p>The library shows each sign performed by a 3D character rather than a photo or a copied video. A VRM character created by a team member for another project is driven by the ISLR recordings themselves: each recorded frame is retargeted onto the character's humanoid rig using bone directions only, so the character keeps her own proportions. The clips are rendered offline on the laptop with three.js and three-vrm (both MIT licensed), not on the phone, from 12 views 30 degrees apart, at twice the recording's frame rate, and packed as animated WebP. Every clip is a closed loop, so a repeating sign shows no visible stop. Dragging on the sign page turns the character all the way round.</p>
+  <figure>
+    <img class="wide" src="screenshots/signer-angles/hello-all-views.png" alt="The 3D signer performing Hello from twelve angles">
+    <figcaption><b>Figure 6.</b> The signer performing Hello from the 12 rendered views. Each view is 576 px; all clips together take 56 MB, a size the team accepted for quality. On the Galaxy A15 the sign page drags at 60 fps with about 240 MB of memory in use.</figcaption>
+  </figure>
+</section>
+
+<!-- ================================================================ 12 -->
+<section class="chapter flow" id="s12">
+  <h2><span class="num">12</span>Storage, privacy and permissions</h2>
+  <p>Settings live in <code>shared_preferences</code>; history and practice attempts live in an SQLite database (schema version 1) opened on first use, so a database failure shows an error on the History tab but never stops live translation. Future schema changes go through a version bump and a tested migration; the version 1 statements are never edited.</p>
+  <figure class="code">
+<pre>CREATE TABLE translations(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  sign_id TEXT NOT NULL,
+  phrase TEXT NOT NULL,          -- display text at the time, kept if the catalogue changes
+  confidence REAL NOT NULL,
+  created_at INTEGER NOT NULL    -- epoch milliseconds
+);
+CREATE INDEX idx_translations_created ON translations(created_at);
+
+CREATE TABLE practice_attempts(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  sign_id TEXT NOT NULL,
+  success INTEGER NOT NULL,      -- 0 or 1
+  duration_ms INTEGER NOT NULL,
+  created_at INTEGER NOT NULL
+);</pre>
+  <figcaption><b>Listing 5.</b> Database schema version 1, from the implementation plan (section 14.11), created in <code>signvoice/lib/core/services/app_database.dart</code>.</figcaption>
+  </figure>
+  <p>What a Deaf user said is private, so a "save history" setting lets them keep no record at all. Nothing is uploaded anywhere. MediaPipe's telemetry library and the TFLite GPU library add INTERNET, network-state, phone-state and storage permissions to the merged manifest; the release manifest removes all of them. The release APK asks only for the camera at runtime; vibration is an install-time permission. A check of the built arm64 release APK confirmed CAMERA and VIBRATE as its only permissions, with no INTERNET (Table 14).</p>
+</section>
+
+<!-- ================================================================ 13 -->
+<section class="chapter" id="s13">
+  <h2><span class="num">13</span>Testing</h2>
+  <p>Testing follows the same split as the code. Pure logic is tested on the laptop; anything that needs MediaPipe or the TFLite native library is tested on the phone. Every change that a browser can show is checked first in Chrome at the phone's size, then on the phone.</p>
+
+  <h3><span class="num">13.1</span>Host tests (<code>flutter test</code>)</h3>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th style="width:18%">Layer</th><th>Test files in <code>signvoice/test/</code></th></tr></thead>
+    <tbody>
+      <tr><td>Domain</td><td>Landmark contract parity, recognition engine, engine parity with Python, landmark frame, model assets, sign catalogue, sign demos and clip assets, practice round, day labels, greeting, app version, spike statistics, theme contrast (every colour pair, both themes)</td></tr>
+      <tr><td>Data</td><td>Landmarker channel codec, settings store, SQLite history and practice repositories (run against a real database through <code>sqflite_common_ffi</code>, not mocks)</td></tr>
+      <tr><td>Presentation</td><td>App start, accessibility on every tab in light and dark, Home at double text size in both themes, recognition session, live translation screen, history, practice, brand mark, hand illustration, signer player and turn frames</td></tr>
+    </tbody>
+  </table>
+  <p class="caption"><b>Table 17.</b> Host test suites, organised by layer.</p>
+  </div>
+  <p>The accessibility tests use Flutter's guideline matchers for tap-target size, labelled tap targets and text contrast. The live screen is widget-tested with a fake landmark source and a fake classifier, so each recognition status and error state can be checked without a camera.</p>
+
+  <h3><span class="num">13.2</span>Parity tests</h3>
+  <p>Because Python trains the model and Dart runs it, the two must compute the same thing. Python writes fixtures (raw frames, their features, model outputs and stabiliser events); the Dart tests read them and must agree. On the laptop this covers resampling, slot assignment, features and the stabiliser's event list. On the phone it covers the TFLite model and the full pipeline (Table 11). The Python side has its own unit tests for the contract and the stabiliser in <code>ml/tests/</code>.</p>
+
+  <h3><span class="num">13.3</span>On-device tests</h3>
+  <p><code>integration_test/model_on_device_test.dart</code> runs on the Galaxy A15 with <code>flutter test integration_test</code>. A script pushes the fixtures and replay clips into the app's files folder with <code>adb</code>, so the test data is never bundled into the release APK. Camera permission states, which are native dialogs, are set with <code>adb shell pm revoke</code> and <code>pm grant</code> and checked by hand.</p>
+
+  <h3><span class="num">13.4</span>Accessibility checks on the phone</h3>
+  <p>Two checks were done on the Galaxy A15 on 12 December 2026, in addition to the widget tests. A listening pass with TalkBack is still to be done (section 10).</p>
+  <ul>
+    <li><strong>Font scale 2.0 on every tab.</strong> Everything fitted except the segmented controls in Settings, which broke "System" in the middle of the word. The labels now stay on one line and shrink to fit, and a regression test, <code>test/presentation/settings_large_text_test.dart</code>, guards the fix.</li>
+    <li><strong>Semantics tree on every tab</strong>, read with <code>adb shell uiautomator dump</code>. Every tappable control has a label, and every fully visible touch target is at least 48 dp.</li>
+  </ul>
+
+  <h3><span class="num">13.5</span>Project check</h3>
+  <p>One script, <code>tools/check.ps1</code>, runs <code>flutter analyze</code> (with a stricter lint set than the Flutter default), a <code>dart format</code> check, all host tests, a web build that catches imports breaking the browser preview, and the Python unit tests. A branch is merged only when it passes.</p>
+</section>
+
+<!-- ================================================================ 14 -->
+<section class="chapter flow" id="s14">
+  <h2><span class="num">14</span>Proposal compliance</h2>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th style="width:27%">Proposal item</th><th style="width:38%">Delivered</th><th>Note</th></tr></thead>
+    <tbody>
+      <tr><td>Native Kotlin, Jetpack, CameraX</td><td>Flutter app; Kotlin channel with CameraX and MediaPipe</td><td>The course requires Flutter</td></tr>
+      <tr><td>50 signs</td><td>8 everyday ASL signs plus "none"</td><td>The teacher allows any everyday signs; accuracy first</td></tr>
+      <tr><td>Hand and pose landmarks</td><td>Kept; the pose gives the body anchor for location</td><td></td></tr>
+      <tr><td>TFLite classifier</td><td>Kept (<code>tflite_flutter</code>)</td><td></td></tr>
+      <tr><td>Android text-to-speech</td><td><code>flutter_tts</code>, which uses the Android engine</td><td></td></tr>
+      <tr><td>Room for library and history</td><td>Library as a Dart catalogue; history and practice in SQLite (<code>sqflite</code>)</td><td>Eight fixed signs do not need a database</td></tr>
+      <tr><td>Library with search and category filter</td><td>Category chips; search only past 12 signs</td><td>Search is a Could item</td></tr>
+      <tr><td>Practice mode</td><td>Implemented</td><td>Was a Should item</td></tr>
+      <tr><td>History with replay and clear</td><td>Implemented, plus swipe to delete with undo</td><td></td></tr>
+      <tr><td>Settings: voice, rate, camera</td><td>Implemented, plus theme, pitch, signing hand, sensitivity, vibration and history</td><td></td></tr>
+      <tr><td>Offline</td><td>Kept; no INTERNET permission in the release build</td><td></td></tr>
+      <tr><td>Firebase authentication and sync</td><td>Not done; no login by design (section 3.3)</td><td>Was optional future work</td></tr>
+      <tr><td>Phrase spoken "within a second or two"</td><td>Not yet measured</td><td>Section 10</td></tr>
+    </tbody>
+  </table>
+  <p class="caption"><b>Table 18.</b> Items of the Assignment 1 proposal and how the delivered app meets them.</p>
+  </div>
+</section>
+
+<!-- ================================================================ 15 -->
+<section class="chapter" id="s15">
+  <h2><span class="num">15</span>Future work</h2>
+  <ul>
+    <li><strong>Team data.</strong> Record sessions of the eight signs with both team members, fine-tune the model and score it on a held-out session; record "none" clips of resting and fidgeting hands if live testing shows false triggers.</li>
+    <li><strong>Local languages.</strong> Retrain the same pipeline on Pakistan Sign Language with new recordings, and add Urdu display text and speech where an Urdu voice is installed offline.</li>
+    <li><strong>Larger vocabulary.</strong> Add signs in small batches up to 15, only while accuracy holds, then library search.</li>
+    <li><strong>Beyond single signs.</strong> Convert the hearing person's spoken reply to text, and move from isolated signs towards short sentences.</li>
+    <li><strong>Smaller APK.</strong> Reduce the size of the signer clips, which make up 56 MB of the 116.7 MB arm64 APK.</li>
+  </ul>
+</section>
+
+<section class="chapter flow" id="refs">
+  <h2>References</h2>
+  <ol class="refs">
+    <li>Google, "Isolated Sign Language Recognition" (Kaggle competition <code>asl-signs</code>), 2023. Landmark data of 250 ASL signs by 21 signers; underlying PopSign videos CC BY 4.0.</li>
+    <li>Google, MediaPipe Tasks: Hand Landmarker and Pose Landmarker, <code>com.google.mediapipe:tasks-vision</code> 1.3.0.</li>
+    <li>Google, MediaPipe Model Maker gesture recognizer: conventions for a mandatory "none" class and shared detector settings.</li>
+    <li>Flutter team, Style guide for the Flutter repository.</li>
+    <li>Tokotype, Plus Jakarta Sans, SIL Open Font License 1.1.</li>
+    <li>three.js 0.186.1 and three-vrm 3.5.5, MIT License (offline rendering of the signer clips).</li>
+    <li>A. Mateen and A. Ahad, "SignVoice: A Real-Time Sign Language to Speech Translator", project proposal, CSC303, 21 September 2026.</li>
+  </ol>
+</section>
+
+</body>
+</html>

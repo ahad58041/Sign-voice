@@ -128,6 +128,7 @@ class RecognitionSession {
   bool _disposed = false;
   final Queue<int> _recentFrames = Queue();
   int? _firstFrameMs;
+  int _lastRateLogMs = 0;
 
   /// The current status.
   ValueListenable<RecognitionStatus> get status => _status;
@@ -353,11 +354,18 @@ class RecognitionSession {
         ..sort((a, b) => probabilities[b].compareTo(probabilities[a]));
       text +=
           ' | ${order.take(3).map((i) => '${labels[i]} ${probabilities[i].toStringAsFixed(2)}').join(', ')}';
-      if (!identical(probabilities, _shownProbabilities)) {
-        _shownProbabilities = probabilities;
-        // One line per tick (5 a second), read with adb logcat.
-        debugPrint('SignVoice tick: $text');
-      }
+    }
+    if (probabilities != null &&
+        !identical(probabilities, _shownProbabilities)) {
+      _shownProbabilities = probabilities;
+      _lastRateLogMs = tMs;
+      // One line per tick (5 a second), read with adb logcat.
+      debugPrint('SignVoice tick: $text');
+    } else if (tMs - _lastRateLogMs >= 1000) {
+      // No new tick (nobody in view): still log the rate once a second for
+      // the performance run (plan 15.2).
+      _lastRateLogMs = tMs;
+      debugPrint('SignVoice rate: $fps fps');
     }
     _diagnosticText.value = text;
   }
