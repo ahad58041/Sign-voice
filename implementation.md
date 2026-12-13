@@ -550,7 +550,7 @@ widgets and `home_content.dart`, and the whole `assets/images/` folder
 | D17 | Training data | Done (user, 6 Dec 2026): train on the public Google ISLR dataset (Kaggle `asl-signs`, 21 signers, about 380 clips per sign) instead of recording 180 clips per sign ourselves. Sorry and Help are not in it and were swapped for Bye and Sick. The team records only what the dataset lacks, and only if live testing shows the need (12.0) |
 | D13 | Visual direction | Done (9.7): palette taken from the launcher icon (deep teal, mint, cream), no stock photos, a drawn hand-landmark illustration instead, honest placeholder content only. Replaced by D18 |
 | D18 | Visual direction v2 | Approved by the user on 12 Dec 2026 from local previews: pastel bento (near-black hero, rose, sky, lilac and peach tints, no yellow or gold, no green theme), a dark theme with a System, Light, Dark setting, Plus Jakarta Sans instead of Figtree; the animated 3D hand stays on Home; no feature removed (14.13) |
-| D19 | Visual direction v3 | Chosen by Abdul Mateen on 13 Dec 2026 from local mock-ups, with Abdul Ahad's freedom over the colours: folders, cream, blue, sage, teal and forest green with yellow, drawn hands, one bold font, a new logo and a moving splash (14.14). Replaces D18; lifts the ban on green, teal, yellow and gold |
+| D19 | Visual direction v3 | Chosen by Abdul Mateen on 13 Dec 2026 from local mock-ups, with Abdul Ahad's freedom over the colours: folders, cream and forest green with yellow, six bright folder colours, drawn hands, one bold font, a new logo and a moving splash (14.14). Replaces D18; lifts the ban on green, teal, yellow and gold |
 | D14 | Which model ships | Done (changed in v3.4 by the user): choose everything on the development sessions, evaluate that model once on the untouched test sessions, then retrain with the same settings on **all** sessions and ship that model. The test numbers are reported as the estimate for the method; the acceptance test (15.1) and the continuous recordings (never trained on) give the numbers of the shipped app. The replay test (13.6) compares Python and Dart on the same model, so it stays valid. v3.3 shipped the development-only model, which threw away a third of the data of a two-signer model for no gain in honesty |
 | D15 | App version shown in About | Done: `AppInfo.version` constant, kept equal to `pubspec.yaml` by a unit test (`test/domain/app_info_test.dart`); no `package_info_plus` |
 | D16 | Classifier runtime | Done (user, v3.4): `tflite_flutter` first, because the proposal promises a TFLite classifier; pure Dart inference stays the fallback (7). Checked 5 Dec 2026: its last release (0.12.1) is about 13 months old, so the spike must prove it builds with AGP 9.1 and is 16 KB aligned |
@@ -2226,12 +2226,16 @@ folders (sign of the day, Greetings, Needs) and "Start signing". Left out of
 Home on purpose: the greeting, the sample phrase, the status tile, the sign
 row, recent translations (History tab) and the theme button (Settings).
 
-Next steps, one branch each, in this order:
-1. Signs tab: eight folders with stepped tabs, each sign's drawn hand.
-2. Sign page: drawn steps beside the 3D signer, all on the first screen.
-3. Live and practice: the word as wide as the phone, buttons with words, and
+Step 2 (built on the same branch): the Signs tab (was Library), eight folders
+with stepped tabs and each sign's drawn hand. A category folder on Home opens
+it on that category, with "All signs" to go back; the filter chips are gone.
+Above 1.3 times text the folders become a plain list.
+
+Next steps, in this order:
+1. Sign page: drawn steps beside the 3D signer, all on the first screen.
+2. Live and practice: the word as wide as the phone, buttons with words, and
    no confidence figure (this changes 14.4; agree it first).
-4. History, Settings, Help, onboarding.
+3. History, Settings, Help, onboarding.
 
 Still to check on a phone: the launcher icon under round masks, the hand-over
 from Android's splash to `SplashGate`, and the Home hand's frame rate in a

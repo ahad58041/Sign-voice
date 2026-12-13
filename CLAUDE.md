@@ -171,8 +171,9 @@ lib/
   features/library/    domain/ (sign_catalogue: the 8 signs, byId; sign_demo:
                        the ISLR recordings, key frame), data/sign_demo_assets
                        (recordings JSON, clip and still asset names),
-                       presentation/ (library_screen, sign_detail_screen,
-                       widgets/ sign_list_tile, sign_demo_view (signer with
+                       presentation/ (library_screen (the Signs tab),
+                       sign_detail_screen, widgets/ sign_folder_stack,
+                       sign_row (large text), sign_demo_view (signer with
                        speed and pause), sign_clip_player (plays a WebP clip
                        one frame at a time), sign_demo_thumbnail (still),
                        sign_hand (the drawn hand of a sign))
@@ -472,14 +473,14 @@ hand landmarks instead of pixels. Conventions copied from it:
 ## 7. Design system
 
 Direction (plan 14.14, D19, chosen by Abdul Mateen on 13 Dec 2026; Abdul
-Ahad gave freedom over the colours): folders. Cream ground, file folders in
-blue, sage, white and teal with their tabs stepping across the screen, drawn
-hands, one plain bold font, light and dark themes. Replaces the pastel bento
-of plan 14.13. Built so far on `feature/folder-redesign`: colours, type,
-logo, launcher icon, splash and Home. Library, sign page, live, practice,
-History, Settings and onboarding have the new colours and type but still
-their old layouts. The screenshots in `report/screenshots/lab/` and the
-report show the old look.
+Ahad gave freedom over the colours): folders. Cream or forest green ground,
+file folders in six bright colours with their tabs stepping across the
+screen, drawn hands, one plain bold font, light and dark themes. Replaces the
+pastel bento of plan 14.13. Built so far on `feature/folder-redesign`:
+colours, type, logo, launcher icon, splash, Home and the Signs tab. Sign
+page, live, practice, History, Settings and onboarding have the new colours
+and type but still their old layouts. The screenshots in
+`report/screenshots/lab/` and the report show the old look.
 
 **Never**: gradients on surfaces, neon colours, glassmorphism, emoji as
 icons or decoration, heavy motion, hard black outlines round cards, generic
@@ -504,12 +505,16 @@ camera screens and the splash use `AppColors` directly.
 | background | #FFF9F0 | #082412 |
 | surface (cards, nav bar) | #FFFFFF | #16382A |
 | text primary / secondary / muted | #152434 / #2B2F2D / #47525C | #FFF9F0 / #E6ECE2 / #C3D1C7 |
-| primary / onPrimary, logo | #0B5B57 / #FFFFFF | #FFE07A / #082412 |
+| primary / onPrimary, logo | #24796C / #FFFFFF | #FFE07A / #082412 |
 | outline (control borders, 3:1) / outlineVariant | #6C7875 / #DDD9CE | #86A796 / #3A5A4A |
 | error | #A81E14 | #FFB0A6 |
 
-Folders, the same in both themes (folder / text): blue #ACC8E5 / #152434,
-sage #D0DFB9 / #2B2F2D, white #FFFFFF / #152434, teal #0B5B57 / #FFFFFF.
+Folders, the same in both themes, from the colour-blind friendly palette
+Abdul Mateen chose, in stack order: orange #E58606, indigo #5D69B1, mint
+#52BCA3, teal #24796C, lime #99C945, magenta #CC61B0. Text is white on
+indigo and teal, #0C1622 on the others (4.5:1 or more). The order keeps
+neighbours as far apart as possible for colour-blind people; the closest
+pair is magenta and orange, so a folder always shows its name.
 Each sign keeps one folder colour everywhere (`sign_tints.dart`). Camera
 chrome and splash: forest #082412, raised #10331F, accent yellow #FFE07A.
 Signer stage #F6F5F2 to #E4E2DD (must match `BACKDROP` in
