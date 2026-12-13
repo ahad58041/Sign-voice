@@ -139,6 +139,12 @@ class _SignClipPlayerState extends State<SignClipPlayer>
         return;
       }
       _ready = info.image;
+    } on Object catch (error) {
+      // Closing a clip while it decodes a frame makes the browser abort
+      // that frame, which nobody is waiting for any more.
+      if (!_disposed && codec == _codec) {
+        debugPrint('Sign clip ${widget.asset} stopped: $error');
+      }
     } finally {
       _decoding = false;
     }

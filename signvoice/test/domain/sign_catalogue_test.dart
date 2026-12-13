@@ -52,6 +52,15 @@ void main() {
       }
     });
 
+    test('every sign has two or three short steps', () {
+      for (final sign in SignCatalogue.all) {
+        expect(sign.steps.length, inInclusiveRange(2, 3), reason: sign.id);
+        for (final step in sign.steps) {
+          expect(step.text.length, lessThanOrEqualTo(36), reason: step.text);
+        }
+      }
+    });
+
     test('Sick is shown as "Sick" and spoken as a full phrase', () {
       final sick = SignCatalogue.all.firstWhere((sign) => sign.id == 'sick');
       expect(sick.displayText, 'Sick');

@@ -4,19 +4,24 @@ import 'package:flutter/material.dart';
 
 import 'package:signvoice/core/app_scope.dart';
 import 'package:signvoice/core/constants/app_spacing.dart';
+import 'package:signvoice/core/theme/sign_tints.dart';
 import 'package:signvoice/core/widgets/section_header.dart';
 import 'package:signvoice/features/library/data/sign_demo_assets.dart';
 import 'package:signvoice/features/library/domain/sign_catalogue.dart';
+import 'package:signvoice/features/library/domain/sign_demo.dart';
 import 'package:signvoice/features/library/presentation/widgets/sign_demo_view.dart';
+import 'package:signvoice/features/library/presentation/widgets/sign_step_row.dart';
 import 'package:signvoice/features/practice/presentation/practice_screen.dart';
 
-/// How to perform one sign: the 3D signer first, then the steps, and the
-/// handshape, location and movement the recogniser looks for.
-///
-/// The signer moves like a real signer's landmarks (ISLR, plan 12.0);
-/// "Practise this sign" opens practice mode (plan 14.12).
+/// How to perform one sign (plan 14.14): the 3D signer, then each step as a
+/// drawing with a few words, all on the first screen of a usual phone.
+/// Below that, what the recogniser looks for. "Try it" stays at the bottom
+/// and opens practice mode (plan 14.12).
 class SignDetailScreen extends StatelessWidget {
   const SignDetailScreen({super.key, required this.sign});
+
+  /// Keeps the page phone-shaped on tablets and in the browser.
+  static const double _maxWidth = 560;
 
   final SignEntry sign;
 
@@ -27,92 +32,202 @@ class SignDetailScreen extends StatelessWidget {
     );
   }
 
+  void _speak(BuildContext context) {
+    final services = AppScope.of(context);
+    unawaited(
+      services.tts.speak(
+        sign.spokenText,
+        rate: services.settings.ttsRate,
+        pitch: services.settings.ttsPitch,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: _Bar(sign: sign, onHear: () => _speak(context)),
+      body: SafeArea(
+        top: false,
+        bottom: false,
+        child: FutureBuilder<SignDemoSet>(
+          future: SignDemoAssets.load(DefaultAssetBundle.of(context)),
+          builder: (context, snapshot) => _Page(
+            sign: sign,
+            demo: snapshot.data?[sign.id],
+            loading: snapshot.connectionState != ConnectionState.done,
+          ),
+        ),
+      ),
+      bottomNavigationBar: SafeArea(
+        top: false,
+        minimum: const EdgeInsets.only(bottom: AppSpacing.lg),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.screen,
+            AppSpacing.sm,
+            AppSpacing.screen,
+            0,
+          ),
+          child: Center(
+            heightFactor: 1,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: _maxWidth),
+              child: FilledButton.icon(
+                onPressed: () => PracticeScreen.open(context, sign),
+                icon: const Icon(Icons.videocam_rounded),
+                label: const Text('Try it'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// "Back" and "Hear it", both with words.
+class _Bar extends StatelessWidget implements PreferredSizeWidget {
+  const _Bar({required this.sign, required this.onHear});
+
+  final SignEntry sign;
+  final VoidCallback onHear;
+
+  @override
+  Size get preferredSize => const Size.fromHeight(kToolbarHeight);
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colors = theme.colorScheme;
+    final pill = FilledButton.styleFrom(
+      minimumSize: const Size(0, 48),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+      shape: const StadiumBorder(),
+      backgroundColor: theme.colorScheme.surface,
+      foregroundColor: theme.colorScheme.onSurface,
+      textStyle: theme.textTheme.labelLarge,
+    );
 
-    return Scaffold(
-      appBar: AppBar(title: Text(sign.displayText)),
-      body: SafeArea(
-        top: false,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.screen,
-            AppSpacing.lg,
-            AppSpacing.screen,
-            AppSpacing.xxxl,
-          ),
+    // Like Flutter's own app bar titles, the bar grows only a little.
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.3,
+      child: AppBar(
+        automaticallyImplyLeading: false,
+        titleSpacing: AppSpacing.screen,
+        title: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            _Demo(sign: sign),
-            const SizedBox(height: AppSpacing.xl),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Semantics(
-                        header: true,
-                        child: Text(
-                          sign.displayText,
-                          style: theme.textTheme.headlineMedium,
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.xs),
-                      Text(
-                        'Spoken as "${sign.spokenText}"',
-                        style: theme.textTheme.bodyLarge,
-                      ),
-                      const SizedBox(height: AppSpacing.xs),
-                      Text(
-                        '${sign.category.label} · ${sign.handsLabel}',
-                        style: theme.textTheme.bodySmall,
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.md),
-                IconButton.filledTonal(
-                  tooltip: 'Hear "${sign.spokenText}"',
+            _Fit(
+              child: FilledButton.icon(
+                style: pill,
+                onPressed: () => Navigator.of(context).maybePop(),
+                icon: const Icon(Icons.arrow_back_rounded),
+                label: const Text('Back'),
+              ),
+            ),
+            _Fit(
+              child: Semantics(
+                button: true,
+                label: 'Hear "${sign.spokenText}"',
+                onTap: onHear,
+                excludeSemantics: true,
+                child: FilledButton.icon(
+                  style: pill,
+                  onPressed: onHear,
                   icon: const Icon(Icons.volume_up_rounded),
-                  onPressed: () {
-                    final services = AppScope.of(context);
-                    unawaited(
-                      services.tts.speak(
-                        sign.spokenText,
-                        rate: services.settings.ttsRate,
-                        pitch: services.settings.ttsPitch,
-                      ),
-                    );
-                  },
-                ),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.xl),
-            FilledButton.icon(
-              onPressed: () => PracticeScreen.open(context, sign),
-              icon: const Icon(Icons.fitness_center_rounded),
-              label: const Text('Practise this sign'),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            _PracticeCount(signId: sign.id),
-            const SizedBox(height: AppSpacing.section),
-            const SectionHeader(title: 'How to sign'),
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.lg),
-                child: Column(
-                  children: [
-                    for (var i = 0; i < sign.steps.length; i++) ...[
-                      if (i > 0) const SizedBox(height: AppSpacing.md),
-                      _Step(number: i + 1, text: sign.steps[i]),
-                    ],
-                  ],
+                  label: const Text('Hear it'),
                 ),
               ),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Shrinks a bar button a little when both do not fit side by side.
+class _Fit extends StatelessWidget {
+  const _Fit({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Flexible(
+    child: FittedBox(fit: BoxFit.scaleDown, child: child),
+  );
+}
+
+/// The scrolling part of the page.
+class _Page extends StatelessWidget {
+  const _Page({required this.sign, required this.demo, required this.loading});
+
+  /// The signer's share of the height, within the widths below.
+  static const double _signerShare = 0.32;
+  static const double _widest = 1.65;
+  static const double _tallest = 1.1;
+
+  final SignEntry sign;
+
+  /// Null while loading, or if the recordings cannot be read: the words
+  /// are still there.
+  final SignDemo? demo;
+  final bool loading;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final demo = this.demo;
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = (constraints.maxWidth - AppSpacing.screen * 2).clamp(
+          0.0,
+          SignDetailScreen._maxWidth,
+        );
+        final side = (constraints.maxWidth - width) / 2;
+        final aspectRatio = (width / (constraints.maxHeight * _signerShare))
+            .clamp(_tallest, _widest);
+
+        return ListView(
+          padding: EdgeInsets.fromLTRB(side, 0, side, AppSpacing.xxl),
+          children: [
+            Semantics(
+              header: true,
+              child: Text(
+                sign.displayText,
+                style: theme.textTheme.headlineMedium,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            if (demo != null)
+              SignDemoView(
+                signId: sign.id,
+                demo: demo,
+                signName: sign.displayText,
+                aspectRatio: aspectRatio,
+              )
+            else if (loading)
+              AspectRatio(aspectRatio: aspectRatio),
+            const SizedBox(height: AppSpacing.lg),
+            for (final (i, step) in sign.steps.indexed) ...[
+              if (i > 0) const SizedBox(height: AppSpacing.md),
+              SignStepRow(
+                number: i + 1,
+                step: step,
+                tint: SignTints.forSign(sign.id),
+                demo: demo,
+              ),
+            ],
+            if (sign.hands == 2) ...[
+              const SizedBox(height: AppSpacing.md),
+              Text(
+                'The pictures show one hand. Use both.',
+                style: theme.textTheme.bodyLarge,
+              ),
+            ],
+            const SizedBox(height: AppSpacing.xl),
+            _PracticeCount(signId: sign.id),
             const SizedBox(height: AppSpacing.section),
             const SectionHeader(title: 'What the camera looks for'),
             Card(
@@ -135,76 +250,14 @@ class SignDetailScreen extends StatelessWidget {
                     label: 'Movement',
                     value: sign.movement,
                   ),
+                  const Divider(indent: 56),
+                  const _Feature(
+                    icon: Icons.pause_rounded,
+                    label: 'Start and finish',
+                    value: 'Hands resting at your sides',
+                  ),
                 ],
               ),
-            ),
-            const SizedBox(height: AppSpacing.xxl),
-            DecoratedBox(
-              decoration: BoxDecoration(
-                color: colors.primaryContainer,
-                borderRadius: BorderRadius.circular(AppRadius.lg),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.lg),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(
-                      Icons.tips_and_updates_outlined,
-                      color: colors.onPrimaryContainer,
-                    ),
-                    const SizedBox(width: AppSpacing.md),
-                    Expanded(
-                      child: Text(
-                        'Start and finish with your hands resting at your '
-                        'sides. The pause tells SignVoice where the sign '
-                        'begins and ends.',
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: colors.onPrimaryContainer,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// The 3D signer making the sign, with its source line. Keeps the space
-/// while the recordings load so the page does not jump; nothing if this
-/// sign has none.
-class _Demo extends StatelessWidget {
-  const _Demo({required this.sign});
-
-  final SignEntry sign;
-
-  @override
-  Widget build(BuildContext context) {
-    return FutureBuilder(
-      future: SignDemoAssets.load(DefaultAssetBundle.of(context)),
-      builder: (context, snapshot) {
-        if (snapshot.connectionState != ConnectionState.done) {
-          return const AspectRatio(aspectRatio: 1);
-        }
-        final demo = snapshot.data?[sign.id];
-        if (demo == null) return const SizedBox.shrink();
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            SignDemoView(
-              signId: sign.id,
-              demo: demo,
-              signName: sign.displayText,
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              'Drag to turn the signer.',
-              style: Theme.of(context).textTheme.bodySmall,
             ),
           ],
         );
@@ -213,60 +266,7 @@ class _Demo extends StatelessWidget {
   }
 }
 
-/// Numbered instruction line.
-class _Step extends StatelessWidget {
-  const _Step({required this.number, required this.text});
-
-  final int number;
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-
-    return Semantics(
-      label: 'Step $number: $text',
-      excludeSemantics: true,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox.square(
-            dimension: 28,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: colors.primary,
-                shape: BoxShape.circle,
-              ),
-              child: Center(
-                child: Text(
-                  '$number',
-                  style: theme.textTheme.labelMedium?.copyWith(
-                    color: colors.onPrimary,
-                  ),
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.only(top: 3),
-              child: Text(
-                text,
-                style: theme.textTheme.bodyLarge?.copyWith(
-                  color: colors.onSurface,
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// One of handshape, location or movement.
+/// One thing the recogniser looks for.
 class _Feature extends StatelessWidget {
   const _Feature({
     required this.icon,
@@ -303,15 +303,11 @@ class _PracticeCount extends StatelessWidget {
         future: practice.successCounts(),
         builder: (context, snapshot) {
           final count = snapshot.data?[signId] ?? 0;
-          return Text(
-            switch (count) {
-              0 => 'Not practised yet',
-              1 => 'Signed correctly once in practice',
-              _ => 'Signed correctly $count times in practice',
-            },
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.bodySmall,
-          );
+          return Text(switch (count) {
+            0 => 'Not practised yet',
+            1 => 'Signed correctly once in practice',
+            _ => 'Signed correctly $count times in practice',
+          }, style: Theme.of(context).textTheme.bodyMedium);
         },
       ),
     );

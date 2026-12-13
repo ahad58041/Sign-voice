@@ -103,8 +103,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(SignDetailScreen), findsOneWidget);
-    expect(find.text('How to sign'), findsOneWidget);
-    expect(find.text('What the camera looks for'), findsOneWidget);
+    expect(find.text('Fingertips on your chin'), findsOneWidget);
+    expect(find.text('Try it'), findsOneWidget);
   });
 
   testWidgets('back on another tab returns to Home', (tester) async {
@@ -171,10 +171,7 @@ void main() {
     unawaited(SignDetailScreen.open(navigator.context, sign));
     await tester.pumpAndSettle();
 
-    // The button sits under the 3D signer.
-    final hear = find.byTooltip('Hear "${sign.spokenText}"');
-    await tester.scrollUntilVisible(hear, 200);
-    await tester.tap(hear);
+    await tester.tap(find.text('Hear it'));
     await tester.pump();
 
     expect((services.tts as SilentTtsService).spoken, [sign.spokenText]);
