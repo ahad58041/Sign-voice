@@ -662,6 +662,38 @@ rule applies (user decision, 6 Dec 2026, plan 16.2):
 GitHub is allowed; the no-cloud rule in section 10 is about
 Anthropic-hosted storage.
 
+### Second laptop
+
+Abdul Mateen's laptop, checked 13 Dec 2026. It cannot build the project
+yet; what is missing is listed at the end.
+
+- Windows 11 Pro (build 26300), Core i7-8650U, 8 GB RAM, about 45 GB free
+  on C:. The clone is at `C:\Users\USER\mobile-project`, outside OneDrive
+  so that syncing does not lock build files.
+- Flutter 3.29.0 stable with Dart 3.7.0, in `C:\Users\USER\Downloads\flutter`.
+  Too old: `pubspec.yaml` needs Dart 3.13.0 or newer.
+- A separate Dart SDK from winget is also on PATH, after Flutter's `dart`.
+- Android SDK at `%LOCALAPPDATA%\Android\Sdk`: platform 37.0 only (no 36),
+  build-tools 36.0.0, NDK 26.3.11579264, platform-tools, cmdline-tools.
+  `flutter doctor` reports the licence status as unknown. `adb` is not on
+  PATH; use the one in the SDK's `platform-tools`.
+- JDK: Flutter uses the JDK 25 bundled with Android Studio 2026.1.4. The
+  `java` on PATH is 17.0.12. No JDK 21.
+- Python 3.12.3 and 3.13 (`py -3.12` and `py -3`; plain `python` is 3.12.3).
+  No `uv` and no `ml/.venv`.
+- Node 24.18, Chrome in the usual place. No `pdftotext`, `scrcpy` or `gh`.
+- Test phone: none connected yet, so no model or adb serial to record.
+- `signvoice/android/gradle.properties` gives Gradle up to 8 GB of heap,
+  which is all the RAM here; watch memory on the first Android build.
+
+`tools/check.ps1` on 13 Dec 2026: failed at its first step (`flutter
+analyze`), because Dart 3.7.0 cannot resolve the packages. Nothing after
+that step ran.
+
+Missing: Flutter 3.47.0, SDK platform 36, NDK 28.2.13676358, JDK 21,
+accepted SDK licences, and `ml/.venv` (the last step of `tools/check.ps1`
+fails without it, so it is needed even for app-only work).
+
 ## 10. User preferences (also in the global CLAUDE.md)
 
 These bind every Claude session in this repository, on either team
