@@ -33,7 +33,7 @@ class TranslationTile extends StatelessWidget {
         : clockTime(record.createdAt);
     final category = sign?.category.label;
     final delete = onDelete;
-    final tint = SignTints.forSign(record.signId, Theme.of(context).brightness);
+    final tint = SignTints.forSign(record.signId);
 
     return Card(
       margin: EdgeInsets.zero,

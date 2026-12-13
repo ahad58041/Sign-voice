@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:signvoice/core/theme/app_colors.dart';
 
-/// One pastel tint: a container colour, text on it, and accent text on it.
+/// One folder colour: the folder, text on it, and secondary text on it.
 @immutable
 class SignTint {
   /// Creates a tint.
@@ -12,73 +12,45 @@ class SignTint {
     required this.accent,
   });
 
-  /// Tile background.
+  /// Folder or tile background.
   final Color container;
 
   /// Main text and icons on [container].
   final Color onContainer;
 
-  /// Secondary text (eyebrows, captions) on [container].
+  /// Secondary text (captions) on [container].
   final Color accent;
 }
 
-/// Gives every sign one tint wherever it appears: Home tiles, recent
-/// translations and History (plan 14.13). The sign's name is always shown
-/// next to the colour, so colour is never the only clue.
+/// Gives every sign one folder colour wherever it appears (plan 14.14). The
+/// sign's name is always shown next to the colour, so colour is never the
+/// only clue. The folders are the same in the light and the dark theme.
 abstract final class SignTints {
-  static const SignTint roseLight = SignTint(
-    container: AppColors.roseLight,
-    onContainer: AppColors.onRoseLight,
-    accent: AppColors.roseAccentLight,
+  static const SignTint blue = SignTint(
+    container: AppColors.blue,
+    onContainer: AppColors.onBlue,
+    accent: AppColors.blueAccent,
   );
-  static const SignTint skyLight = SignTint(
-    container: AppColors.skyLight,
-    onContainer: AppColors.onSkyLight,
-    accent: AppColors.skyAccentLight,
+  static const SignTint sage = SignTint(
+    container: AppColors.sage,
+    onContainer: AppColors.onSage,
+    accent: AppColors.sageAccent,
   );
-  static const SignTint lilacLight = SignTint(
-    container: AppColors.lilacLight,
-    onContainer: AppColors.onLilacLight,
-    accent: AppColors.lilacAccentLight,
+  static const SignTint paper = SignTint(
+    container: AppColors.paper,
+    onContainer: AppColors.onPaper,
+    accent: AppColors.teal,
   );
-  static const SignTint peachLight = SignTint(
-    container: AppColors.peachLight,
-    onContainer: AppColors.onPeachLight,
-    accent: AppColors.peachAccentLight,
-  );
-  static const SignTint roseDark = SignTint(
-    container: AppColors.roseDark,
-    onContainer: AppColors.onRoseDark,
-    accent: AppColors.roseAccentDark,
-  );
-  static const SignTint skyDark = SignTint(
-    container: AppColors.skyDark,
-    onContainer: AppColors.onSkyDark,
-    accent: AppColors.skyAccentDark,
-  );
-  static const SignTint lilacDark = SignTint(
-    container: AppColors.lilacDark,
-    onContainer: AppColors.onLilacDark,
-    accent: AppColors.lilacAccentDark,
-  );
-  static const SignTint peachDark = SignTint(
-    container: AppColors.peachDark,
-    onContainer: AppColors.onPeachDark,
-    accent: AppColors.peachAccentDark,
+  static const SignTint teal = SignTint(
+    container: AppColors.teal,
+    onContainer: AppColors.onTeal,
+    accent: AppColors.tealAccent,
   );
 
-  /// The four tints of each theme, in the order rose, sky, lilac, peach.
-  static const List<SignTint> light = [
-    roseLight,
-    skyLight,
-    lilacLight,
-    peachLight,
-  ];
+  /// The four folder colours, in the order they repeat down a stack.
+  static const List<SignTint> all = [blue, sage, paper, teal];
 
-  /// See [light].
-  static const List<SignTint> dark = [roseDark, skyDark, lilacDark, peachDark];
-
-  /// Index into [light] or [dark] for each catalogue sign.
+  /// Index into [all] for each catalogue sign, in catalogue order.
   static const Map<String, int> _bySign = {
     'hello': 0,
     'thank_you': 1,
@@ -90,15 +62,13 @@ abstract final class SignTints {
     'sick': 3,
   };
 
-  /// The tint of the sign [id] in the theme of [brightness].
+  /// The tint of the sign [id].
   ///
   /// An id that is not in the catalogue (a history row from an older model)
   /// gets a stable tint from its characters. The sum of UTF-16 code units
   /// is used instead of `String.hashCode`, which may differ between the
   /// phone and the web build.
-  static SignTint forSign(String id, Brightness brightness) {
-    final tints = brightness == Brightness.dark ? dark : light;
-    final index = _bySign[id] ?? id.codeUnits.fold<int>(0, (a, b) => a + b) % 4;
-    return tints[index];
+  static SignTint forSign(String id) {
+    return all[_bySign[id] ?? id.codeUnits.fold<int>(0, (a, b) => a + b) % 4];
   }
 }

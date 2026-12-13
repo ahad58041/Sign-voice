@@ -10,24 +10,24 @@ import 'package:signvoice/features/library/presentation/widgets/sign_list_tile.d
 ///
 /// The catalogue is bundled, so there is no loading or error state; the
 /// empty state covers a filter that matches nothing.
-class LibraryScreen extends StatefulWidget {
-  const LibraryScreen({super.key});
+class LibraryScreen extends StatelessWidget {
+  const LibraryScreen({
+    super.key,
+    required this.category,
+    required this.onCategory,
+  });
 
-  @override
-  State<LibraryScreen> createState() => _LibraryScreenState();
-}
-
-class _LibraryScreenState extends State<LibraryScreen> {
   /// Selected filter; null means all signs.
-  SignCategory? _category;
+  final SignCategory? category;
+  final ValueChanged<SignCategory?> onCategory;
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final category = _category;
-    final signs = category == null
+    final filter = category;
+    final signs = filter == null
         ? SignCatalogue.all
-        : SignCatalogue.inCategory(category);
+        : SignCatalogue.inCategory(filter);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Sign library')),
@@ -49,14 +49,14 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 label: 'All',
                 count: SignCatalogue.length,
                 selected: category == null,
-                onSelected: () => setState(() => _category = null),
+                onSelected: () => onCategory(null),
               ),
               for (final option in SignCategory.values)
                 _FilterChip(
                   label: option.label,
                   count: SignCatalogue.inCategory(option).length,
                   selected: category == option,
-                  onSelected: () => setState(() => _category = option),
+                  onSelected: () => onCategory(option),
                 ),
             ],
           ),

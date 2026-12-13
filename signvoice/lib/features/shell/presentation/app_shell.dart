@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:signvoice/features/history/presentation/history_screen.dart';
 import 'package:signvoice/features/home/presentation/home_screen.dart';
+import 'package:signvoice/features/library/domain/sign_catalogue.dart';
 import 'package:signvoice/features/library/presentation/library_screen.dart';
 import 'package:signvoice/features/settings/presentation/settings_screen.dart';
 
@@ -25,6 +26,16 @@ class AppShell extends StatefulWidget {
 class _AppShellState extends State<AppShell> {
   int _currentIndex = AppShell.homeTab;
 
+  /// The Library's filter, kept here so a folder on Home can set it.
+  SignCategory? _category;
+
+  void _openCategory(SignCategory category) {
+    setState(() {
+      _category = category;
+      _currentIndex = AppShell.libraryTab;
+    });
+  }
+
   void selectTab(int index) {
     if (index == _currentIndex) return;
     setState(() => _currentIndex = index);
@@ -42,17 +53,17 @@ class _AppShellState extends State<AppShell> {
           index: _currentIndex,
           children: [
             for (final (i, tab) in [
-              HomeScreen(
-                onOpenLibrary: () => selectTab(AppShell.libraryTab),
-                onOpenHistory: () => selectTab(AppShell.historyTab),
+              HomeScreen(onOpenCategory: _openCategory),
+              LibraryScreen(
+                category: _category,
+                onCategory: (value) => setState(() => _category = value),
               ),
-              const LibraryScreen(),
               const HistoryScreen(),
               SettingsScreen(
                 onOpenLibrary: () => selectTab(AppShell.libraryTab),
               ),
             ].indexed)
-              // Hidden tabs stay built but stop animating (the 3D signer on
+              // Hidden tabs stay built but stop animating (the hand on
               // Home would otherwise keep drawing behind other tabs).
               TickerMode(enabled: i == _currentIndex, child: tab),
           ],

@@ -3,25 +3,27 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import 'package:signvoice/core/theme/hand_colors.dart';
-import 'package:signvoice/features/recognition/domain/hand_topology.dart';
+import 'package:signvoice/core/widgets/printed_hand.dart';
 
-/// A hand as MediaPipe sees it, 21 landmarks joined by the hand connections
-/// inside camera viewfinder corners, that keeps moving: it closes into a
-/// fist, gives a thumbs up, points, makes a V, "I love you" and OK, and
-/// turns slowly in 3D the whole time.
+/// A drawn hand with sound rings behind it that keeps moving: it closes into
+/// a fist, gives a thumbs up, points, makes a V, "I love you" and OK, and
+/// turns slowly in 3D the whole time. Its sleeve runs off the bottom edge.
 ///
-/// It explains the idea of the app (the camera tracks points on the hand)
-/// without stock photos. Decorative, so it is hidden from screen readers;
+/// It shows the idea of the app (signs becoming sound) without stock photos. Decorative, so it is hidden from screen readers;
 /// the surrounding text carries the meaning. With reduced motion it shows
 /// the open hand, still.
 class HandLandmarksIllustration extends StatefulWidget {
   const HandLandmarksIllustration({
     super.key,
-    this.colors = HandIllustrationColors.onInk,
+    this.colors = HandIllustrationColors.mid,
+    this.ring,
   });
 
-  /// The hand's colours; their ground must equal the panel behind it.
+  /// The hand's skin tone.
   final HandIllustrationColors colors;
+
+  /// Colour of the sound rings; none are drawn if null.
+  final Color? ring;
 
   /// One run through all the hand shapes.
   static const Duration cycle = Duration(milliseconds: 12000);
@@ -36,9 +38,6 @@ class HandLandmarksIllustration extends StatefulWidget {
   State<HandLandmarksIllustration> createState() =>
       _HandLandmarksIllustrationState();
 }
-
-/// A landmark in hand space.
-typedef HandPoint = ({double x, double y, double z});
 
 class _HandLandmarksIllustrationState extends State<HandLandmarksIllustration>
     with SingleTickerProviderStateMixin {
@@ -70,7 +69,7 @@ class _HandLandmarksIllustrationState extends State<HandLandmarksIllustration>
     return ExcludeSemantics(
       child: RepaintBoundary(
         child: CustomPaint(
-          painter: _HandPainter(_clock, widget.colors),
+          painter: _HandPainter(_clock, widget.colors, widget.ring),
           size: Size.infinite,
         ),
       ),
@@ -253,230 +252,87 @@ abstract final class _HandModel {
 }
 
 class _HandPainter extends CustomPainter {
-  _HandPainter(this.clock, this.colors) : super(repaint: clock);
+  _HandPainter(this.clock, this.colors, this.ring) : super(repaint: clock);
 
   final Animation<double> clock;
   final HandIllustrationColors colors;
-
-  static const List<(int, int)> _connections = HandTopology.connections;
-  static const List<int> _fingertips = HandTopology.fingertips;
+  final Color? ring;
 
   /// Camera distance for the perspective, in hand lengths.
   static const double _eye = 3.2;
 
+  /// Wrist to fingertip is about 0.8 of this, so the hand and a little of
+  /// its sleeve fill the height.
+  static const double _handShare = 1.08;
+
   @override
   void paint(Canvas canvas, Size size) {
-    _paintCorners(canvas, size);
-
     final t = clock.value;
-    final hand = _HandModel.landmarks(t);
-
     // The slow turn: side to side, a little nod, and a gentle bob, on
     // periods that do not line up with the shape cycle.
     final turns = 2 * math.pi * t;
-    final yaw = 0.55 * math.sin(turns * 2);
-    final pitch = 0.18 * math.sin(turns * 3 + 1);
+    final yaw = 0.4 * math.sin(turns * 2);
+    final pitch = 0.12 * math.sin(turns * 3 + 1);
     final cy = math.cos(yaw), sy = math.sin(yaw);
     final cp = math.cos(pitch), sp = math.sin(pitch);
-    // Turn about the middle of the hand, not the wrist.
-    const pivot = 0.4;
-    final turned = [
-      for (final p in hand)
+
+    final side = math.min(size.height * _handShare, size.width * 0.95);
+    final wrist = Offset(
+      size.width / 2,
+      size.height * 0.9 + side * 0.012 * math.sin(turns * 4),
+    );
+    _paintRings(canvas, size, wrist - Offset(0, side * 0.4));
+
+    final points = [
+      for (final p in _HandModel.landmarks(t))
         () {
-          final x1 = p.x * cy + p.z * sy;
+          final x = p.x * cy + p.z * sy;
           final z1 = -p.x * sy + p.z * cy;
-          final y0 = p.y - pivot;
-          final y2 = y0 * cp - z1 * sp;
-          final z2 = y0 * sp + z1 * cp;
-          return (x: x1, y: y2, z: z2);
+          final y = p.y * cp - z1 * sp;
+          final z = p.y * sp + z1 * cp;
+          final scale = _eye / (_eye - z) * side;
+          return (
+            x: wrist.dx + x * scale,
+            y: wrist.dy - y * scale,
+            z: z * side,
+          );
         }(),
     ];
-
-    final side = size.shortestSide * 0.82;
-    final centre = Offset(
-      size.width / 2,
-      size.height / 2 + side * 0.03 * math.sin(turns * 4),
+    canvas
+      ..save()
+      ..clipRect(Offset.zero & size);
+    PrintedHand.paint(
+      canvas,
+      points,
+      colors: colors,
+      elbow: Offset(points.first.x + side * 0.02, size.height * 2),
+      sleeveLength: size.height,
     );
-    double depthScale(double z) => _eye / (_eye - z);
-    Offset place(HandPoint p) {
-      final s = depthScale(p.z) * side;
-      return centre + Offset(p.x * s, -p.y * s);
-    }
-
-    // The palm is a solid plate. Whatever lies on the far side of it from
-    // the viewer is drawn first and hidden by it; the rest is drawn after,
-    // nearest last. Every colour is opaque (mixed with the panel colour
-    // instead of made transparent), so a near finger always covers a far
-    // one and nothing shows through.
-    final palmCorners = [for (final i in _palm) turned[i]];
-    final normal = _palmNormal(palmCorners);
-    final origin = palmCorners.first;
-    const viewer = (x: 0.0, y: 0.0, z: _eye);
-    final viewerSide = _side(normal, origin, viewer);
-    bool inFront(HandPoint p) =>
-        _side(normal, origin, p) * viewerSide >= -_onPalm;
-
-    final items = <(double, bool, void Function())>[];
-    for (final (from, to) in _connections) {
-      final a = turned[from], b = turned[to];
-      final mid = (x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, z: (a.z + b.z) / 2);
-      items.add((
-        mid.z,
-        inFront(mid),
-        () {
-          final from = place(a), to = place(b);
-          final scale = side * depthScale(mid.z);
-          // The finger itself: a solid rounded band as wide as a finger, so
-          // a near finger covers the ones behind it.
-          canvas
-            ..drawLine(
-              from,
-              to,
-              Paint()
-                ..color = _solid(colors.bone, _fade(mid.z, 0.38))
-                ..strokeWidth = scale * _fingerWidth
-                ..strokeCap = StrokeCap.round,
-            )
-            // The tracked bone down its middle.
-            ..drawLine(
-              from,
-              to,
-              Paint()
-                ..color = _solid(colors.bone, _fade(mid.z, 0.9))
-                ..strokeWidth = scale * 0.012
-                ..strokeCap = StrokeCap.round,
-            );
-        },
-      ));
-    }
-    for (var i = 0; i < turned.length; i++) {
-      final p = turned[i];
-      // Sort each point just above the nearest finger band that meets in
-      // it, so the bands of its own finger never hide it.
-      var key = p.z;
-      for (final (from, to) in _connections) {
-        if (from == i || to == i) {
-          key = math.max(key, (turned[from].z + turned[to].z) / 2);
-        }
-      }
-      items.add((
-        key + 0.001,
-        inFront(p),
-        () {
-          final c = place(p);
-          final r = side * 0.018 * depthScale(p.z);
-          if (_fingertips.contains(i)) {
-            canvas
-              ..drawCircle(
-                c,
-                r * 2.4,
-                // A faint glow, the one see-through mark: it only tints.
-                Paint()
-                  ..color = colors.bone.withValues(alpha: _fade(p.z, 0.22)),
-              )
-              ..drawCircle(
-                c,
-                r * 1.25,
-                Paint()..color = _solid(colors.bone, _fade(p.z, 1)),
-              );
-          } else {
-            canvas.drawCircle(
-              c,
-              r,
-              Paint()..color = _solid(colors.joint, _fade(p.z, 1)),
-            );
-          }
-        },
-      ));
-    }
-
-    void drawAll(bool front) {
-      final group = items.where((item) => item.$2 == front).toList()
-        ..sort((a, b) => a.$1.compareTo(b.$1));
-      for (final item in group) {
-        item.$3();
-      }
-    }
-
-    drawAll(false);
-    // The palm itself, a little brighter when its inside faces the viewer.
-    final facing = (normal.z.abs()).clamp(0.0, 1.0);
-    canvas.drawPath(
-      Path()..addPolygon([for (final p in palmCorners) place(p)], true),
-      Paint()
-        ..color = _solid(colors.bone, 0.2 + 0.12 * facing)
-        ..style = PaintingStyle.fill,
-    );
-    drawAll(true);
+    canvas.restore();
   }
 
-  /// Width of a finger, in the same units as the bone lengths (a finger is
-  /// about a fifth as wide as it is long).
-  static const double _fingerWidth = 0.055;
-
-  /// Wrist, thumb base and the four knuckles: the outline of the palm.
-  static const List<int> _palm = [0, 1, 5, 9, 13, 17];
-
-  /// How far behind the palm plane a point may sit and still be drawn over
-  /// it (the knuckles and palm edges lie on the plane).
-  static const double _onPalm = 0.02;
-
-  static HandPoint _palmNormal(List<HandPoint> c) {
-    // Average of the fan of triangles from the wrist (Newell's method).
-    var x = 0.0, y = 0.0, z = 0.0;
-    for (var i = 0; i < c.length; i++) {
-      final a = c[i], b = c[(i + 1) % c.length];
-      x += (a.y - b.y) * (a.z + b.z);
-      y += (a.z - b.z) * (a.x + b.x);
-      z += (a.x - b.x) * (a.y + b.y);
+  void _paintRings(Canvas canvas, Size size, Offset centre) {
+    final color = ring;
+    if (color == null) return;
+    canvas
+      ..save()
+      ..clipRect(Offset.zero & size);
+    for (var i = 0; i < 5; i++) {
+      canvas.drawCircle(
+        centre,
+        size.height * (0.36 + i * 0.115),
+        Paint()
+          ..color = color.withValues(alpha: 1 - i * 0.16)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 9 - i * 1.3,
+      );
     }
-    final l = math.sqrt(x * x + y * y + z * z);
-    return l == 0 ? (x: 0, y: 0, z: 1) : (x: x / l, y: y / l, z: z / l);
-  }
-
-  /// Signed distance of [p] from the plane through [o] with normal [n].
-  static double _side(HandPoint n, HandPoint o, HandPoint p) =>
-      n.x * (p.x - o.x) + n.y * (p.y - o.y) + n.z * (p.z - o.z);
-
-  /// [colour] at strength [amount] over the panel, fully opaque.
-  Color _solid(Color colour, double amount) =>
-      Color.lerp(colors.ground, colour, amount)!;
-
-  /// Points further from the viewer are drawn a little dimmer.
-  static double _fade(double z, double amount) =>
-      amount * (0.62 + 0.38 * ((z + 0.35) / 0.7).clamp(0.0, 1.0));
-
-  void _paintCorners(Canvas canvas, Size size) {
-    final inset = size.shortestSide * 0.08;
-    final arm = size.shortestSide * 0.12;
-    final paint = Paint()
-      ..color = colors.corner.withValues(alpha: 0.55)
-      ..strokeWidth = 2
-      ..strokeCap = StrokeCap.round
-      ..style = PaintingStyle.stroke;
-
-    final left = inset;
-    final top = inset;
-    final right = size.width - inset;
-    final bottom = size.height - inset;
-
-    final path = Path()
-      ..moveTo(left, top + arm)
-      ..lineTo(left, top)
-      ..lineTo(left + arm, top)
-      ..moveTo(right - arm, top)
-      ..lineTo(right, top)
-      ..lineTo(right, top + arm)
-      ..moveTo(right, bottom - arm)
-      ..lineTo(right, bottom)
-      ..lineTo(right - arm, bottom)
-      ..moveTo(left + arm, bottom)
-      ..lineTo(left, bottom)
-      ..lineTo(left, bottom - arm);
-    canvas.drawPath(path, paint);
+    canvas.restore();
   }
 
   @override
   bool shouldRepaint(_HandPainter oldDelegate) =>
-      oldDelegate.clock != clock || oldDelegate.colors != colors;
+      oldDelegate.clock != clock ||
+      oldDelegate.colors != colors ||
+      oldDelegate.ring != ring;
 }

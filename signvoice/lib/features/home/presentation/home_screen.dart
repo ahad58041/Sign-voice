@@ -1,316 +1,336 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
-import 'package:signvoice/core/app_scope.dart';
+import 'package:signvoice/core/constants/app_info.dart';
 import 'package:signvoice/core/constants/app_spacing.dart';
-import 'package:signvoice/core/services/settings_store.dart';
 import 'package:signvoice/core/theme/app_palette.dart';
 import 'package:signvoice/core/theme/sign_tints.dart';
 import 'package:signvoice/core/widgets/brand_mark.dart';
-import 'package:signvoice/core/widgets/section_header.dart';
-import 'package:signvoice/features/home/presentation/widgets/home_greeting.dart';
-import 'package:signvoice/features/home/presentation/widgets/home_header.dart';
-import 'package:signvoice/features/home/presentation/widgets/recent_translations.dart';
-import 'package:signvoice/features/home/presentation/widgets/sign_of_the_day_card.dart';
-import 'package:signvoice/features/home/presentation/widgets/signs_preview.dart';
+import 'package:signvoice/core/widgets/hand_landmarks_illustration.dart';
+import 'package:signvoice/features/home/presentation/widgets/home_folders.dart';
 import 'package:signvoice/features/library/domain/sign_catalogue.dart';
 import 'package:signvoice/features/library/presentation/sign_detail_screen.dart';
 import 'package:signvoice/features/settings/presentation/help_screen.dart';
 import 'package:signvoice/features/translate/presentation/live_translate_screen.dart';
 
-/// Dashboard tab, as a pastel bento (plan 14.13): greeting, the hero with
-/// the animated hand and the main action, today's sign and the app's
-/// status, the supported signs and recent translations.
-///
-/// Every number shown comes from the catalogue or the history repository;
-/// nothing is invented (plan 14.10).
+/// Home tab (plan 14.14): the moving hand rising out of a stack of folders,
+/// and one main action below it that nothing covers.
 class HomeScreen extends StatelessWidget {
-  const HomeScreen({
-    super.key,
-    required this.onOpenLibrary,
-    required this.onOpenHistory,
-  });
+  const HomeScreen({super.key, required this.onOpenCategory});
 
-  /// Switches the shell to the Library tab.
-  final VoidCallback onOpenLibrary;
+  /// Opens the Library tab on a category.
+  final ValueChanged<SignCategory> onOpenCategory;
 
-  /// Switches the shell to the History tab.
-  final VoidCallback onOpenHistory;
+  /// Above this text scale the folder tabs no longer fit their words, so
+  /// the folders become plain buttons under each other.
+  static const double _listAboveScale = 1.3;
 
   @override
   Widget build(BuildContext context) {
-    final now = DateTime.now();
-    final todaysSign = SignCatalogue.signOfTheDay(now);
+    final sign = SignCatalogue.signOfTheDay(DateTime.now());
+    void openSign() => SignDetailScreen.open(context, sign);
+    final largeText =
+        MediaQuery.textScalerOf(context).scale(16) / 16 > _listAboveScale;
 
     return Scaffold(
       appBar: AppBar(
+        toolbarHeight: 72,
+        titleSpacing: AppSpacing.screen,
         title: const _BrandTitle(),
-        actions: [
-          const _ThemeToggle(),
-          IconButton(
-            tooltip: 'How to sign clearly',
-            icon: const Icon(Icons.help_outline_rounded),
-            onPressed: () => HelpScreen.open(context),
-          ),
-          const SizedBox(width: AppSpacing.xs),
+        actions: const [
+          _HelpButton(),
+          SizedBox(width: AppSpacing.screen),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.only(
-          top: AppSpacing.md,
-          bottom: AppSpacing.xxxl,
-        ),
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _Edge(child: HomeGreeting(now: now)),
-          const SizedBox(height: AppSpacing.xl),
-          _Edge(
-            child: HomeHeader(onStart: () => LiveTranslateScreen.open(context)),
+          Expanded(
+            child: largeText
+                ? _LargeTextBody(
+                    sign: sign,
+                    onSign: openSign,
+                    onCategory: onOpenCategory,
+                  )
+                : _FolderBody(
+                    sign: sign,
+                    onSign: openSign,
+                    onCategory: onOpenCategory,
+                  ),
           ),
-          const SizedBox(height: AppSpacing.tileGap),
-          _Edge(
-            child: _TileRow(
-              first: SignOfTheDayCard(
-                sign: todaysSign,
-                onTap: () => SignDetailScreen.open(context, todaysSign),
-              ),
-              second: _StatusTile(onTap: onOpenLibrary),
+          Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.screen,
+              vertical: AppSpacing.md,
+            ),
+            child: _StartButton(
+              onPressed: () => LiveTranslateScreen.open(context),
             ),
           ),
-          const SizedBox(height: AppSpacing.section),
-          _Edge(
-            child: SectionHeader(
-              title: 'Signs you can use',
-              actionLabel: 'See all',
-              onAction: onOpenLibrary,
-            ),
-          ),
-          SignsPreview(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screen),
-            onSignTap: (sign) => SignDetailScreen.open(context, sign),
-          ),
-          const SizedBox(height: AppSpacing.section),
-          _Edge(
-            child: SectionHeader(
-              title: 'Recent translations',
-              actionLabel: 'See all',
-              onAction: onOpenHistory,
-            ),
-          ),
-          const _Edge(child: RecentTranslations()),
-          const SizedBox(height: AppSpacing.xxl),
-          const _Edge(child: _PrivacyNote()),
         ],
       ),
     );
   }
 }
 
-/// The screen's side padding; the sign row runs to the edges instead.
-class _Edge extends StatelessWidget {
-  const _Edge({required this.child});
+/// The hand with the folders over its sleeve. Fills the space there is, and
+/// scrolls on phones too short for it.
+class _FolderBody extends StatelessWidget {
+  const _FolderBody({
+    required this.sign,
+    required this.onSign,
+    required this.onCategory,
+  });
 
-  final Widget child;
+  static const double _minHeight = 430;
+
+  final SignEntry sign;
+  final VoidCallback onSign;
+  final ValueChanged<SignCategory> onCategory;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screen),
-      child: child,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final height = math.max(constraints.maxHeight, _minHeight);
+        final folders = math.max<double>(236, height * 0.46);
+        return SingleChildScrollView(
+          child: SizedBox(
+            height: height,
+            child: Stack(
+              children: [
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  top: 0,
+                  height: height - folders + HomeFolders.behind + 24,
+                  child: const _MovingHand(),
+                ),
+                const Positioned(
+                  left: AppSpacing.screen,
+                  top: AppSpacing.sm,
+                  child: _Promise(),
+                ),
+                Positioned(
+                  left: AppSpacing.screen,
+                  right: AppSpacing.screen,
+                  bottom: 0,
+                  height: folders,
+                  child: HomeFolders(
+                    sign: sign,
+                    onSign: onSign,
+                    onCategory: onCategory,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }
 
-/// App bar title: the brand mark and the app name.
+/// The same content as plain buttons, for large text.
+class _LargeTextBody extends StatelessWidget {
+  const _LargeTextBody({
+    required this.sign,
+    required this.onSign,
+    required this.onCategory,
+  });
+
+  final SignEntry sign;
+  final VoidCallback onSign;
+  final ValueChanged<SignCategory> onCategory;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return ListView(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screen),
+      children: [
+        const _Promise(),
+        const SizedBox(height: AppSpacing.md),
+        _LargeButton(
+          title: sign.displayText,
+          caption: 'Sign of the day',
+          color: scheme.surface,
+          onColor: scheme.onSurface,
+          onTap: onSign,
+        ),
+        const SizedBox(height: AppSpacing.md),
+        _LargeButton(
+          title: SignCategory.greetings.label,
+          color: SignTints.blue.container,
+          onColor: SignTints.blue.onContainer,
+          onTap: () => onCategory(SignCategory.greetings),
+        ),
+        const SizedBox(height: AppSpacing.md),
+        _LargeButton(
+          title: SignCategory.needs.label,
+          color: SignTints.sage.container,
+          onColor: SignTints.sage.onContainer,
+          onTap: () => onCategory(SignCategory.needs),
+        ),
+        const SizedBox(height: 220, child: _MovingHand()),
+      ],
+    );
+  }
+}
+
+class _LargeButton extends StatelessWidget {
+  const _LargeButton({
+    required this.title,
+    required this.color,
+    required this.onColor,
+    required this.onTap,
+    this.caption,
+  });
+
+  final String title;
+  final String? caption;
+  final Color color;
+  final Color onColor;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final small = caption;
+    return MergeSemantics(
+      child: Semantics(
+        button: true,
+        child: Material(
+          color: color,
+          borderRadius: BorderRadius.circular(AppRadius.xl),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.xl),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (small != null)
+                    Text(
+                      small,
+                      style: textTheme.bodyMedium?.copyWith(color: onColor),
+                    ),
+                  Text(
+                    title,
+                    style: textTheme.titleLarge?.copyWith(color: onColor),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _MovingHand extends StatelessWidget {
+  const _MovingHand();
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      container: true,
+      label: 'Illustration: a moving hand.',
+      child: HandLandmarksIllustration(ring: AppPalette.of(context).ring),
+    );
+  }
+}
+
+/// What the app does, in four words.
+class _Promise extends StatelessWidget {
+  const _Promise();
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      header: true,
+      child: Text(
+        'Sign it.\nHear it.',
+        style: Theme.of(context).textTheme.titleLarge,
+      ),
+    );
+  }
+}
+
+/// App bar title: the logo and the app name.
 class _BrandTitle extends StatelessWidget {
   const _BrandTitle();
 
   @override
   Widget build(BuildContext context) {
-    return const Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        ExcludeSemantics(child: BrandMark()),
-        SizedBox(width: AppSpacing.md),
-        // Shrinks at very large text so the two action buttons still fit.
-        Flexible(
-          child: Text(
-            'SignVoice',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// Switches between light and dark. It stores the opposite of what is on
-/// screen as an explicit choice; "System" stays available in Settings.
-class _ThemeToggle extends StatelessWidget {
-  const _ThemeToggle();
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    return IconButton(
-      tooltip: isDark ? 'Switch to light mode' : 'Switch to dark mode',
-      icon: Icon(isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined),
-      onPressed: () => AppScope.of(context).settings.appearance = isDark
-          ? Appearance.light
-          : Appearance.dark,
-    );
-  }
-}
-
-/// Two bento tiles side by side at the same height, or stacked full width
-/// when the text is large (two narrow tiles at 2x text would overflow).
-class _TileRow extends StatelessWidget {
-  const _TileRow({required this.first, required this.second});
-
-  static const double _stackAboveScale = 1.3;
-
-  final Widget first;
-  final Widget second;
-
-  @override
-  Widget build(BuildContext context) {
-    if (MediaQuery.textScalerOf(context).scale(1) > _stackAboveScale) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          first,
-          const SizedBox(height: AppSpacing.tileGap),
-          second,
-        ],
-      );
-    }
-    return IntrinsicHeight(
+    // Shrinks at very large text so the help button still fits.
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerLeft,
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Expanded(child: first),
-          const SizedBox(width: AppSpacing.tileGap),
-          Expanded(child: second),
+          const ExcludeSemantics(child: BrandMark(size: 46)),
+          const SizedBox(width: AppSpacing.sm),
+          Text(
+            AppInfo.name,
+            style: Theme.of(context).textTheme.titleLarge
+                ?.copyWith(fontSize: 26, color: AppPalette.of(context).brand),
+          ),
         ],
       ),
     );
   }
 }
 
-/// Sky tile with what works right now: the number of signs (from the
-/// catalogue) and that it runs offline. Opens the Library.
-class _StatusTile extends StatelessWidget {
-  const _StatusTile({required this.onTap});
-
-  final VoidCallback onTap;
+class _HelpButton extends StatelessWidget {
+  const _HelpButton();
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final textTheme = theme.textTheme;
-    final tint = theme.brightness == Brightness.dark
-        ? SignTints.skyDark
-        : SignTints.skyLight;
-
-    return MergeSemantics(
-      child: Semantics(
-        button: true,
-        child: Material(
-          color: tint.container,
-          borderRadius: BorderRadius.circular(AppRadius.xl),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: onTap,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 128),
-              child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.lg),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Ready to use',
-                          style: textTheme.labelMedium?.copyWith(
-                            color: tint.accent,
-                          ),
-                        ),
-                        const SizedBox(height: AppSpacing.xs),
-                        Text(
-                          '${SignCatalogue.length} ASL signs',
-                          style: textTheme.titleMedium?.copyWith(
-                            color: tint.onContainer,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    DecoratedBox(
-                      decoration: ShapeDecoration(
-                        color: theme.colorScheme.surfaceContainerLowest,
-                        shape: const StadiumBorder(),
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.md,
-                          vertical: AppSpacing.xs + 2,
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.wifi_off_rounded,
-                              size: 16,
-                              color: tint.accent,
-                            ),
-                            const SizedBox(width: AppSpacing.xs + 2),
-                            Flexible(
-                              child: Text(
-                                'Works offline',
-                                style: textTheme.labelMedium?.copyWith(
-                                  color: tint.accent,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
+    final scheme = Theme.of(context).colorScheme;
+    return Center(
+      child: Tooltip(
+        message: 'How to sign clearly',
+        child: TextButton.icon(
+          onPressed: () => HelpScreen.open(context),
+          style: TextButton.styleFrom(
+            backgroundColor: scheme.surface,
+            foregroundColor: scheme.onSurface,
+            minimumSize: const Size(0, 52),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
+            shape: const StadiumBorder(),
           ),
+          icon: Icon(Icons.question_mark_rounded, color: scheme.onSurface),
+          label: const Text('Help'),
         ),
       ),
     );
   }
 }
 
-/// One-line reminder that nothing leaves the phone and there is no account.
-class _PrivacyNote extends StatelessWidget {
-  const _PrivacyNote();
+class _StartButton extends StatelessWidget {
+  const _StartButton({required this.onPressed});
+
+  final VoidCallback onPressed;
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final muted = AppPalette.of(context).textMuted;
-
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(Icons.lock_outline_rounded, size: 18, color: muted),
-        const SizedBox(width: AppSpacing.sm),
-        Expanded(
-          child: Text(
-            'Runs on this phone. No account, nothing uploaded.',
-            style: textTheme.bodySmall?.copyWith(color: muted),
-          ),
+    return FilledButton.icon(
+      onPressed: onPressed,
+      style: FilledButton.styleFrom(
+        minimumSize: const Size.fromHeight(68),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.xl),
         ),
-      ],
+        textStyle: Theme.of(context).textTheme.titleLarge
+            ?.copyWith(fontSize: 22),
+      ),
+      icon: const Icon(Icons.photo_camera_outlined, size: 28),
+      label: const Text('Start signing'),
     );
   }
 }

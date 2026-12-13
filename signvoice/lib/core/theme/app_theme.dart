@@ -6,38 +6,38 @@ import 'package:signvoice/core/theme/app_colors.dart';
 import 'package:signvoice/core/theme/app_palette.dart';
 import 'package:signvoice/core/theme/app_text_styles.dart';
 
-/// Global Material 3 themes for SignVoice: pastel bento, light and dark
-/// (plan 14.13).
+/// Global Material 3 themes for SignVoice: the folder design, light and
+/// dark (plan 14.14).
 ///
 /// Both are built once and cached, so a settings change never builds a new
 /// [ThemeData].
 abstract final class AppTheme {
   static const String fontFamily = 'Plus Jakarta Sans';
 
-  /// The light theme: ink on warm off-white.
+  /// The light theme: teal and ink on cream.
   static final ThemeData light = _build(_lightScheme, AppPalette.light);
 
-  /// The dark theme: soft near-black, raised surfaces are lighter.
+  /// The dark theme: yellow on forest green, raised surfaces are lighter.
   static final ThemeData dark = _build(_darkScheme, AppPalette.dark);
 
   static const ColorScheme _lightScheme = ColorScheme(
     brightness: Brightness.light,
-    primary: AppColors.ink,
-    onPrimary: AppColors.onDark,
-    primaryContainer: AppColors.lilacLight,
-    onPrimaryContainer: AppColors.onLilacLight,
-    secondary: AppColors.skyAccentLight,
-    onSecondary: AppColors.onDark,
-    secondaryContainer: AppColors.skyLight,
-    onSecondaryContainer: AppColors.onSkyLight,
-    tertiary: AppColors.roseAccentLight,
-    onTertiary: AppColors.onDark,
-    tertiaryContainer: AppColors.roseLight,
-    onTertiaryContainer: AppColors.onRoseLight,
+    primary: AppColors.teal,
+    onPrimary: AppColors.white,
+    primaryContainer: AppColors.sage,
+    onPrimaryContainer: AppColors.onSage,
+    secondary: AppColors.secondaryLight,
+    onSecondary: AppColors.white,
+    secondaryContainer: AppColors.blue,
+    onSecondaryContainer: AppColors.onBlue,
+    tertiary: AppColors.sageAccent,
+    onTertiary: AppColors.white,
+    tertiaryContainer: AppColors.sage,
+    onTertiaryContainer: AppColors.onSage,
     error: AppColors.lightError,
-    onError: AppColors.onDark,
-    errorContainer: AppColors.roseLight,
-    onErrorContainer: AppColors.onRoseLight,
+    onError: AppColors.white,
+    errorContainer: AppColors.errorTintLight,
+    onErrorContainer: AppColors.onErrorTintLight,
     surface: AppColors.lightSurface,
     onSurface: AppColors.lightTextPrimary,
     onSurfaceVariant: AppColors.lightTextSecondary,
@@ -48,9 +48,9 @@ abstract final class AppTheme {
     surfaceContainerHighest: AppColors.lightContainerHighest,
     outline: AppColors.lightOutline,
     outlineVariant: AppColors.lightOutlineVariant,
-    inverseSurface: AppColors.inkRaised,
+    inverseSurface: AppColors.ink,
     onInverseSurface: AppColors.darkTextPrimary,
-    inversePrimary: AppColors.lilacLight,
+    inversePrimary: AppColors.yellow,
     shadow: Colors.black,
     scrim: Colors.black,
     surfaceTint: Colors.transparent,
@@ -58,22 +58,22 @@ abstract final class AppTheme {
 
   static const ColorScheme _darkScheme = ColorScheme(
     brightness: Brightness.dark,
-    primary: AppColors.darkTextPrimary,
-    onPrimary: AppColors.darkBackground,
-    primaryContainer: AppColors.lilacDark,
-    onPrimaryContainer: AppColors.onLilacDark,
-    secondary: AppColors.skyAccentDark,
-    onSecondary: AppColors.ink,
-    secondaryContainer: AppColors.skyDark,
-    onSecondaryContainer: AppColors.onSkyDark,
-    tertiary: AppColors.roseAccentDark,
-    onTertiary: AppColors.ink,
-    tertiaryContainer: AppColors.roseDark,
-    onTertiaryContainer: AppColors.onRoseDark,
+    primary: AppColors.yellow,
+    onPrimary: AppColors.ink,
+    primaryContainer: AppColors.sage,
+    onPrimaryContainer: AppColors.onSage,
+    secondary: AppColors.blue,
+    onSecondary: AppColors.onBlue,
+    secondaryContainer: AppColors.blue,
+    onSecondaryContainer: AppColors.onBlue,
+    tertiary: AppColors.sage,
+    onTertiary: AppColors.onSage,
+    tertiaryContainer: AppColors.sage,
+    onTertiaryContainer: AppColors.onSage,
     error: AppColors.darkError,
     onError: AppColors.ink,
-    errorContainer: AppColors.roseDark,
-    onErrorContainer: AppColors.onRoseDark,
+    errorContainer: AppColors.errorTintDark,
+    onErrorContainer: AppColors.onErrorTintDark,
     surface: AppColors.darkSurface,
     onSurface: AppColors.darkTextPrimary,
     onSurfaceVariant: AppColors.darkTextSecondary,
@@ -85,9 +85,8 @@ abstract final class AppTheme {
     outline: AppColors.darkOutline,
     outlineVariant: AppColors.darkOutlineVariant,
     inverseSurface: AppColors.darkTextPrimary,
-    onInverseSurface: AppColors.darkBackground,
-    // The dark theme's snack bar is light, so its action is the deep lilac.
-    inversePrimary: AppColors.lilacAccentLight,
+    onInverseSurface: AppColors.onPaper,
+    inversePrimary: AppColors.teal,
     shadow: Colors.black,
     scrim: Colors.black,
     surfaceTint: Colors.transparent,
@@ -138,15 +137,15 @@ abstract final class AppTheme {
 
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          minimumSize: const Size.fromHeight(52),
+          minimumSize: const Size.fromHeight(60),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppRadius.md),
           ),
           textStyle: const TextStyle(
             fontFamily: fontFamily,
-            fontSize: 15,
+            fontSize: 18,
             fontWeight: FontWeight.w700,
-            height: 20 / 15,
+            height: 24 / 18,
             letterSpacing: 0,
           ),
         ),
@@ -155,16 +154,16 @@ abstract final class AppTheme {
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: scheme.onSurface,
-          minimumSize: const Size.fromHeight(52),
+          minimumSize: const Size.fromHeight(60),
           side: BorderSide(color: scheme.outline),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppRadius.md),
           ),
           textStyle: const TextStyle(
             fontFamily: fontFamily,
-            fontSize: 15,
+            fontSize: 18,
             fontWeight: FontWeight.w700,
-            height: 20 / 15,
+            height: 24 / 18,
             letterSpacing: 0,
           ),
         ),
@@ -176,9 +175,9 @@ abstract final class AppTheme {
           minimumSize: const Size(48, 48),
           textStyle: const TextStyle(
             fontFamily: fontFamily,
-            fontSize: 15,
+            fontSize: 18,
             fontWeight: FontWeight.w700,
-            height: 20 / 15,
+            height: 24 / 18,
             letterSpacing: 0,
           ),
         ),
@@ -191,9 +190,8 @@ abstract final class AppTheme {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.pill),
         ),
-        labelStyle: textTheme.labelLarge?.copyWith(fontSize: 14),
+        labelStyle: textTheme.labelLarge,
         secondaryLabelStyle: textTheme.labelLarge?.copyWith(
-          fontSize: 14,
           color: scheme.onSecondaryContainer,
         ),
         checkmarkColor: scheme.onSecondaryContainer,
@@ -216,7 +214,6 @@ abstract final class AppTheme {
         backgroundColor: scheme.inverseSurface,
         actionTextColor: scheme.inversePrimary,
         contentTextStyle: textTheme.bodyMedium?.copyWith(
-          fontSize: 15,
           color: scheme.onInverseSurface,
         ),
         shape: RoundedRectangleBorder(
@@ -246,112 +243,112 @@ abstract final class AppTheme {
         modalBackgroundColor: scheme.surfaceContainerLow,
       ),
 
-      // The selected tab is a solid pill in the primary colour (black on
-      // light, white on dark) with the icon in onPrimary.
+      // The selected tab is a solid pill in the primary colour (teal on
+      // light, yellow on dark) with the icon in onPrimary.
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: scheme.surface,
         indicatorColor: scheme.primary,
         elevation: 0,
-        height: 72,
+        height: 80,
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           return TextStyle(
             fontFamily: fontFamily,
-            fontSize: 12,
-            height: 16 / 12,
+            fontSize: 16,
+            height: 20 / 16,
             letterSpacing: 0,
-            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-            color: selected ? scheme.onSurface : palette.textMuted,
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+            color: scheme.onSurface,
           );
         }),
         iconTheme: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           return IconThemeData(
             size: 24,
-            color: selected ? scheme.onPrimary : palette.textMuted,
+            color: selected ? scheme.onPrimary : scheme.onSurface,
           );
         }),
       ),
     );
   }
 
-  // Every style sets height and letterSpacing explicitly. Without them,
-  // Material 3's default tracking (+0.25 to +0.5) leaks in and makes the
-  // font look loose. Scale: plan 14.13, typography table.
+  // Plain and bold (plan 14.14): nothing under 16 and nothing lighter than
+  // semi-bold. Every style sets height and letterSpacing explicitly, so
+  // Material 3's default tracking never leaks in.
   static TextTheme _textTheme(ColorScheme scheme, AppPalette palette) {
     final primary = scheme.onSurface;
     final secondary = scheme.onSurfaceVariant;
     final muted = palette.textMuted;
     final theme = TextTheme(
       displaySmall: TextStyle(
-        fontSize: 32,
+        fontSize: 40,
         fontWeight: FontWeight.w700,
-        height: 40 / 32,
-        letterSpacing: -1.1,
+        height: 46 / 40,
+        letterSpacing: 0,
         color: primary,
       ),
       headlineMedium: TextStyle(
-        fontSize: 28,
+        fontSize: 32,
         fontWeight: FontWeight.w700,
-        height: 36 / 28,
-        letterSpacing: -0.8,
+        height: 39 / 32,
+        letterSpacing: 0,
         color: primary,
       ),
       headlineSmall: AppTextStyles.heading.copyWith(color: primary),
       titleLarge: TextStyle(
-        fontSize: 20,
+        fontSize: 24,
         fontWeight: FontWeight.w700,
-        height: 28 / 20,
-        letterSpacing: -0.4,
+        height: 30 / 24,
+        letterSpacing: 0,
         color: primary,
       ),
       titleMedium: TextStyle(
-        fontSize: 18,
+        fontSize: 20,
         fontWeight: FontWeight.w700,
-        height: 24 / 18,
-        letterSpacing: -0.3,
+        height: 26 / 20,
+        letterSpacing: 0,
         color: primary,
       ),
       titleSmall: TextStyle(
-        fontSize: 16,
-        fontWeight: FontWeight.w600,
-        height: 24 / 16,
-        letterSpacing: -0.1,
+        fontSize: 19,
+        fontWeight: FontWeight.w700,
+        height: 25 / 19,
+        letterSpacing: 0,
         color: primary,
       ),
       bodyLarge: AppTextStyles.paragraph.copyWith(color: secondary),
       bodyMedium: TextStyle(
-        fontSize: 14,
-        fontWeight: FontWeight.w500,
-        height: 20 / 14,
+        fontSize: 16,
+        fontWeight: FontWeight.w600,
+        height: 23 / 16,
         letterSpacing: 0,
         color: secondary,
       ),
       bodySmall: TextStyle(
-        fontSize: 13,
-        fontWeight: FontWeight.w500,
-        height: 20 / 13,
+        fontSize: 16,
+        fontWeight: FontWeight.w600,
+        height: 22 / 16,
         letterSpacing: 0,
         color: muted,
       ),
       labelLarge: TextStyle(
-        fontSize: 15,
-        fontWeight: FontWeight.w600,
-        height: 20 / 15,
+        fontSize: 17,
+        fontWeight: FontWeight.w700,
+        height: 22 / 17,
         letterSpacing: 0,
         color: primary,
       ),
       labelMedium: TextStyle(
-        fontSize: 13,
+        fontSize: 16,
         fontWeight: FontWeight.w600,
-        height: 16 / 13,
+        height: 20 / 16,
         letterSpacing: 0,
         color: muted,
       ),
       labelSmall: TextStyle(
-        fontSize: 12,
+        fontSize: 16,
         fontWeight: FontWeight.w600,
-        height: 16 / 12,
+        height: 20 / 16,
         letterSpacing: 0,
         color: muted,
       ),

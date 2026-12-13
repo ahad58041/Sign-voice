@@ -6,9 +6,10 @@ import 'package:signvoice/core/services/settings_store.dart';
 import 'package:signvoice/core/theme/app_theme.dart';
 import 'package:signvoice/features/onboarding/presentation/onboarding_screen.dart';
 import 'package:signvoice/features/shell/presentation/app_shell.dart';
+import 'package:signvoice/features/splash/presentation/splash_gate.dart';
 
-/// Root widget: the services, the light and dark themes, and onboarding on
-/// first launch or the tab shell after it (plan 14.2, 14.13).
+/// Root widget: the services, the light and dark themes, the splash, and
+/// onboarding on first launch or the tab shell after it (plan 14.2, 14.14).
 class SignVoiceApp extends StatelessWidget {
   const SignVoiceApp({super.key, required this.services});
 
@@ -32,11 +33,13 @@ class SignVoiceApp extends StatelessWidget {
           },
           home: home,
         ),
-        child: ListenableBuilder(
-          listenable: services.settings,
-          builder: (context, _) => services.settings.onboardingDone
-              ? const AppShell()
-              : const OnboardingScreen(),
+        child: SplashGate(
+          child: ListenableBuilder(
+            listenable: services.settings,
+            builder: (context, _) => services.settings.onboardingDone
+                ? const AppShell()
+                : const OnboardingScreen(),
+          ),
         ),
       ),
     );
