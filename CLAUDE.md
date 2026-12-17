@@ -59,6 +59,7 @@ sqflite, permissions, lifecycle and performance go straight to the phone.
 
 ```
 mobile project/
+  README.md                          <- public overview, setup and results
   CLAUDE.md                          <- this file
   implementation.md                  <- plan v3.5, the roadmap
   .claude/skills/                    <- project agent skills (section 11)
