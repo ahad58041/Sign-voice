@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import 'package:signvoice/core/theme/hand_colors.dart';
+import 'package:signvoice/core/widgets/hand_model.dart';
 import 'package:signvoice/core/widgets/printed_hand.dart';
 
 /// A drawn hand with sound rings behind it that keeps moving: it closes into
@@ -32,7 +33,7 @@ class HandLandmarksIllustration extends StatefulWidget {
   /// the viewer's right, y up, z towards the viewer, wrist at the origin,
   /// before the slow turn is applied.
   @visibleForTesting
-  static List<HandPoint> landmarksAt(double t) => _HandModel.landmarks(t);
+  static List<HandPoint> landmarksAt(double t) => HandModel.landmarks(t);
 
   @override
   State<HandLandmarksIllustration> createState() =>
@@ -77,180 +78,6 @@ class _HandLandmarksIllustrationState extends State<HandLandmarksIllustration>
   }
 }
 
-/// Finger flexion at the three joints (radians, base to tip) and the thumb
-/// as three segment directions.
-class _Shape {
-  const _Shape(
-    this.fingers,
-    this.thumb, {
-    this.spread = 1,
-    this.turn = 0,
-    this.thumbReach = 1,
-  });
-
-  /// Index, middle, ring, little: (base, middle, end) joint bends.
-  final List<(double, double, double)> fingers;
-  final List<HandPoint> thumb;
-
-  /// Scales the fan of the fingers (a V spreads them wider).
-  final double spread;
-
-  /// Turn of the whole hand about the forearm (radians): a thumbs up is
-  /// shown side-on, as people make it.
-  final double turn;
-
-  /// Scales the thumb bones: in a thumbs up the thumb stands clear of the
-  /// fist instead of resting on it.
-  final double thumbReach;
-}
-
-abstract final class _HandModel {
-  static const _straight = (0.0, 0.0, 0.0);
-  static const _curled = (1.55, 1.75, 1.0);
-  static const List<HandPoint> _thumbOpen = [
-    (x: -0.62, y: 0.78, z: 0.1),
-    (x: -0.5, y: 0.86, z: 0.05),
-    (x: -0.45, y: 0.89, z: 0.0),
-  ];
-  static const List<HandPoint> _thumbAcross = [
-    (x: 0.25, y: 0.75, z: 0.6),
-    (x: 0.9, y: 0.25, z: 0.45),
-    (x: 1.0, y: -0.25, z: 0.2),
-  ];
-  static const List<HandPoint> _thumbUp = [
-    (x: -0.3, y: 0.95, z: 0.1),
-    (x: -0.1, y: 1.0, z: 0.05),
-    (x: 0.0, y: 1.0, z: 0.0),
-  ];
-  static const List<HandPoint> _thumbToIndex = [
-    (x: 0.0, y: 0.8, z: 0.6),
-    (x: 0.3, y: 0.85, z: 0.5),
-    (x: 0.45, y: 0.8, z: 0.4),
-  ];
-
-  static const _open = _Shape([
-    _straight,
-    _straight,
-    _straight,
-    _straight,
-  ], _thumbOpen);
-
-  /// Open, fist, thumbs up, open, point, V, "I love you", OK.
-  static const List<_Shape> _sequence = [
-    _open,
-    _Shape([_curled, _curled, _curled, _curled], _thumbAcross, turn: -0.5),
-    _Shape(
-      [_curled, _curled, _curled, _curled],
-      _thumbUp,
-      turn: -0.95,
-      thumbReach: 1.6,
-    ),
-    _open,
-    _Shape([_straight, _curled, _curled, _curled], _thumbAcross),
-    _Shape([_straight, _straight, _curled, _curled], _thumbAcross, spread: 2),
-    _Shape([_straight, _curled, _curled, _straight], _thumbOpen),
-    _Shape([(0.75, 1.0, 0.7), _straight, _straight, _straight], _thumbToIndex),
-  ];
-
-  // Knuckle positions and bone lengths of a right hand, palm to the camera,
-  // in hand space (wrist at the origin, about 0.8 from wrist to fingertip).
-  static const List<HandPoint> _knuckles = [
-    (x: -0.11, y: 0.36, z: 0),
-    (x: 0.0, y: 0.38, z: 0),
-    (x: 0.09, y: 0.36, z: 0),
-    (x: 0.18, y: 0.31, z: 0),
-  ];
-  static const List<(double, double, double)> _bones = [
-    (0.15, 0.10, 0.10),
-    (0.17, 0.12, 0.11),
-    (0.15, 0.10, 0.09),
-    (0.11, 0.08, 0.08),
-  ];
-
-  /// Fan angle of each finger from straight up, towards the little finger.
-  static const List<double> _fan = [-0.08, 0.0, 0.08, 0.2];
-  static const HandPoint _thumbBase = (x: -0.15, y: 0.1, z: 0.02);
-  static const List<double> _thumbBones = [0.13, 0.11, 0.09];
-
-  /// Seconds-free timing: each shape holds, then eases into the next.
-  static const double _hold = 0.55;
-
-  static List<HandPoint> landmarks(double t) {
-    final n = _sequence.length;
-    final position = (t % 1) * n;
-    final index = position.floor() % n;
-    final within = position - position.floor();
-    final blend = within < _hold
-        ? 0.0
-        : Curves.easeInOutCubic.transform((within - _hold) / (1 - _hold));
-    return _pose(_sequence[index], _sequence[(index + 1) % n], blend);
-  }
-
-  static List<HandPoint> _pose(_Shape a, _Shape b, double k) {
-    double mix(double p, double q) => p + (q - p) * k;
-    final points = <HandPoint>[(x: 0, y: 0, z: 0)];
-
-    // Thumb: from its base along three blended directions.
-    final reach = mix(a.thumbReach, b.thumbReach);
-    var at = _thumbBase;
-    points.add(at);
-    for (var s = 0; s < 3; s++) {
-      final d = _unit((
-        x: mix(a.thumb[s].x, b.thumb[s].x),
-        y: mix(a.thumb[s].y, b.thumb[s].y),
-        z: mix(a.thumb[s].z, b.thumb[s].z),
-      ));
-      at = (
-        x: at.x + d.x * _thumbBones[s] * reach,
-        y: at.y + d.y * _thumbBones[s] * reach,
-        z: at.z + d.z * _thumbBones[s] * reach,
-      );
-      points.add(at);
-    }
-
-    // Fingers: each joint bends the rest of the finger towards the palm
-    // side (+z), so the bends add up along the finger.
-    for (var f = 0; f < 4; f++) {
-      final fan = _fan[f] * mix(a.spread, b.spread);
-      final bends = (
-        mix(a.fingers[f].$1, b.fingers[f].$1),
-        mix(a.fingers[f].$2, b.fingers[f].$2),
-        mix(a.fingers[f].$3, b.fingers[f].$3),
-      );
-      final lengths = _bones[f];
-      var p = _knuckles[f];
-      points.add(p);
-      var bend = 0.0;
-      for (final (angle, length) in [
-        (bends.$1, lengths.$1),
-        (bends.$2, lengths.$2),
-        (bends.$3, lengths.$3),
-      ]) {
-        bend += angle;
-        p = (
-          x: p.x + math.sin(fan) * math.cos(bend) * length,
-          y: p.y + math.cos(fan) * math.cos(bend) * length,
-          z: p.z + math.sin(bend) * length,
-        );
-        points.add(p);
-      }
-    }
-
-    // The shape's own turn about the forearm (the y axis).
-    final turn = mix(a.turn, b.turn);
-    final c = math.cos(turn), s = math.sin(turn);
-    return [
-      for (final q in points)
-        (x: q.x * c + q.z * s, y: q.y, z: -q.x * s + q.z * c),
-    ];
-  }
-
-  static HandPoint _unit(HandPoint v) {
-    final l = math.sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
-    return l == 0 ? v : (x: v.x / l, y: v.y / l, z: v.z / l);
-  }
-}
-
 class _HandPainter extends CustomPainter {
   _HandPainter(this.clock, this.colors, this.ring) : super(repaint: clock);
 
@@ -284,7 +111,7 @@ class _HandPainter extends CustomPainter {
     _paintRings(canvas, size, wrist - Offset(0, side * 0.4));
 
     final points = [
-      for (final p in _HandModel.landmarks(t))
+      for (final p in HandModel.landmarks(t))
         () {
           final x = p.x * cy + p.z * sy;
           final z1 = -p.x * sy + p.z * cy;

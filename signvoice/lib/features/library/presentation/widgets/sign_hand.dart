@@ -3,15 +3,17 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import 'package:signvoice/core/theme/hand_colors.dart';
+import 'package:signvoice/core/widgets/hand_model.dart';
 import 'package:signvoice/core/widgets/printed_hand.dart';
-import 'package:signvoice/features/library/data/sign_demo_assets.dart';
-import 'package:signvoice/features/library/domain/sign_demo.dart';
 
-/// The hand of one sign, drawn from the sign's recording (plan 14.14), with
+/// The handshape of one sign, drawn by [PrintedHand] from [HandModel], with
 /// its sleeve running towards the elbow. Clip it: the sleeve leaves the box.
 ///
-/// Decorative: the sign's name is always next to it. Empty while the
-/// recordings load, or if they cannot be read.
+/// The recorded landmarks are too noisy for a still picture (thumbs come
+/// out as stubs, fingers cross), so each sign has its handshape written
+/// down here, the way a signing dictionary draws it.
+///
+/// Decorative: the sign's name is always next to it.
 class SignHand extends StatelessWidget {
   const SignHand({
     super.key,
@@ -22,87 +24,217 @@ class SignHand extends StatelessWidget {
   final String signId;
   final HandIllustrationColors colors;
 
-  /// The frame of each recording that shows the handshape most clearly,
-  /// picked by eye. Other signs use [SignDemo.keyFrameIndex].
-  static const Map<String, int> _clearest = {
-    'hello': 12,
-    'thank_you': 4,
-    'please': 13,
-    'yes': 10,
-    'no': 8,
-    'water': 5,
-    'bye': 4,
-    'sick': 8,
+  /// Whether [signId] has a drawn handshape.
+  static bool hasShape(String signId) => _shapes.containsKey(signId);
+
+  // Thumbs, as three segment directions (see HandModel).
+  static const List<HandPoint> _thumbAlongside = [
+    (x: -0.3, y: 0.95, z: 0.25),
+    (x: -0.1, y: 1.0, z: 0.15),
+    (x: 0.0, y: 1.0, z: 0.1),
+  ];
+  static const List<HandPoint> _thumbToLittle = [
+    (x: 0.3, y: 0.75, z: 0.6),
+    (x: 0.85, y: 0.35, z: 0.45),
+    (x: 0.95, y: -0.05, z: 0.3),
+  ];
+
+  /// Each sign's handshape and the angle it is seen from: a turn about the
+  /// forearm (yaw) and a tilt (pitch), in radians.
+  static const Map<String, (HandShape, double, double)> _shapes = {
+    // Flat hand, fingers together, thumb alongside: a salute.
+    'hello': (
+      HandShape(
+        [
+          HandModel.straight,
+          HandModel.straight,
+          HandModel.straight,
+          HandModel.straight,
+        ],
+        _thumbAlongside,
+        spread: 0.25,
+      ),
+      0.2,
+      0.0,
+    ),
+    // Flat hand from the chin, palm turning up.
+    'thank_you': (
+      HandShape(
+        [
+          HandModel.straight,
+          HandModel.straight,
+          HandModel.straight,
+          HandModel.straight,
+        ],
+        _thumbAlongside,
+        spread: 0.2,
+      ),
+      -0.35,
+      0.35,
+    ),
+    // Flat hand on the chest, thumb out.
+    'please': (
+      HandShape(
+        [
+          HandModel.straight,
+          HandModel.straight,
+          HandModel.straight,
+          HandModel.straight,
+        ],
+        HandModel.thumbOpen,
+        spread: 0.35,
+      ),
+      0.45,
+      0.1,
+    ),
+    // Open hand, fingers spread, for the wave.
+    'bye': (
+      HandShape(
+        [
+          HandModel.straight,
+          HandModel.straight,
+          HandModel.straight,
+          HandModel.straight,
+        ],
+        HandModel.thumbOpen,
+        spread: 1.5,
+      ),
+      0.0,
+      0.0,
+    ),
+    // S hand: a fist with the thumb across the front.
+    'yes': (
+      HandShape([
+        HandModel.curled,
+        HandModel.curled,
+        HandModel.curled,
+        HandModel.curled,
+      ], HandModel.thumbAcross),
+      -0.35,
+      0.1,
+    ),
+    // Index and middle together, thumb out, before they snap shut.
+    'no': (
+      HandShape(
+        [
+          HandModel.straight,
+          HandModel.straight,
+          HandModel.curled,
+          HandModel.curled,
+        ],
+        HandModel.thumbOpen,
+        spread: 0.3,
+      ),
+      -0.45,
+      0.0,
+    ),
+    // W: three fingers spread, the thumb holding the little finger down.
+    'water': (
+      HandShape(
+        [
+          HandModel.straight,
+          HandModel.straight,
+          HandModel.straight,
+          HandModel.curled,
+        ],
+        _thumbToLittle,
+        spread: 1.6,
+      ),
+      0.0,
+      0.0,
+    ),
+    // Open hand with the middle finger bent forward, seen from the side so
+    // the bend shows.
+    'sick': (
+      HandShape(
+        [
+          HandModel.straight,
+          (1.35, 0.5, 0.2),
+          HandModel.straight,
+          HandModel.straight,
+        ],
+        HandModel.thumbOpen,
+        spread: 1.2,
+      ),
+      -0.3,
+      -0.35,
+    ),
   };
 
   @override
   Widget build(BuildContext context) {
+    final shape = _shapes[signId];
+    if (shape == null) return const SizedBox.expand();
     return ExcludeSemantics(
-      child: FutureBuilder<SignDemoSet>(
-        future: SignDemoAssets.load(DefaultAssetBundle.of(context)),
-        builder: (context, snapshot) {
-          final demo = snapshot.data?[signId];
-          if (demo == null) return const SizedBox.expand();
-          final index = (_clearest[signId] ?? demo.keyFrameIndex).clamp(
-            0,
-            demo.frames.length - 1,
-          );
-          return RepaintBoundary(
-            child: CustomPaint(
-              size: Size.infinite,
-              painter: _SignHandPainter(demo.frames[index], colors),
-            ),
-          );
-        },
+      child: RepaintBoundary(
+        child: CustomPaint(
+          size: Size.infinite,
+          painter: _SignHandPainter(shape, colors),
+        ),
       ),
     );
   }
 }
 
 class _SignHandPainter extends CustomPainter {
-  const _SignHandPainter(this.frame, this.colors);
+  const _SignHandPainter(this.shape, this.colors);
 
-  final SignDemoFrame frame;
+  final (HandShape, double, double) shape;
   final HandIllustrationColors colors;
+
+  /// Camera distance for the perspective, in hand lengths (as on Home).
+  static const double _eye = 3.2;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final right = frame.right;
-    final hand = right ?? frame.left;
-    if (hand == null) return;
-    final elbow =
-        frame.pose[right != null ? DemoPose.rightElbow : DemoPose.leftElbow];
+    final (handShape, yaw, pitch) = shape;
+    final cy = math.cos(yaw), sy = math.sin(yaw);
+    final cp = math.cos(pitch), sp = math.sin(pitch);
 
-    // The hand fills the box whatever its shape. Only the sleeve may leave
-    // it, towards the elbow; the folder or tile around it cuts it off.
-    var box = Rect.fromPoints(_flat(hand.first), _flat(hand.first));
-    for (final p in hand) {
-      box = box.expandToInclude(Rect.fromPoints(_flat(p), _flat(p)));
+    // Turn and tilt in hand space, then project with y down.
+    final turned = [
+      for (final p in HandModel.pose(handShape, handShape, 0))
+        () {
+          final x = p.x * cy + p.z * sy;
+          final z1 = -p.x * sy + p.z * cy;
+          final y = p.y * cp - z1 * sp;
+          final z = p.y * sp + z1 * cp;
+          final k = _eye / (_eye - z);
+          return (x: x * k, y: -y * k, z: z);
+        }(),
+    ];
+
+    // The hand fills the box whatever its shape; only the sleeve leaves it.
+    var box = Rect.fromLTWH(turned.first.x, turned.first.y, 0, 0);
+    for (final p in turned) {
+      box = box.expandToInclude(Rect.fromLTWH(p.x, p.y, 0, 0));
     }
-    final palm = (_flat(hand[9]) - _flat(hand[0])).distance;
     final scale = [
       size.width * 0.78 / box.width,
-      size.height * 0.68 / box.height,
-      // A closed fist would otherwise be drawn far larger than open hands.
-      if (palm > 0) size.shortestSide * 0.36 / palm,
+      size.height * 0.74 / box.height,
+      // A fist would otherwise be drawn far larger than an open hand: keep
+      // every palm the size an open hand's palm has.
+      size.height * 0.85,
     ].reduce(math.min);
-    final centre = Offset(size.width * 0.5, size.height * 0.46);
-    Offset place(Offset p) => centre + (p - box.center) * scale;
+    final centre = Offset(size.width * 0.5, size.height * 0.48);
+    Offset place(double x, double y) =>
+        centre + (Offset(x, y) - box.center) * scale;
+
+    final points = [
+      for (final p in turned)
+        (x: place(p.x, p.y).dx, y: place(p.x, p.y).dy, z: p.z * scale),
+    ];
+    final wrist = Offset(points.first.x, points.first.y);
     PrintedHand.paint(
       canvas,
-      [
-        for (final p in hand)
-          (x: place(_flat(p)).dx, y: place(_flat(p)).dy, z: p.z * scale),
-      ],
+      points,
       colors: colors,
-      elbow: place(_flat(elbow)),
+      elbow: wrist + Offset(size.width * 0.12, size.height),
       sleeveLength: size.longestSide * 2,
     );
   }
 
-  static Offset _flat(DemoPoint p) => Offset(p.x, p.y);
-
   @override
   bool shouldRepaint(_SignHandPainter oldDelegate) =>
-      oldDelegate.frame != frame || oldDelegate.colors != colors;
+      oldDelegate.shape != shape || oldDelegate.colors != colors;
 }
