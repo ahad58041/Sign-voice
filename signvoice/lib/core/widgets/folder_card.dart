@@ -113,15 +113,35 @@ class FolderBorder extends ShapeBorder {
   Path getOuterPath(Rect rect, {TextDirection? textDirection}) {
     final r = radius, h = tabHeight, x = tabStart, end = tabStart + tabWidth;
     final w = rect.width;
-    return (Path()
-          ..moveTo(0, h + r)
-          ..quadraticBezierTo(0, h, r, h)
-          ..lineTo(x, h)
-          ..cubicTo(x + 12, h, x + 10, 0, x + 28, 0)
-          ..lineTo(end - 28, 0)
-          ..cubicTo(end - 10, 0, end - 12, h, end, h)
-          ..lineTo(w - r, h)
-          ..quadraticBezierTo(w, h, w, h + r)
+    // A tab that starts or ends inside a rounded corner of the body rises
+    // straight from the folder's side instead; a sloped shoulder there
+    // would fold back over the corner and leave a notch.
+    final flushLeft = x < r;
+    final flushRight = end > w - r;
+    final path = Path();
+    if (flushLeft) {
+      path
+        ..moveTo(0, r)
+        ..quadraticBezierTo(0, 0, r, 0);
+    } else {
+      path
+        ..moveTo(0, h + r)
+        ..quadraticBezierTo(0, h, r, h)
+        ..lineTo(x, h)
+        ..cubicTo(x + 12, h, x + 10, 0, x + 28, 0);
+    }
+    if (flushRight) {
+      path
+        ..lineTo(w - r, 0)
+        ..quadraticBezierTo(w, 0, w, r);
+    } else {
+      path
+        ..lineTo(end - 28, 0)
+        ..cubicTo(end - 10, 0, end - 12, h, end, h)
+        ..lineTo(w - r, h)
+        ..quadraticBezierTo(w, h, w, h + r);
+    }
+    return (path
           ..lineTo(w, rect.height - r)
           ..quadraticBezierTo(w, rect.height, w - r, rect.height)
           ..lineTo(r, rect.height)
