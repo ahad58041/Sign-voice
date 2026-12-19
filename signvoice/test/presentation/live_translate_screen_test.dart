@@ -185,7 +185,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Show tracking points'));
     await tester.pumpAndSettle();
-    expect(services.settings.showOverlay, isTrue);
+    // On by default (user, 13 Dec 2026), so the tap turns it off.
+    expect(services.settings.showOverlay, isFalse);
   });
 
   testWidgets('closing releases the camera and the screen lock', (

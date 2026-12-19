@@ -7,7 +7,7 @@ flutter_launcher_icons:
   # Writes over the default ic_launcher, so the app has one icon name.
   android: true
   min_sdk_android: 24
-  adaptive_icon_background: "#0E0E10"
+  adaptive_icon_background: "#082412"
   adaptive_icon_foreground: "assets/branding/icon_foreground.png"
   # The foreground PNG already keeps the mark inside the safe zone.
   adaptive_icon_foreground_inset: 0
@@ -19,5 +19,5 @@ flutter_launcher_icons:
   web:
     generate: true
     image_path: "assets/branding/icon.png"
-    background_color: "#0E0E10"
-    theme_color: "#0E0E10"
+    background_color: "#082412"
+    theme_color: "#082412"

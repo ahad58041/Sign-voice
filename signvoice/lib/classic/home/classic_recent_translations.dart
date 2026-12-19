@@ -12,17 +12,18 @@ import 'package:signvoice/features/library/domain/sign_catalogue.dart';
 
 /// The newest saved phrases on the dashboard (plan 14.10), read from the
 /// history repository so nothing is cached twice.
-class RecentTranslations extends StatefulWidget {
-  const RecentTranslations({super.key});
+class ClassicRecentTranslations extends StatefulWidget {
+  const ClassicRecentTranslations({super.key});
 
   /// How many phrases the dashboard shows.
   static const int count = 3;
 
   @override
-  State<RecentTranslations> createState() => _RecentTranslationsState();
+  State<ClassicRecentTranslations> createState() =>
+      _ClassicRecentTranslationsState();
 }
 
-class _RecentTranslationsState extends State<RecentTranslations> {
+class _ClassicRecentTranslationsState extends State<ClassicRecentTranslations> {
   HistoryRepository? _history;
   Future<List<TranslationRecord>>? _records;
 
@@ -33,7 +34,7 @@ class _RecentTranslationsState extends State<RecentTranslations> {
     if (history == _history) return;
     _history?.removeListener(_reload);
     _history = history..addListener(_reload);
-    _records = history.recent(limit: RecentTranslations.count);
+    _records = history.recent(limit: ClassicRecentTranslations.count);
   }
 
   @override
@@ -44,7 +45,7 @@ class _RecentTranslationsState extends State<RecentTranslations> {
 
   void _reload() {
     if (!mounted) return;
-    final records = _history?.recent(limit: RecentTranslations.count);
+    final records = _history?.recent(limit: ClassicRecentTranslations.count);
     setState(() {
       _records = records;
     });

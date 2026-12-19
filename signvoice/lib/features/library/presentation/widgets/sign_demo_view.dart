@@ -16,9 +16,9 @@ import 'package:signvoice/features/library/presentation/widgets/sign_turn_frames
 /// [SignDemoAssets.views] angles round her (see `tools/avatar/`). Drag
 /// sideways to turn her all the way round: while dragging she holds the
 /// sign's clearest pose, and on release she carries on signing from that
-/// side. Double-tap or the turn button faces her again. The controls under
-/// the picture also play or pause and switch between slow and normal
-/// speed. Starts paused on the clearest frame when the system asks for
+/// side. The Turn button does the same a quarter at a time, and a double tap
+/// faces her again. The other control under the picture pauses her or plays
+/// at slow or normal speed. Starts paused on the clearest frame when the system asks for
 /// reduced motion.
 class SignDemoView extends StatefulWidget {
   const SignDemoView({
@@ -27,6 +27,7 @@ class SignDemoView extends StatefulWidget {
     required this.demo,
     required this.signName,
     this.compact = false,
+    this.aspectRatio = 1,
   });
 
   /// Catalogue id, which names the clip assets.
@@ -40,6 +41,13 @@ class SignDemoView extends StatefulWidget {
 
   /// Small looping front view without controls, for the practice screen.
   final bool compact;
+
+  /// Width over height of the full view. The clip is square: above 1 its
+  /// lower edge is cut off, never the head or the hands.
+  final double aspectRatio;
+
+  /// Views turned by one press of Turn: a quarter of the way round.
+  static const int viewsPerPress = 3;
 
   /// Slow is the default: the recorded signs last under a second.
   static const double slowSpeed = 0.5;
@@ -115,6 +123,17 @@ class _SignDemoViewState extends State<SignDemoView> {
     _resumeFromKey = true;
   });
 
+  void _turnQuarter() => setState(() {
+    _angle += SignDemoView.viewsPerPress;
+    _resumeFromKey = true;
+  });
+
+  void _setPlayback(_Playback choice) => setState(() {
+    _playing = choice != _Playback.pause;
+    if (choice == _Playback.slow) _speed = SignDemoView.slowSpeed;
+    if (choice == _Playback.normal) _speed = SignDemoView.normalSpeed;
+  });
+
   ui.Image? _turnFrame() => _turn?.frames[_view % _turn!.frames.length];
 
   @override
@@ -125,6 +144,8 @@ class _SignDemoViewState extends State<SignDemoView> {
     );
     final turnImage = RawImage(
       image: _turnFrame(),
+      fit: BoxFit.cover,
+      alignment: Alignment.topCenter,
       filterQuality: FilterQuality.medium,
     );
 
@@ -140,6 +161,8 @@ class _SignDemoViewState extends State<SignDemoView> {
             stillFrame: _keyFrame,
             startFrame: _resumeFromKey ? _keyFrame : 0,
             placeholder: turnImage,
+            fit: BoxFit.cover,
+            alignment: Alignment.topCenter,
           );
     if (widget.compact) {
       // The small version zooms in on the head and hands.
@@ -156,7 +179,7 @@ class _SignDemoViewState extends State<SignDemoView> {
           "signer's recording.",
       image: true,
       child: AspectRatio(
-        aspectRatio: widget.compact ? 0.9 : 1,
+        aspectRatio: widget.compact ? 0.9 : widget.aspectRatio,
         child: DecoratedBox(
           decoration: BoxDecoration(
             borderRadius: radius,
@@ -169,7 +192,10 @@ class _SignDemoViewState extends State<SignDemoView> {
               ],
             ),
           ),
-          child: ClipRRect(borderRadius: radius, child: picture),
+          child: ClipRRect(
+            borderRadius: radius,
+            child: SizedBox.expand(child: picture),
+          ),
         ),
       ),
     );
@@ -198,62 +224,84 @@ class _SignDemoViewState extends State<SignDemoView> {
       children: [
         turnable,
         const SizedBox(height: AppSpacing.sm),
-        Row(
-          children: [
-            _SpeedToggle(
-              slow: _speed == SignDemoView.slowSpeed,
-              onChanged: (slow) => setState(
-                () => _speed = slow
-                    ? SignDemoView.slowSpeed
-                    : SignDemoView.normalSpeed,
+        // The words grow only a little, so the buttons stay on one or two
+        // rows at large text sizes.
+        MediaQuery.withClampedTextScaling(
+          maxScaleFactor: 1.3,
+          child: Wrap(
+            spacing: AppSpacing.xs,
+            runSpacing: AppSpacing.sm,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              _PlaybackToggle(
+                value: !playing
+                    ? _Playback.pause
+                    : _speed == SignDemoView.slowSpeed
+                    ? _Playback.slow
+                    : _Playback.normal,
+                onChanged: _setPlayback,
               ),
-            ),
-            const Spacer(),
-            IconButton.filledTonal(
-              tooltip: 'Face the signer',
-              icon: const Icon(Icons.threesixty_rounded),
-              onPressed: _view == 0 ? null : _faceFront,
-            ),
-            const SizedBox(width: AppSpacing.sm),
-            IconButton.filled(
-              // The theme's grey icon colour would otherwise win over the
-              // filled button's white (Flutter applies ThemeData.iconTheme
-              // to every IconButton).
-              style: IconButton.styleFrom(
-                foregroundColor: Theme.of(context).colorScheme.onPrimary,
+              FilledButton.tonalIcon(
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size(0, 48),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.md,
+                  ),
+                  shape: const StadiumBorder(),
+                  textStyle: Theme.of(context).textTheme.labelLarge,
+                ),
+                onPressed: _turnQuarter,
+                icon: const Icon(Icons.threesixty_rounded),
+                label: const Text('Turn'),
               ),
-              tooltip: playing ? 'Pause the signer' : 'Play the signer',
-              icon: Icon(
-                playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
-              ),
-              onPressed: () => setState(() => _playing = !playing),
-            ),
-          ],
+            ],
+          ),
         ),
       ],
     );
   }
 }
 
-/// "Slow" and "Normal" as one pill, the active speed filled.
-class _SpeedToggle extends StatelessWidget {
-  const _SpeedToggle({required this.slow, required this.onChanged});
+enum _Playback {
+  pause('Pause'),
+  slow('Slow'),
+  normal('Normal');
 
-  final bool slow;
-  final ValueChanged<bool> onChanged;
+  const _Playback(this.label);
+
+  final String label;
+}
+
+/// "Pause", "Slow" and "Normal" as one pill, the active one filled.
+class _PlaybackToggle extends StatelessWidget {
+  const _PlaybackToggle({required this.value, required this.onChanged});
+
+  final _Playback value;
+  final ValueChanged<_Playback> onChanged;
 
   @override
   Widget build(BuildContext context) {
-    return SegmentedButton<bool>(
+    final theme = Theme.of(context);
+    return SegmentedButton<_Playback>(
       showSelectedIcon: false,
       style: SegmentedButton.styleFrom(
-        backgroundColor: Theme.of(context).colorScheme.surface,
+        backgroundColor: theme.colorScheme.surface,
+        selectedBackgroundColor: theme.colorScheme.primary,
+        selectedForegroundColor: theme.colorScheme.onPrimary,
+        minimumSize: const Size(0, 48),
+        visualDensity: VisualDensity.standard,
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+        textStyle: theme.textTheme.labelLarge,
       ),
-      segments: const [
-        ButtonSegment(value: true, label: Text('Slow')),
-        ButtonSegment(value: false, label: Text('Normal')),
+      segments: [
+        for (final choice in _Playback.values)
+          ButtonSegment(
+            value: choice,
+            label: Text(choice.label, softWrap: false),
+          ),
       ],
-      selected: {slow},
+      selected: {value},
       onSelectionChanged: (s) => onChanged(s.first),
     );
   }

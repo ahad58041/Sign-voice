@@ -14,15 +14,15 @@ abstract final class AppTextStyles {
     fontSize: 24,
     fontWeight: FontWeight.w700,
     height: 32 / 24,
-    letterSpacing: -0.6,
+    letterSpacing: 0,
   );
 
-  /// Body paragraph: 16/24, regular (also the theme's bodyLarge).
+  /// Body paragraph: 18/26, semi-bold (also the theme's bodyLarge).
   static const TextStyle paragraph = TextStyle(
     fontFamily: AppTheme.fontFamily,
-    fontSize: 16,
-    fontWeight: FontWeight.w400,
-    height: 24 / 16,
+    fontSize: 18,
+    fontWeight: FontWeight.w600,
+    height: 26 / 18,
     letterSpacing: 0,
   );
 }

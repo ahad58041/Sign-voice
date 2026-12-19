@@ -36,7 +36,7 @@ void main() {
   }
 
   Future<void> openPractice(WidgetTester tester) async {
-    await tester.tap(find.text('Practise this sign'));
+    await tester.tap(find.text('Try it'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
   }
@@ -104,7 +104,7 @@ void main() {
 
     await wait(tester, 10);
     expect(find.text('Not yet, try again'), findsOneWidget);
-    expect(find.textContaining('Tip: ${yes.steps.first}'), findsOneWidget);
+    expect(find.textContaining('Tip: ${yes.steps.first.text}'), findsOneWidget);
     final practice = services.practice as InMemoryPracticeRepository;
     expect(practice.attempts.single.success, isFalse);
 

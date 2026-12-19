@@ -1,15 +1,19 @@
 import 'package:flutter/material.dart';
 
+import 'package:signvoice/classic/theme/classic_sign_tints.dart';
 import 'package:signvoice/core/constants/app_spacing.dart';
-import 'package:signvoice/core/theme/sign_tints.dart';
 import 'package:signvoice/features/library/domain/sign_catalogue.dart';
 import 'package:signvoice/features/library/presentation/widgets/sign_demo_thumbnail.dart';
 
 /// Lilac bento tile with one sign from the catalogue, chosen by the date.
 /// The whole tile is one button that opens the sign's detail page;
 /// TalkBack reads it as one node: "Sign of the day", the sign, "Learn it".
-class SignOfTheDayCard extends StatelessWidget {
-  const SignOfTheDayCard({super.key, required this.sign, required this.onTap});
+class ClassicSignOfTheDayCard extends StatelessWidget {
+  const ClassicSignOfTheDayCard({
+    super.key,
+    required this.sign,
+    required this.onTap,
+  });
 
   final SignEntry sign;
   final VoidCallback onTap;
@@ -18,8 +22,8 @@ class SignOfTheDayCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final tint = Theme.of(context).brightness == Brightness.dark
-        ? SignTints.lilacDark
-        : SignTints.lilacLight;
+        ? ClassicSignTints.lilacDark
+        : ClassicSignTints.lilacLight;
 
     return MergeSemantics(
       child: Semantics(

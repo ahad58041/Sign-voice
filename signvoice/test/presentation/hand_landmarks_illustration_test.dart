@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:signvoice/core/theme/hand_colors.dart';
 import 'package:signvoice/core/widgets/hand_landmarks_illustration.dart';
+import 'package:signvoice/core/widgets/printed_hand.dart';
 
 double _tipToWrist(List<HandPoint> hand, int tip) =>
     math.sqrt(hand[tip].x * hand[tip].x + hand[tip].y * hand[tip].y);
@@ -50,7 +51,7 @@ void main() {
     expect(tester.hasRunningAnimations, isFalse);
   });
 
-  testWidgets('repaints when the theme gives it new colours', (tester) async {
+  testWidgets('repaints when it is given new colours', (tester) async {
     Widget host(HandIllustrationColors colors) => MediaQuery(
       data: const MediaQueryData(disableAnimations: true),
       child: SizedBox(
@@ -68,11 +69,11 @@ void main() {
         )
         .painter!;
 
-    await tester.pumpWidget(host(HandIllustrationColors.onInk));
+    await tester.pumpWidget(host(HandIllustrationColors.mid));
     final light = painter();
-    await tester.pumpWidget(host(HandIllustrationColors.onInk));
+    await tester.pumpWidget(host(HandIllustrationColors.mid));
     expect(painter().shouldRepaint(light), isFalse);
-    await tester.pumpWidget(host(HandIllustrationColors.onBone));
+    await tester.pumpWidget(host(HandIllustrationColors.deep));
     expect(painter().shouldRepaint(light), isTrue);
   });
 }

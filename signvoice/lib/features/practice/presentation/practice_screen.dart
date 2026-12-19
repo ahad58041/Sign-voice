@@ -229,7 +229,7 @@ class _RoundPanel extends StatelessWidget {
       ),
       PracticePhase.timeout => (
         'Not yet, try again',
-        'Tip: ${sign.steps.first}',
+        'Tip: ${sign.steps.first.text}',
       ),
     };
     final finished = current?.finished ?? false;

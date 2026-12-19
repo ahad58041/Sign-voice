@@ -85,6 +85,28 @@ class SettingsScreen extends StatelessWidget {
                     ),
                   ),
                 ),
+                ListTile(
+                  leading: const Icon(Icons.palette_outlined),
+                  title: const Text('Style'),
+                  subtitle: Padding(
+                    padding: const EdgeInsets.only(top: AppSpacing.sm),
+                    child: SegmentedButton<UiStyle>(
+                      showSelectedIcon: false,
+                      segments: const [
+                        ButtonSegment(
+                          value: UiStyle.folders,
+                          label: _SegmentLabel('Folders'),
+                        ),
+                        ButtonSegment(
+                          value: UiStyle.classic,
+                          label: _SegmentLabel('Classic'),
+                        ),
+                      ],
+                      selected: {settings.uiStyle},
+                      onSelectionChanged: (c) => settings.uiStyle = c.first,
+                    ),
+                  ),
+                ),
               ],
             ),
             _Group(
