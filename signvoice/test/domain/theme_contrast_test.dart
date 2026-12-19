@@ -14,7 +14,7 @@ double contrast(Color a, Color b) {
   return (hi + 0.05) / (lo + 0.05);
 }
 
-/// Every text and icon pair of plan 14.13 meets WCAG AA in both themes:
+/// Every text and icon pair of plan 14.14 meets WCAG AA in both themes:
 /// 4.5:1 for text, 3:1 for icons and control borders, 7:1 for the phrase
 /// bar (CLAUDE.md section 7).
 void main() {
@@ -27,9 +27,9 @@ void main() {
     );
   }
 
-  for (final (name, theme, palette, tints) in [
-    ('light', AppTheme.light, AppPalette.light, SignTints.light),
-    ('dark', AppTheme.dark, AppPalette.dark, SignTints.dark),
+  for (final (name, theme, palette) in [
+    ('light', AppTheme.light, AppPalette.light),
+    ('dark', AppTheme.dark, AppPalette.dark),
   ]) {
     group('$name theme', () {
       final scheme = theme.colorScheme;
@@ -71,6 +71,12 @@ void main() {
         ]) {
           expectAtLeast(style!.color!, background, 4.5, 'text theme style');
           expect(style.fontFamily, AppTheme.fontFamily);
+          // Plain and bold, never small (plan 14.14).
+          expect(style.fontSize, greaterThanOrEqualTo(16));
+          expect(
+            style.fontWeight!.value,
+            greaterThanOrEqualTo(FontWeight.w600.value),
+          );
         }
       });
 
@@ -115,44 +121,21 @@ void main() {
         expectAtLeast(scheme.outline, background, 3, 'outline on background');
       });
 
-      test('the hero tile, its hand panel and the sample pill', () {
-        expectAtLeast(palette.onHero, palette.hero, 4.5, 'hero heading');
-        expectAtLeast(palette.onHeroMuted, palette.hero, 4.5, 'hero text');
-        expectAtLeast(
-          palette.onHeroAction,
-          palette.heroAction,
-          4.5,
-          'start button',
-        );
-        expectAtLeast(
-          palette.onSamplePill,
-          palette.samplePill,
-          4.5,
-          'sample pill text',
-        );
-        expectAtLeast(
-          palette.samplePillIcon,
-          palette.samplePill,
-          3,
-          'sample pill icon',
-        );
-        expect(palette.hand.ground, palette.heroPanel);
-      });
-
-      test('every sign tint, and the status badge', () {
-        for (final tint in tints) {
-          expectAtLeast(tint.onContainer, tint.container, 4.5, 'tint text');
-          expectAtLeast(tint.accent, tint.container, 4.5, 'tint accent');
-        }
-        expectAtLeast(
-          tints[1].accent,
-          scheme.surfaceContainerLowest,
-          4.5,
-          'offline badge',
-        );
+      test('the logo on the background', () {
+        expectAtLeast(palette.brand, background, 4.5, 'app name');
       });
     });
   }
+
+  test('text on every folder colour', () {
+    for (final tint in SignTints.all) {
+      expectAtLeast(tint.onContainer, tint.container, 4.5, 'folder label');
+    }
+  });
+
+  test('the splash', () {
+    expectAtLeast(AppColors.yellow, AppColors.ink, 7, 'logo and name');
+  });
 
   test('camera chrome, the same in both themes', () {
     for (final bg in [AppColors.ink, AppColors.inkRaised]) {
@@ -171,16 +154,10 @@ void main() {
   });
 
   test('sign tints are fixed per sign and stable for unknown ids', () {
-    expect(
-      SignTints.forSign('hello', Brightness.light),
-      same(SignTints.roseLight),
-    );
-    expect(
-      SignTints.forSign('thank_you', Brightness.dark),
-      same(SignTints.skyDark),
-    );
-    final first = SignTints.forSign('goodbye_v0', Brightness.light);
-    expect(SignTints.forSign('goodbye_v0', Brightness.light), same(first));
-    expect(SignTints.light, contains(first));
+    expect(SignTints.forSign('hello'), same(SignTints.orange));
+    expect(SignTints.forSign('thank_you'), same(SignTints.indigo));
+    final first = SignTints.forSign('goodbye_v0');
+    expect(SignTints.forSign('goodbye_v0'), same(first));
+    expect(SignTints.all, contains(first));
   });
 }

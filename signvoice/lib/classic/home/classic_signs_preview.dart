@@ -6,8 +6,8 @@ import 'package:signvoice/features/library/presentation/widgets/sign_demo_thumbn
 
 /// Every supported sign as a still of the 3D signer with its name, in a row that
 /// scrolls sideways. Tapping one opens its detail page.
-class SignsPreview extends StatelessWidget {
-  const SignsPreview({super.key, required this.onSignTap, this.padding});
+class ClassicSignsPreview extends StatelessWidget {
+  const ClassicSignsPreview({super.key, required this.onSignTap, this.padding});
 
   final ValueChanged<SignEntry> onSignTap;
 

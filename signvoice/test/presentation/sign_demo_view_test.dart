@@ -43,57 +43,45 @@ void _phone(WidgetTester tester) {
 }
 
 void main() {
-  testWidgets('plays by default and the button pauses and resumes', (
+  SignClipPlayer player(WidgetTester tester) =>
+      tester.widget(find.byType(SignClipPlayer));
+
+  testWidgets('plays by default; Pause stops her and Slow starts again', (
     tester,
   ) async {
     _phone(tester);
     await tester.pumpWidget(_host());
     await tester.pump(const Duration(milliseconds: 300));
 
-    expect(find.byTooltip('Pause the signer'), findsOneWidget);
+    expect(player(tester).playing, isTrue);
     expect(
       find.bySemanticsLabel(RegExp('signer making the sign Hello')),
       findsOneWidget,
     );
 
-    await tester.tap(find.byTooltip('Pause the signer'));
+    await tester.tap(find.text('Pause'));
     await tester.pump();
-    expect(find.byTooltip('Play the signer'), findsOneWidget);
+    expect(player(tester).playing, isFalse);
 
-    await tester.tap(find.byTooltip('Play the signer'));
+    await tester.tap(find.text('Slow'));
     await tester.pump();
-    expect(find.byTooltip('Pause the signer'), findsOneWidget);
-  });
-
-  testWidgets('speed switches between slow and normal', (tester) async {
-    _phone(tester);
-    await tester.pumpWidget(_host());
-    await tester.pump(const Duration(milliseconds: 100));
-
-    await tester.tap(find.text('Normal'));
-    await tester.pump();
-    final normal = tester.widget<SegmentedButton<bool>>(
-      find.byType(SegmentedButton<bool>),
-    );
-    expect(normal.selected, {false});
-    expect(find.byTooltip('Pause the signer'), findsOneWidget);
+    expect(player(tester).playing, isTrue);
+    expect(player(tester).speed, SignDemoView.slowSpeed);
   });
 
   testWidgets('the clip plays the sign at the chosen speed', (tester) async {
     _phone(tester);
     await tester.pumpWidget(_host());
     await tester.pump(const Duration(milliseconds: 100));
-    SignClipPlayer player() => tester.widget(find.byType(SignClipPlayer));
-
-    expect(player().asset, 'assets/signs/hello_v00.webp');
+    expect(player(tester).asset, 'assets/signs/hello_v00.webp');
     // Rendered at twice the recording's 30 fps; slow by default.
-    expect(player().fps, 60);
-    expect(player().speed, SignDemoView.slowSpeed);
-    expect(player().playing, isTrue);
+    expect(player(tester).fps, 60);
+    expect(player(tester).speed, SignDemoView.slowSpeed);
+    expect(player(tester).playing, isTrue);
 
     await tester.tap(find.text('Normal'));
     await tester.pump();
-    expect(player().speed, SignDemoView.normalSpeed);
+    expect(player(tester).speed, SignDemoView.normalSpeed);
   });
 
   testWidgets('reduced motion starts paused on the key frame', (tester) async {
@@ -101,23 +89,33 @@ void main() {
     await tester.pumpWidget(_host(reduceMotion: true));
     await tester.pumpAndSettle();
 
-    expect(find.byTooltip('Play the signer'), findsOneWidget);
-    final player = tester.widget<SignClipPlayer>(find.byType(SignClipPlayer));
-    expect(player.playing, isFalse);
+    expect(player(tester).playing, isFalse);
     // The hand moves furthest in the last recorded frame (11), rendered 22.
-    expect(player.stillFrame, 22);
+    expect(player(tester).stillFrame, 22);
   });
 
-  testWidgets('the play button icon is white on the filled button', (
+  testWidgets('the controls are readable and large enough', (tester) async {
+    _phone(tester);
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(_host());
+    await tester.pump(const Duration(milliseconds: 100));
+
+    await expectLater(tester, meetsGuideline(textContrastGuideline));
+    await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+    handle.dispose();
+  });
+
+  testWidgets('Turn goes round by quarters and back to the front', (
     tester,
   ) async {
     _phone(tester);
     await tester.pumpWidget(_host());
     await tester.pump(const Duration(milliseconds: 100));
-
-    final icon = tester.element(find.byIcon(Icons.pause_rounded));
-    expect(IconTheme.of(icon).color, Colors.white);
-    await expectLater(tester, meetsGuideline(textContrastGuideline));
+    for (final view in ['03', '06', '09', '00']) {
+      await tester.tap(find.text('Turn'));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(player(tester).asset, 'assets/signs/hello_v$view.webp');
+    }
   });
 
   testWidgets('dragging turns the signer round and back to the front', (
@@ -135,16 +133,11 @@ void main() {
     await tester.drag(stage, Offset(-width * 3 / 8, 0));
     await tester.pump(const Duration(milliseconds: 100));
     expect(asset(), 'assets/signs/hello_v03.webp');
-    expect(find.byTooltip('Face the signer'), findsOneWidget);
 
     // Right past the front wraps round to the last views.
     await tester.drag(stage, Offset(width * 5 / 8, 0));
     await tester.pump(const Duration(milliseconds: 100));
     expect(asset(), 'assets/signs/hello_v10.webp');
-
-    await tester.tap(find.byTooltip('Face the signer'));
-    await tester.pump(const Duration(milliseconds: 100));
-    expect(asset(), 'assets/signs/hello_v00.webp');
 
     await tester.drag(stage, Offset(-width / 4, 0));
     await tester.pump(const Duration(milliseconds: 100));

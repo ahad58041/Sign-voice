@@ -5,8 +5,12 @@ import 'package:signvoice/features/library/presentation/widgets/sign_demo_thumbn
 
 /// One row in the library list: a still drawing of the sign, its name,
 /// category and hands.
-class SignListTile extends StatelessWidget {
-  const SignListTile({super.key, required this.sign, required this.onTap});
+class ClassicSignListTile extends StatelessWidget {
+  const ClassicSignListTile({
+    super.key,
+    required this.sign,
+    required this.onTap,
+  });
 
   final SignEntry sign;
   final VoidCallback onTap;

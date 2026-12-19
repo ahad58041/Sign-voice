@@ -2,17 +2,17 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import 'package:signvoice/classic/theme/classic_palette.dart';
+import 'package:signvoice/classic/theme/classic_text_styles.dart';
+import 'package:signvoice/classic/widgets/classic_hand_illustration.dart';
 import 'package:signvoice/core/app_scope.dart';
 import 'package:signvoice/core/constants/app_spacing.dart';
-import 'package:signvoice/core/theme/app_palette.dart';
-import 'package:signvoice/core/theme/app_text_styles.dart';
-import 'package:signvoice/core/widgets/hand_landmarks_illustration.dart';
 
 /// The hero tile on Home: what SignVoice does, the animated hand with a
 /// sample phrase, and the main action (plan 14.13). Ink on the light
 /// theme, bone on the dark theme.
-class HomeHeader extends StatelessWidget {
-  const HomeHeader({super.key, required this.onStart});
+class ClassicHomeHeader extends StatelessWidget {
+  const ClassicHomeHeader({super.key, required this.onStart});
 
   /// Called by the "Start translating" button.
   final VoidCallback onStart;
@@ -20,7 +20,7 @@ class HomeHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final palette = AppPalette.of(context);
+    final palette = ClassicPalette.of(context);
 
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -36,7 +36,9 @@ class HomeHeader extends StatelessWidget {
               header: true,
               child: Text(
                 'Turn signs into speech',
-                style: AppTextStyles.heading.copyWith(color: palette.onHero),
+                style: ClassicTextStyles.heading.copyWith(
+                  color: palette.onHero,
+                ),
               ),
             ),
             const SizedBox(height: AppSpacing.xs),
@@ -94,7 +96,7 @@ class _Viewfinder extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final palette = AppPalette.of(context);
+    final palette = ClassicPalette.of(context);
 
     return AspectRatio(
       aspectRatio: 6 / 5,
@@ -109,7 +111,7 @@ class _Viewfinder extends StatelessWidget {
               child: Semantics(
                 container: true,
                 label: 'Illustration: the camera tracks 21 points on the hand.',
-                child: HandLandmarksIllustration(colors: palette.hand),
+                child: ClassicHandIllustration(colors: palette.hand),
               ),
             ),
             const SizedBox(height: AppSpacing.md),

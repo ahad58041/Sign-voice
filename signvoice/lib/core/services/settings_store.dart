@@ -10,6 +10,10 @@ import 'package:signvoice/features/recognition/domain/prediction_stabiliser.dart
 /// store does not import Material; only pp.dart maps it to ThemeMode.
 enum Appearance { system, light, dark }
 
+/// Which design the app wears: Mateen's folders (the default) or the
+/// earlier pastel bento, kept as an option in Settings.
+enum UiStyle { folders, classic }
+
 /// Which hand the user signs with (plan 4.4 step 2).
 enum DominantHand { right, left }
 
@@ -20,7 +24,12 @@ enum DominantHand { right, left }
 /// the app is closed.
 class SettingsStore extends ChangeNotifier {
   SettingsStore(this._prefs)
-    : _appearance = ValueNotifier(_readAppearance(_prefs));
+    : _appearance = ValueNotifier(_readAppearance(_prefs)),
+      _uiStyle = ValueNotifier(
+        _prefs.getString(_uiStyleKey) == UiStyle.classic.name
+            ? UiStyle.classic
+            : UiStyle.folders,
+      );
 
   /// Loads the saved values.
   static Future<SettingsStore> load() async =>
@@ -40,6 +49,7 @@ class SettingsStore extends ChangeNotifier {
   static const String _showOverlay = 'show_overlay';
   static const String _sensitivity = 'sensitivity';
   static const String _themeMode = 'theme_mode';
+  static const String _uiStyleKey = 'ui_style';
 
   /// Speech rate and pitch limits offered in Settings.
   static const double minRate = 0.2;
@@ -113,9 +123,22 @@ class SettingsStore extends ChangeNotifier {
         _ => Appearance.system,
       };
 
+  final ValueNotifier<UiStyle> _uiStyle;
+
+  /// Folders by default; an unknown stored value is read as folders.
+  UiStyle get uiStyle => _uiStyle.value;
+  set uiStyle(UiStyle value) {
+    _uiStyle.value = value;
+    _setString(_uiStyleKey, value.name);
+  }
+
+  /// Changes only when [uiStyle] does.
+  ValueListenable<UiStyle> get uiStyleListenable => _uiStyle;
+
   @override
   void dispose() {
     _appearance.dispose();
+    _uiStyle.dispose();
     super.dispose();
   }
 

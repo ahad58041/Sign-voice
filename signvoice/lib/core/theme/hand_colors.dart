@@ -2,72 +2,40 @@ import 'package:flutter/material.dart';
 
 import 'package:signvoice/core/theme/app_colors.dart';
 
-/// The four colours of the animated Home hand (plan 14.13 step 4).
-///
-/// [ground] must equal the panel the hand is drawn on: the solid bands are
-/// blended from it, so a different panel would show the wrong blend. Lives
-/// in `core/theme/` so the theme never imports a widget.
+/// The colours of a drawn hand: skin, its shading, the line round it and
+/// the sleeve (plan 14.14). The same in the light and the dark theme.
 @immutable
 class HandIllustrationColors {
   /// Creates a hand colour set.
-  const HandIllustrationColors({
-    required this.ground,
-    required this.bone,
-    required this.joint,
-    required this.corner,
-  });
+  const HandIllustrationColors({required this.skin, required this.shade});
 
-  /// Lilac bands and white joints on the ink panel (light theme).
-  static const HandIllustrationColors onInk = HandIllustrationColors(
-    ground: AppColors.inkRaised,
-    bone: AppColors.handBoneOnInk,
-    joint: AppColors.handJointOnInk,
-    corner: AppColors.handCornerOnInk,
+  static const HandIllustrationColors mid = HandIllustrationColors(
+    skin: AppColors.skinMid,
+    shade: AppColors.skinMidShade,
+  );
+  static const HandIllustrationColors deep = HandIllustrationColors(
+    skin: AppColors.skinDeep,
+    shade: AppColors.skinDeepShade,
+  );
+  static const HandIllustrationColors light = HandIllustrationColors(
+    skin: AppColors.skinLight,
+    shade: AppColors.skinLightShade,
   );
 
-  /// Violet bands and ink joints on the bone panel (dark theme).
-  static const HandIllustrationColors onBone = HandIllustrationColors(
-    ground: AppColors.boneRaised,
-    bone: AppColors.handBoneOnBone,
-    joint: AppColors.handJointOnBone,
-    corner: AppColors.handCornerOnBone,
-  );
+  /// The skin tones used in turn across the signs.
+  static const List<HandIllustrationColors> tones = [mid, deep, light];
 
-  /// The panel behind the hand.
-  final Color ground;
+  final Color skin;
 
-  /// Finger bands and palm.
-  final Color bone;
-
-  /// The 21 landmark dots.
-  final Color joint;
-
-  /// The viewfinder corners.
-  final Color corner;
-
-  /// Blends two sets, for the theme change animation.
-  static HandIllustrationColors lerp(
-    HandIllustrationColors a,
-    HandIllustrationColors b,
-    double t,
-  ) {
-    return HandIllustrationColors(
-      ground: Color.lerp(a.ground, b.ground, t)!,
-      bone: Color.lerp(a.bone, b.bone, t)!,
-      joint: Color.lerp(a.joint, b.joint, t)!,
-      corner: Color.lerp(a.corner, b.corner, t)!,
-    );
-  }
+  /// Hatching and the creases of the palm and joints.
+  final Color shade;
 
   @override
-  bool operator ==(Object other) {
-    return other is HandIllustrationColors &&
-        other.ground == ground &&
-        other.bone == bone &&
-        other.joint == joint &&
-        other.corner == corner;
-  }
+  bool operator ==(Object other) =>
+      other is HandIllustrationColors &&
+      other.skin == skin &&
+      other.shade == shade;
 
   @override
-  int get hashCode => Object.hash(ground, bone, joint, corner);
+  int get hashCode => Object.hash(skin, shade);
 }

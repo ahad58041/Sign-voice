@@ -150,15 +150,15 @@ lib/
                        and the AppScope InheritedWidget (plan 14.2)
   core/constants/      app_spacing (AppSpacing, AppRadius), app_info
   core/theme/          app_colors (all hex), app_theme (light, dark),
-                       app_palette (ThemeExtension: hero, hand panel, sample
-                       pill, muted text), hand_colors, sign_tints,
+                       app_palette (ThemeExtension: logo, rings, muted
+                       text), hand_colors, sign_tints,
                        app_text_styles
-  core/widgets/        brand_mark (the logo, painted), camera_scaffold (ink, light
+  core/widgets/        folder_card (FolderCard, FolderBorder), printed_hand
+                       (draws a hand from landmarks), brand_mark (the logo,
+                       painted), camera_scaffold (ink, light
                        status bar), empty_state, section_header, sign_monogram,
-                       hand_landmarks_illustration (animated 3D hand, 21
-                       points: fist, thumbs up, point, V, ILY, OK; solid
-                       palm and finger-thick opaque bands, drawn back to
-                       front, so the far side never shows through)
+                       hand_landmarks_illustration (the moving Home hand: open,
+                       fist, thumbs up, point, V, ILY, OK)
   core/services/       service_factory (+ _io, _stub): the one conditional
                        import (plan 16.4); settings_store (shared_preferences,
                        plan 14.9 keys), tts_service (+ flutter_tts_service),
@@ -166,18 +166,19 @@ lib/
                        permissions (+ system_camera_permissions)
   features/shell/      app_shell (4 tabs, selectTab, PopScope back to Home)
   features/onboarding/ onboarding_screen (3 pages, signing hand, camera step)
-  features/home/       domain/greeting (greeting by hour, long date),
-                       home_screen (bento: greeting, hero, two tiles, sign
-                       row, recent) + widgets/ (home_greeting, home_header
-                       (hero with the hand), sign_of_the_day_card,
-                       signs_preview, recent_translations)
+  features/splash/     splash_gate (the moving splash, plan 14.14)
+  features/home/       home_screen + widgets/ (home_folders,
+                       sign_of_the_day_folder)
   features/library/    domain/ (sign_catalogue: the 8 signs, byId; sign_demo:
                        the ISLR recordings, key frame), data/sign_demo_assets
                        (recordings JSON, clip and still asset names),
-                       presentation/ (library_screen, sign_detail_screen,
-                       widgets/ sign_list_tile, sign_demo_view (signer with
-                       speed and pause), sign_clip_player (plays a WebP clip
-                       one frame at a time), sign_demo_thumbnail (still))
+                       presentation/ (library_screen (the Signs tab),
+                       sign_detail_screen, widgets/ sign_folder_stack,
+                       sign_row (large text), sign_demo_view (signer with
+                       Pause, Slow, Normal and Turn), sign_step_row and
+                       sign_figure (a step drawn as a person), sign_clip_player (plays a WebP clip
+                       one frame at a time), sign_demo_thumbnail (still),
+                       sign_hand (the drawn hand of a sign))
   features/practice/   domain/ (practice_round, practice_repository), data/
                        sqlite_practice_repository, presentation/practice_screen
   features/history/    domain/ (translation_record, history_repository with
@@ -217,18 +218,19 @@ assets/signs/          sign_demos.json (ml/tools/make_sign_demos.py); from
 test/helpers/fakes.dart  FakeLandmarkSource, FakeServiceFactory, testServices
 test/domain/           catalogue, app_info, landmark_frame, spike_stats,
                        contract parity (fixtures from ml/), recognition_engine,
-                       model_assets, day_label, greeting, theme_contrast
+                       model_assets, day_label, theme_contrast
                        (every colour pair, both themes)
 test/data/             landmarker_channel_codec, settings_store,
                        sqlite_history_repository (sqflite_common_ffi)
 test/presentation/     app, accessibility (every tab, light and dark),
-                       home_screen (2x text, both themes), recognition_session,
+                       home_screen (2x text, both themes), splash_gate,
+                       recognition_session,
                        live_translate_screen, history_screen
 ```
 
 Every number on screen comes from `SignCatalogue`, the history repository
 or `model_info.json`; nothing is invented. Plan 14.10 lists what each part
-of the dashboard became; plan 14.13 the pastel bento redesign.
+of the dashboard became; plan 14.14 the folder redesign.
 
 ### The 3D signer (decided 10 Dec 2026)
 
@@ -472,89 +474,97 @@ hand landmarks instead of pixels. Conventions copied from it:
 
 ## 7. Design system
 
-Direction (plan 14.13, D18, chosen by the user on 12 Dec 2026): pastel
-bento. A warm off-white ground, one ink hero tile, rounded pastel tiles,
-black as the primary colour, light and dark themes. The app itself is now
-the reference (current screenshots in `report/screenshots/lab/`; the
-older screenshot sets were removed on 13 Dec 2026 at the user's request
-and stay in git history at commit 254cc11); the HTML
-mock-ups in `design/` were deleted on 12 Dec 2026 at the user's request
-and the folder stays git-ignored, never pushed. Replaced the teal look of
-plan 9.7.
+Direction (plan 14.14, D19, chosen by Abdul Mateen on 13 Dec 2026; Abdul
+Ahad gave freedom over the colours): folders. Cream or forest green ground,
+file folders in six bright colours with their tabs stepping across the
+screen, drawn hands, one plain bold font, light and dark themes. Replaces the
+pastel bento of plan 14.13. Built so far on `feature/folder-redesign`:
+colours, type, logo, launcher icon, splash, Home, the Signs tab and the sign
+page. Live, practice, History, Settings and onboarding have the new colours
+and type but still their old layouts. The screenshots in
+`report/screenshots/lab/` and the report show the old look.
 
-**Never**: green or teal (user), yellow or gold (user), gradients on
-surfaces, neon colours, glassmorphism, emoji as icons or decoration, heavy
-motion, generic "AI" visuals, stock photos, all-caps eyebrow labels,
-invented numbers. The user does not want anything that looks vibe-coded or
-silly.
+Style setting (Ahad, 19 Dec 2026): both designs ship. Folders is the
+default; Settings, Appearance, Style switches to Classic, the pastel bento
+of plan 14.13 (`SettingsStore.uiStyle`, key `ui_style`). Classic lives in
+`lib/classic/` (its own theme, Home, sign library and sign page, copied
+from `develop` before the merge and renamed `Classic*`); the shared
+screens take their colours from whichever theme is active. Logo, splash,
+camera chrome and the sign player controls are the folder ones in both.
+Work branch `feature/ui-style-switch` (Mateen's branch plus this).
+
+**Never**: gradients on surfaces, neon colours, glassmorphism, emoji as
+icons or decoration, heavy motion, hard black outlines round cards, generic
+"AI" visuals, stock photos, all-caps labels, invented numbers. (The earlier
+ban on green, teal, yellow and gold was lifted on 13 Dec 2026.) The user
+does not want anything that looks vibe-coded or silly.
+
+**Accessible first**: text at least 16 and semi-bold, one main action per
+screen that nothing covers, whole folders as buttons, icon buttons with a
+word beside them, layouts that turn into plain lists at large text.
 
 **Copy** (user, 12 Dec 2026): concise. A heading plus a few words; no
 paragraphs of description on screens. Errors still say what to do.
 
 ### Colours (`app_colors.dart`, the only place with hex values)
 Widgets read `Theme.of(context).colorScheme`, the text theme, `AppPalette.of
-(context)` (hero, hand panel, sample pill, muted text) or `SignTints`.
-Only the camera screens use `AppColors` directly (dark in both themes).
+(context)` (logo, rings, muted text) or `SignTints` (folders). Only the
+camera screens and the splash use `AppColors` directly.
 
 | Role | Light | Dark |
 |---|---|---|
-| background | #FAF9F6 | #121214 |
-| surface (cards, nav bar) | #FFFFFF | #1C1C1F |
-| outlineVariant (card borders, dividers) | #ECEAE5 | #2C2C31 |
-| outline (control borders, 3:1) | #80808A | #7A7A84 |
-| text primary / secondary / muted | #0E0E10 / #45454D / #5E5E66 | #F4F4F5 / #D4D4D8 / #A1A1AA |
-| primary / onPrimary | #0E0E10 / #FFFFFF | #F4F4F5 / #121214 |
-| hero / on hero / muted | #0E0E10 / #FFFFFF / #B9B9C0 | #F5F3EE / #0E0E10 / #55555C |
-| hero panel (behind the hand) | #1C1C1F | #E9E6DF |
-| error | #B42318 | #F87171 |
+| background | #FFF9F0 | #082412 |
+| surface (cards, nav bar) | #FFFFFF | #16382A |
+| text primary / secondary / muted | #152434 / #2B2F2D / #47525C | #FFF9F0 / #E6ECE2 / #C3D1C7 |
+| primary / onPrimary, logo | #24796C / #FFFFFF | #FFE07A / #082412 |
+| outline (control borders, 3:1) / outlineVariant | #6C7875 / #DDD9CE | #86A796 / #3A5A4A |
+| error | #A81E14 | #FFB0A6 |
 
-Sign tints (container / text / accent), light then dark: rose #FFDCE6 /
-#3D0F1E / #9B2C4E and #34171F / #FFE4EC / #F2A7BF; sky #CDE3FF / #0E2440 /
-#1D4E89 and #132338 / #E0EDFF / #9CC4F2; lilac #E7DDFF / #2A1A5E / #5B3FA8
-and #221B38 / #EEE8FF / #C3B1F5; peach #FFD9C7 / #3D1708 / #8A3B1C and
-#321E16 / #FFE6DA / #F2AE8F. Each sign keeps one tint everywhere
-(`sign_tints.dart`). Camera chrome: ink #0E0E10, inkRaised #1C1C1F, text
-#FFFFFF / #B9B9C0, accent #9CC4F2, phrase highlight #2A1A5E, live #DC2626.
+Folders, the same in both themes, from the colour-blind friendly palette
+Abdul Mateen chose, in stack order: orange #E58606, indigo #5D69B1, mint
+#52BCA3, teal #24796C, lime #99C945, magenta #CC61B0. Text is white on
+indigo and teal, #0C1622 on the others (4.5:1 or more). The order keeps
+neighbours as far apart as possible for colour-blind people; the closest
+pair is magenta and orange, so a folder always shows its name.
+Each sign keeps one folder colour everywhere (`sign_tints.dart`). Camera
+chrome and splash: forest #082412, raised #10331F, accent yellow #FFE07A.
 Signer stage #F6F5F2 to #E4E2DD (must match `BACKDROP` in
-`tools/avatar/pack.py`). `test/domain/theme_contrast_test.dart` checks
-every pair in both themes.
+`tools/avatar/pack.py`). `test/domain/theme_contrast_test.dart` checks every
+pair in both themes.
 
 ### Typography
 Plus Jakarta Sans (OFL, tokotype/PlusJakartaSans commit 18d1cd2), static
-TTFs 400/500/600/700, never loaded from the network. Every style sets
-`height` and `letterSpacing`: displaySmall 32/40 700 (-1.1, Home greeting),
-headlineMedium 28/36 700 (-0.8), headlineSmall = `AppTextStyles.heading`
-24/32 700 (-0.6), titleLarge 20/28 700 (-0.4, app bars), titleMedium 18/24
-700 (-0.3, sections, tile values), titleSmall 16/24 600 (-0.1, list titles),
-bodyLarge = `AppTextStyles.paragraph` 16/24 400, bodyMedium 14/20 500,
-bodySmall 13/20 500, labelLarge 15/20 600 (buttons 700), labelMedium 13/16
-600, labelSmall 12/16 600. Sentence case. The live phrase bar is at least
-36 sp with contrast at least 7:1.
+TTFs, never loaded from the network. Plain and bold: no size under 16, no
+weight under 600, letter spacing 0, sentence case; a test checks this. Sizes:
+displaySmall 40, headlineMedium 32, headlineSmall 24, titleLarge 24,
+titleMedium 20, titleSmall 19, bodyLarge 18, bodyMedium 16, labelLarge 17.
+The live phrase is at least 36 sp with contrast at least 7:1.
 
 ### Shape and spacing
-4/8 grid, screen edge 20, gap between bento tiles 12, section gap 32.
-Radii nest: hero 28, tiles and cards 24, sign tiles and the hand panel 20,
-list cards 18, buttons 14, the start button and pills fully round. No
-elevation; cards have a 1 px outlineVariant border.
+4/8 grid, screen edge 20. Folders 20 with a 38 high tab (`FolderCard`),
+tiles and the start button 24, buttons 14, pills fully round.
 
-### Icons and images
-Material Icons, outlined in content and rounded in navigation (filled when
-selected); the selected tab is a solid primary pill. No photos. The Home
-hero is the animated `CustomPaint` hand (21 MediaPipe landmarks), coloured
-through `HandIllustrationColors` (lilac on ink, violet on bone); never
-remove it.
+### Hands, icons and images
+Hands are drawn by `PrintedHand` from 21 landmarks built by `HandModel`
+(`core/widgets/hand_model.dart`): the moving Home hand (never remove it)
+and `SignHand`, one written handshape per sign with its own viewing angle
+and tilt (19 Dec 2026: the recorded frames gave stub thumbs and crossed
+fingers, and Hello, Thank you, Please and Bye looked the same). Three skin
+tones. `SignFigure` draws the whole signer (head, shoulders, hand) for each
+step of the sign page: head and hand position from the frame named in the
+catalogue's `SignStep`, fingers from the sign's clean handshape. Open:
+Sick is a two-handed sign but its recording has one hand, so its picture
+needs the second hand; a person who knows ASL should check all eight.
+Material Icons elsewhere. No photos.
 
-Logo (user asked for a new one, 12 Dec 2026): a raised hand whose four
-fingers stand like level bars, with two sound arcs beside it (a sign
-becoming voice). Lilac hand, sky arcs, ink ground. Drawn by
-`tools/branding/make_icon.py` (`py -3 -I tools/branding/make_icon.py`,
-then `dart run flutter_launcher_icons` in `signvoice/`); the in-app
-`BrandMark` paints the same unit-box geometry on the hero tile (ink in
-light, bone with violet and navy in dark). Change both together.
+Logo: the "I love you" handshape in one thick line with three voice marks.
+`BrandMark` and `tools/branding/make_icon.py` share the same path data:
+change both together, then run `dart run flutter_launcher_icons` (it also
+touches `ios/Runner.xcodeproj/project.pbxproj`; discard that file). The
+script needs Pillow.
 
-Splash: the launcher icon in its ink circle on the app background
-(#FAF9F6 light, #121214 dark, `values[-night]/splash_colors.xml`); the
-window behind Flutter uses the same colour (plan 15.2).
+Splash: forest green in both themes. Android shows the launcher icon on that
+colour, then `SplashGate` plays the logo for 850 ms. Reduced motion skips it.
 
 ### Design debt
 Large-text check at scale 2.0 on the phone (plan 9.2).

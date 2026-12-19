@@ -11,7 +11,7 @@ import '../helpers/fakes.dart';
 /// targets, labelled tap targets and text contrast (CLAUDE.md section 5).
 void main() {
   for (final mode in ['light', 'dark']) {
-    for (final tab in ['Home', 'Library', 'History', 'Settings']) {
+    for (final tab in ['Home', 'Signs', 'History', 'Settings']) {
       testWidgets('$tab tab meets the accessibility guidelines ($mode)', (
         tester,
       ) async {

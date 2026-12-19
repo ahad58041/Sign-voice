@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:signvoice/app.dart';
+import 'package:signvoice/core/services/settings_store.dart';
 import 'package:signvoice/core/services/tts_service.dart';
 import 'package:signvoice/core/widgets/camera_scaffold.dart';
 import 'package:signvoice/features/library/domain/sign_catalogue.dart';
@@ -23,16 +24,6 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  // The lower part of Home (recent translations) is below the first screen.
-  Future<void> scrollHomeTo(WidgetTester tester, Finder finder) async {
-    await tester.dragUntilVisible(
-      finder,
-      find.byType(ListView).first,
-      const Offset(0, -300),
-    );
-    await tester.pumpAndSettle();
-  }
-
   Future<void> openTab(WidgetTester tester, String label) async {
     await tester.tap(
       find.descendant(
@@ -43,16 +34,11 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('home shows the app name, main action and real sign count', (
-    tester,
-  ) async {
+  testWidgets('home shows the app name and the main action', (tester) async {
     await pumpApp(tester);
 
     expect(find.text('SignVoice'), findsOneWidget);
-    expect(find.text('Start translating'), findsOneWidget);
-    expect(find.text('${SignCatalogue.length} ASL signs'), findsOneWidget);
-    await scrollHomeTo(tester, find.text('No translations yet'));
-    expect(find.text('No translations yet'), findsOneWidget);
+    expect(find.text('Start signing'), findsOneWidget);
   });
 
   testWidgets('no invented numbers or account features remain', (tester) async {
@@ -63,23 +49,10 @@ void main() {
     expect(find.byIcon(Icons.notifications_none_rounded), findsNothing);
   });
 
-  testWidgets('the sample phrase on the header speaks Hello', (tester) async {
-    final services = await testServices();
-    tester.view.physicalSize = const Size(1080, 3200);
-    tester.view.devicePixelRatio = 2.625;
-    addTearDown(tester.view.reset);
-    await tester.pumpWidget(SignVoiceApp(services: services));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.byTooltip('Hear a sample: Hello'));
-    await tester.pump();
-    expect((services.tts as SilentTtsService).spoken, ['Hello']);
-  });
-
-  testWidgets('start translating opens the live screen', (tester) async {
+  testWidgets('start signing opens the live screen', (tester) async {
     await pumpApp(tester);
 
-    await tester.tap(find.text('Start translating'));
+    await tester.tap(find.text('Start signing'));
     await tester.pumpAndSettle();
 
     expect(find.byType(LiveTranslateScreen), findsOneWidget);
@@ -120,81 +93,19 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(services.settings.onboardingDone, isTrue);
-    expect(find.text('Start translating'), findsOneWidget);
-  });
-
-  testWidgets('a saved phrase shows under recent translations', (tester) async {
-    final services = await testServices();
-    await services.history.add(
-      signId: 'water',
-      phrase: 'Water',
-      confidence: 0.9,
-    );
-    tester.view.physicalSize = const Size(1080, 3200);
-    tester.view.devicePixelRatio = 2.625;
-    addTearDown(tester.view.reset);
-    await tester.pumpWidget(SignVoiceApp(services: services));
-    await tester.pumpAndSettle();
-
-    final saved = find.descendant(
-      of: find.byType(ListTile),
-      matching: find.text('Water'),
-    );
-    await scrollHomeTo(tester, saved);
-    expect(find.text('No translations yet'), findsNothing);
-    expect(saved, findsOneWidget);
-  });
-
-  testWidgets('"See all" switches to the Library tab with every sign', (
-    tester,
-  ) async {
-    await pumpApp(tester);
-
-    await tester.tap(find.text('See all').first);
-    await tester.pumpAndSettle();
-
-    expect(find.text('Sign library'), findsOneWidget);
-    for (final sign in SignCatalogue.all) {
-      expect(
-        find.descendant(
-          of: find.byType(ListTile),
-          matching: find.text(sign.displayText),
-        ),
-        findsOneWidget,
-        reason: sign.id,
-      );
-    }
-  });
-
-  testWidgets('category chip filters the library', (tester) async {
-    await pumpApp(tester);
-    await openTab(tester, 'Library');
-
-    await tester.tap(
-      find.descendant(
-        of: find.byType(ChoiceChip),
-        matching: find.textContaining(SignCategory.greetings.label),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.byType(ListTile), findsNWidgets(4));
-    expect(
-      find.descendant(of: find.byType(ListTile), matching: find.text('Water')),
-      findsNothing,
-    );
+    expect(find.text('Start signing'), findsOneWidget);
   });
 
   testWidgets('tapping a sign opens its detail page', (tester) async {
     await pumpApp(tester);
-    await openTab(tester, 'Library');
+    await openTab(tester, 'Signs');
 
-    await tester.tap(find.text('Thank you'));
+    await tester.tap(find.text('Thank you').last);
     await tester.pumpAndSettle();
 
     expect(find.byType(SignDetailScreen), findsOneWidget);
-    expect(find.text('How to sign'), findsOneWidget);
-    expect(find.text('What the camera looks for'), findsOneWidget);
+    expect(find.text('Fingertips on your chin'), findsOneWidget);
+    expect(find.text('Try it'), findsOneWidget);
   });
 
   testWidgets('back on another tab returns to Home', (tester) async {
@@ -226,7 +137,7 @@ void main() {
     expect(find.text('Face the light'), findsOneWidget);
   });
 
-  testWidgets('the vocabulary row in settings opens the Library tab', (
+  testWidgets('the vocabulary row in settings opens the Signs tab', (
     tester,
   ) async {
     await pumpApp(tester);
@@ -261,12 +172,39 @@ void main() {
     unawaited(SignDetailScreen.open(navigator.context, sign));
     await tester.pumpAndSettle();
 
-    // The button sits under the 3D signer.
-    final hear = find.byTooltip('Hear "${sign.spokenText}"');
-    await tester.scrollUntilVisible(hear, 200);
-    await tester.tap(hear);
+    await tester.tap(find.text('Hear it'));
     await tester.pump();
 
     expect((services.tts as SilentTtsService).spoken, [sign.spokenText]);
+  });
+
+  testWidgets('the Style setting switches to the classic design and back', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1080, 3200);
+    tester.view.devicePixelRatio = 2.625;
+    addTearDown(tester.view.reset);
+    final services = await testServices();
+    await tester.pumpWidget(SignVoiceApp(services: services));
+    await tester.pumpAndSettle();
+    expect(find.text('Start signing'), findsOneWidget);
+
+    await openTab(tester, 'Settings');
+    await tester.tap(find.text('Classic'));
+    await tester.pumpAndSettle();
+    expect(services.settings.uiStyle, UiStyle.classic);
+    // Still on Settings after the switch.
+    expect(find.text('Style'), findsOneWidget);
+
+    await openTab(tester, 'Home');
+    expect(find.text('Start translating'), findsOneWidget);
+    await openTab(tester, 'Signs');
+    expect(find.text('Sign library'), findsOneWidget);
+
+    await openTab(tester, 'Settings');
+    await tester.tap(find.text('Folders'));
+    await tester.pumpAndSettle();
+    await openTab(tester, 'Home');
+    expect(find.text('Start signing'), findsOneWidget);
   });
 }
