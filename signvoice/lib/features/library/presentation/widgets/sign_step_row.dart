@@ -15,6 +15,7 @@ class SignStepRow extends StatelessWidget {
     required this.number,
     required this.step,
     required this.tint,
+    this.signId,
     this.demo,
   });
 
@@ -28,6 +29,10 @@ class SignStepRow extends StatelessWidget {
 
   /// The recording to draw the step from; null while it loads.
   final SignDemo? demo;
+
+  /// The sign, whose clean handshape the pictures draw; the recorded one
+  /// if null.
+  final String? signId;
 
   @override
   Widget build(BuildContext context) {
@@ -51,6 +56,7 @@ class SignStepRow extends StatelessWidget {
                     if (frames != null)
                       Positioned.fill(
                         child: SignFigure(
+                          signId: signId,
                           frame: frames[step.frame.clamp(0, frames.length - 1)],
                         ),
                       ),

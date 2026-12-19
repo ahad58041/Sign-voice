@@ -27,11 +27,41 @@ class SignHand extends StatelessWidget {
   /// Whether [signId] has a drawn handshape.
   static bool hasShape(String signId) => _shapes.containsKey(signId);
 
+  /// The 21 landmarks of [signId]'s handshape as seen in its pictures: wrist
+  /// at the origin, y down, z towards the viewer, about 0.8 from wrist to
+  /// fingertip. Null for a sign with no drawn handshape.
+  static List<HandPoint>? landmarksFor(String signId) {
+    final shape = _shapes[signId];
+    return shape == null ? null : _turn(shape);
+  }
+
+  /// Camera distance for the perspective, in hand lengths (as on Home).
+  static const double _eye = 3.2;
+
+  static List<HandPoint> _turn((HandShape, double, double) shape) {
+    final (handShape, yaw, pitch) = shape;
+    final cy = math.cos(yaw), sy = math.sin(yaw);
+    final cp = math.cos(pitch), sp = math.sin(pitch);
+    return [
+      for (final p in HandModel.pose(handShape, handShape, 0))
+        () {
+          final x = p.x * cy + p.z * sy;
+          final z1 = -p.x * sy + p.z * cy;
+          final y = p.y * cp - z1 * sp;
+          final z = p.y * sp + z1 * cp;
+          final k = _eye / (_eye - z);
+          return (x: x * k, y: -y * k, z: z);
+        }(),
+    ];
+  }
+
   // Thumbs, as three segment directions (see HandModel).
+  // Beside the hand and angled a little away from it, so it reads as a
+  // thumb even when the picture is small.
   static const List<HandPoint> _thumbAlongside = [
-    (x: -0.3, y: 0.95, z: 0.25),
-    (x: -0.1, y: 1.0, z: 0.15),
-    (x: 0.0, y: 1.0, z: 0.1),
+    (x: -0.6, y: 0.8, z: 0.1),
+    (x: -0.42, y: 0.9, z: 0.05),
+    (x: -0.3, y: 0.95, z: 0.0),
   ];
   static const List<HandPoint> _thumbToLittle = [
     (x: 0.3, y: 0.75, z: 0.6),
@@ -149,15 +179,15 @@ class SignHand extends StatelessWidget {
       HandShape(
         [
           HandModel.straight,
-          (1.35, 0.5, 0.2),
+          (1.45, 0.7, 0.35),
           HandModel.straight,
           HandModel.straight,
         ],
         HandModel.thumbOpen,
-        spread: 1.2,
+        spread: 0.7,
       ),
-      -0.3,
-      -0.35,
+      -0.6,
+      -0.25,
     ),
   };
 
@@ -182,27 +212,9 @@ class _SignHandPainter extends CustomPainter {
   final (HandShape, double, double) shape;
   final HandIllustrationColors colors;
 
-  /// Camera distance for the perspective, in hand lengths (as on Home).
-  static const double _eye = 3.2;
-
   @override
   void paint(Canvas canvas, Size size) {
-    final (handShape, yaw, pitch) = shape;
-    final cy = math.cos(yaw), sy = math.sin(yaw);
-    final cp = math.cos(pitch), sp = math.sin(pitch);
-
-    // Turn and tilt in hand space, then project with y down.
-    final turned = [
-      for (final p in HandModel.pose(handShape, handShape, 0))
-        () {
-          final x = p.x * cy + p.z * sy;
-          final z1 = -p.x * sy + p.z * cy;
-          final y = p.y * cp - z1 * sp;
-          final z = p.y * sp + z1 * cp;
-          final k = _eye / (_eye - z);
-          return (x: x * k, y: -y * k, z: z);
-        }(),
-    ];
+    final turned = SignHand._turn(shape);
 
     // The hand fills the box whatever its shape; only the sleeve leaves it.
     var box = Rect.fromLTWH(turned.first.x, turned.first.y, 0, 0);

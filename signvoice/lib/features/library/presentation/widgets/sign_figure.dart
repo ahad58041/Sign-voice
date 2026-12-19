@@ -6,18 +6,26 @@ import 'package:signvoice/core/theme/app_colors.dart';
 import 'package:signvoice/core/theme/hand_colors.dart';
 import 'package:signvoice/core/widgets/printed_hand.dart';
 import 'package:signvoice/features/library/domain/sign_demo.dart';
+import 'package:signvoice/features/library/presentation/widgets/sign_hand.dart';
 
 /// A drawn person at one moment of a sign: head, shoulders and the signing
 /// hand where the recording has them (plan 14.14), so the picture shows
-/// where the sign is made as well as the handshape.
+/// where the sign is made as well as the handshape. The hand stands where
+/// the recorded one is, pointing the same way and as large, but its fingers
+/// come from the sign's clean handshape ([SignHand.landmarksFor]): the
+/// recorded fingers are too noisy to read.
 ///
 /// Decorative: the step's words are always next to it.
 class SignFigure extends StatelessWidget {
   const SignFigure({
     super.key,
     required this.frame,
+    this.signId,
     this.colors = HandIllustrationColors.mid,
   });
+
+  /// The sign whose handshape is drawn; the recorded fingers if null.
+  final String? signId;
 
   /// The moment of the recording to draw.
   final SignDemoFrame frame;
@@ -29,7 +37,7 @@ class SignFigure extends StatelessWidget {
       child: RepaintBoundary(
         child: CustomPaint(
           size: Size.infinite,
-          painter: _SignFigurePainter(frame, colors),
+          painter: _SignFigurePainter(frame, colors, signId),
         ),
       ),
     );
@@ -37,10 +45,11 @@ class SignFigure extends StatelessWidget {
 }
 
 class _SignFigurePainter extends CustomPainter {
-  const _SignFigurePainter(this.frame, this.colors);
+  const _SignFigurePainter(this.frame, this.colors, this.signId);
 
   final SignDemoFrame frame;
   final HandIllustrationColors colors;
+  final String? signId;
 
   /// The part of the signer that is shown, in hundredths of a shoulder
   /// width from the middle of the shoulders: hair to stomach.
@@ -80,22 +89,64 @@ class _SignFigurePainter extends CustomPainter {
     final elbow =
         frame.pose[right != null ? DemoPose.rightElbow : DemoPose.leftElbow];
     Offset place(DemoPoint p) => origin + Offset(p.x, p.y) * (_unit * scale);
-    final forearm = (place(elbow) - place(hand.first)).distance;
+    final recorded = [
+      for (final p in hand)
+        (x: place(p).dx, y: place(p).dy, z: p.z * _unit * scale),
+    ];
+    final points = _cleanHand(recorded) ?? recorded;
+    final forearm = (place(elbow) - Offset(points[0].x, points[0].y)).distance;
     // The hand is drawn in pixels, so its lines never get thinner than one.
     canvas
       ..save()
       ..clipRect(Offset.zero & size);
     PrintedHand.paint(
       canvas,
-      [
-        for (final p in hand)
-          (x: place(p).dx, y: place(p).dy, z: p.z * _unit * scale),
-      ],
+      points,
       colors: colors,
       elbow: place(elbow),
       sleeveLength: forearm + 16 * scale,
     );
     canvas.restore();
+  }
+
+  /// The sign's clean handshape laid over [recorded]: same wrist, the wrist
+  /// to middle knuckle line turned the same way, mirrored if the recorded
+  /// thumb is on the other side, and as large as the recorded hand.
+  List<HandPoint>? _cleanHand(List<HandPoint> recorded) {
+    final id = signId;
+    final model = id == null ? null : SignHand.landmarksFor(id);
+    if (model == null) return null;
+    Offset at(List<HandPoint> h, int i) => Offset(h[i].x, h[i].y);
+    double cross(Offset a, Offset b) => a.dx * b.dy - a.dy * b.dx;
+
+    final r0 = at(recorded, 0);
+    final rUp = at(recorded, 9) - r0;
+    final rAcross = at(recorded, 5) - at(recorded, 17);
+    final mUp = at(model, 9) - at(model, 0);
+    final mAcross = at(model, 5) - at(model, 17);
+    final mirror = cross(rUp, rAcross).sign != cross(mUp, mAcross).sign;
+
+    // As large as the recorded hand: the furthest point from the wrist, so
+    // a fist stays fist-sized and a palm seen edge-on does not shrink.
+    double reach(List<HandPoint> h) =>
+        [for (final p in h) (Offset(p.x, p.y) - at(h, 0)).distance]
+            .reduce(math.max);
+    final k = reach(recorded) / reach(model);
+    final angle =
+        rUp.direction - (mirror ? Offset(-mUp.dx, mUp.dy) : mUp).direction;
+    final c = math.cos(angle), s = math.sin(angle);
+    return [
+      for (final p in model)
+        () {
+          final x = (mirror ? -p.x : p.x) * k;
+          final y = p.y * k;
+          return (
+            x: r0.dx + x * c - y * s,
+            y: r0.dy + x * s + y * c,
+            z: p.z * k,
+          );
+        }(),
+    ];
   }
 
   /// Head, neck and shoulders, set by the recorded nose, eyes and mouth.
@@ -192,5 +243,7 @@ class _SignFigurePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_SignFigurePainter oldDelegate) =>
-      oldDelegate.frame != frame || oldDelegate.colors != colors;
+      oldDelegate.frame != frame ||
+      oldDelegate.colors != colors ||
+      oldDelegate.signId != signId;
 }

@@ -217,6 +217,7 @@ class _Page extends StatelessWidget {
                 step: step,
                 tint: SignTints.forSign(sign.id),
                 demo: demo,
+                signId: sign.id,
               ),
             ],
             if (sign.hands == 2) ...[
