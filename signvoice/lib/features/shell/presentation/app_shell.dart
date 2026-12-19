@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
-
+import 'package:signvoice/classic/home/classic_home_screen.dart';
+import 'package:signvoice/classic/library/classic_library_screen.dart';
+import 'package:signvoice/core/app_scope.dart';
+import 'package:signvoice/core/services/settings_store.dart';
 import 'package:signvoice/features/history/presentation/history_screen.dart';
 import 'package:signvoice/features/home/presentation/home_screen.dart';
 import 'package:signvoice/features/library/domain/sign_catalogue.dart';
@@ -53,24 +56,39 @@ class _AppShellState extends State<AppShell> {
         if (!didPop) selectTab(AppShell.homeTab);
       },
       child: Scaffold(
-        body: IndexedStack(
-          index: _currentIndex,
-          children: [
-            for (final (i, tab) in [
-              HomeScreen(onOpenCategory: _openCategory),
-              LibraryScreen(
-                category: _category,
-                onShowAll: () => setState(() => _category = null),
-              ),
-              const HistoryScreen(),
-              SettingsScreen(
-                onOpenLibrary: () => selectTab(AppShell.libraryTab),
-              ),
-            ].indexed)
-              // Hidden tabs stay built but stop animating (the hand on
-              // Home would otherwise keep drawing behind other tabs).
-              TickerMode(enabled: i == _currentIndex, child: tab),
-          ],
+        body: ValueListenableBuilder<UiStyle>(
+          valueListenable: AppScope.of(context).settings.uiStyleListenable,
+          builder: (context, style, _) {
+            final classic = style == UiStyle.classic;
+            return IndexedStack(
+              index: _currentIndex,
+              children: [
+                for (final (i, tab) in [
+                  if (classic)
+                    ClassicHomeScreen(
+                      onOpenLibrary: () => selectTab(AppShell.libraryTab),
+                      onOpenHistory: () => selectTab(AppShell.historyTab),
+                    )
+                  else
+                    HomeScreen(onOpenCategory: _openCategory),
+                  if (classic)
+                    const ClassicLibraryScreen()
+                  else
+                    LibraryScreen(
+                      category: _category,
+                      onShowAll: () => setState(() => _category = null),
+                    ),
+                  const HistoryScreen(),
+                  SettingsScreen(
+                    onOpenLibrary: () => selectTab(AppShell.libraryTab),
+                  ),
+                ].indexed)
+                  // Hidden tabs stay built but stop animating (the hand on
+                  // Home would otherwise keep drawing behind other tabs).
+                  TickerMode(enabled: i == _currentIndex, child: tab),
+              ],
+            );
+          },
         ),
         bottomNavigationBar: DecoratedBox(
           decoration: BoxDecoration(

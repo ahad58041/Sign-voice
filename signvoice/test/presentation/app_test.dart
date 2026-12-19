@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:signvoice/app.dart';
+import 'package:signvoice/core/services/settings_store.dart';
 import 'package:signvoice/core/services/tts_service.dart';
 import 'package:signvoice/core/widgets/camera_scaffold.dart';
 import 'package:signvoice/features/library/domain/sign_catalogue.dart';
@@ -175,5 +176,35 @@ void main() {
     await tester.pump();
 
     expect((services.tts as SilentTtsService).spoken, [sign.spokenText]);
+  });
+
+  testWidgets('the Style setting switches to the classic design and back', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1080, 3200);
+    tester.view.devicePixelRatio = 2.625;
+    addTearDown(tester.view.reset);
+    final services = await testServices();
+    await tester.pumpWidget(SignVoiceApp(services: services));
+    await tester.pumpAndSettle();
+    expect(find.text('Start signing'), findsOneWidget);
+
+    await openTab(tester, 'Settings');
+    await tester.tap(find.text('Classic'));
+    await tester.pumpAndSettle();
+    expect(services.settings.uiStyle, UiStyle.classic);
+    // Still on Settings after the switch.
+    expect(find.text('Style'), findsOneWidget);
+
+    await openTab(tester, 'Home');
+    expect(find.text('Start translating'), findsOneWidget);
+    await openTab(tester, 'Signs');
+    expect(find.text('Sign library'), findsOneWidget);
+
+    await openTab(tester, 'Settings');
+    await tester.tap(find.text('Folders'));
+    await tester.pumpAndSettle();
+    await openTab(tester, 'Home');
+    expect(find.text('Start signing'), findsOneWidget);
   });
 }

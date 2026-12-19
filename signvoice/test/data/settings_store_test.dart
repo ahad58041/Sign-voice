@@ -98,4 +98,26 @@ void main() {
       expect(s.appearanceListenable.value, Appearance.dark);
     });
   });
+
+  group('ui style', () {
+    test('defaults to folders, and unknown values read as folders', () async {
+      SharedPreferences.setMockInitialValues({});
+      expect((await SettingsStore.load()).uiStyle, UiStyle.folders);
+      SharedPreferences.setMockInitialValues({'ui_style': 'neon'});
+      expect((await SettingsStore.load()).uiStyle, UiStyle.folders);
+    });
+
+    test('classic survives a reload and notifies once', () async {
+      SharedPreferences.setMockInitialValues({});
+      final s = await SettingsStore.load();
+      var changes = 0;
+      s.uiStyleListenable.addListener(() => changes++);
+      s
+        ..uiStyle = UiStyle.classic
+        ..uiStyle = UiStyle.classic
+        ..ttsRate = 0.7;
+      expect(changes, 1);
+      expect((await SettingsStore.load()).uiStyle, UiStyle.classic);
+    });
+  });
 }

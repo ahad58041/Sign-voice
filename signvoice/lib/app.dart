@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:signvoice/classic/theme/classic_theme.dart';
 import 'package:signvoice/core/app_scope.dart';
 import 'package:signvoice/core/constants/app_info.dart';
 import 'package:signvoice/core/services/settings_store.dart';
@@ -19,20 +20,28 @@ class SignVoiceApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return AppScope(
       services: services,
-      child: ValueListenableBuilder<Appearance>(
-        valueListenable: services.settings.appearanceListenable,
-        builder: (context, appearance, home) => MaterialApp(
-          title: AppInfo.name,
-          debugShowCheckedModeBanner: false,
-          theme: AppTheme.light,
-          darkTheme: AppTheme.dark,
-          themeMode: switch (appearance) {
-            Appearance.system => ThemeMode.system,
-            Appearance.light => ThemeMode.light,
-            Appearance.dark => ThemeMode.dark,
-          },
-          home: home,
-        ),
+      child: ListenableBuilder(
+        // Rebuilt only when the light/dark choice or the style changes, not
+        // on every other setting (a slider drag notifies many times).
+        listenable: Listenable.merge([
+          services.settings.appearanceListenable,
+          services.settings.uiStyleListenable,
+        ]),
+        builder: (context, home) {
+          final classic = services.settings.uiStyle == UiStyle.classic;
+          return MaterialApp(
+            title: AppInfo.name,
+            debugShowCheckedModeBanner: false,
+            theme: classic ? ClassicTheme.light : AppTheme.light,
+            darkTheme: classic ? ClassicTheme.dark : AppTheme.dark,
+            themeMode: switch (services.settings.appearance) {
+              Appearance.system => ThemeMode.system,
+              Appearance.light => ThemeMode.light,
+              Appearance.dark => ThemeMode.dark,
+            },
+            home: home,
+          );
+        },
         child: SplashGate(
           child: ListenableBuilder(
             listenable: services.settings,
