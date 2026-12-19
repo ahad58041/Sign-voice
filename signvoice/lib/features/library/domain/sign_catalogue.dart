@@ -85,7 +85,7 @@ abstract final class SignCatalogue {
       spokenText: 'Hello',
       category: SignCategory.greetings,
       hands: 1,
-      handshape: 'Flat hand, fingers together, thumb tucked in',
+      handshape: 'Flat hand, fingers together, thumb beside them',
       location: 'Side of the forehead',
       movement: 'Moves outward and away, like a small salute',
       steps: [

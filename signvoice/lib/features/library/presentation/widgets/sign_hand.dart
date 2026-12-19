@@ -84,7 +84,7 @@ class SignHand extends StatelessWidget {
         _thumbAlongside,
         spread: 0.25,
       ),
-      0.2,
+      0.35,
       0.0,
     ),
     // Flat hand from the chin, palm turning up.
@@ -99,8 +99,8 @@ class SignHand extends StatelessWidget {
         _thumbAlongside,
         spread: 0.2,
       ),
-      -0.35,
-      0.35,
+      -0.2,
+      0.95,
     ),
     // Flat hand on the chest, thumb out.
     'please': (
@@ -114,8 +114,8 @@ class SignHand extends StatelessWidget {
         HandModel.thumbOpen,
         spread: 0.35,
       ),
-      0.45,
-      0.1,
+      0.0,
+      0.0,
     ),
     // Open hand, fingers spread, for the wave.
     'bye': (
@@ -127,7 +127,7 @@ class SignHand extends StatelessWidget {
           HandModel.straight,
         ],
         HandModel.thumbOpen,
-        spread: 1.5,
+        spread: 1.7,
       ),
       0.0,
       0.0,
@@ -191,6 +191,15 @@ class SignHand extends StatelessWidget {
     ),
   };
 
+  /// A turn of the whole picture (radians, clockwise), so signs with the
+  /// same flat hand still look different: how the hand is held in each.
+  static const Map<String, double> _roll = {
+    'hello': 0.4, // tipped out, like a salute
+    'thank_you': -0.35, // tipped forward from the chin, palm turning up
+    'please': -1.4, // lying across the chest
+    'bye': -0.15, // a wave
+  };
+
   @override
   Widget build(BuildContext context) {
     final shape = _shapes[signId];
@@ -199,7 +208,7 @@ class SignHand extends StatelessWidget {
       child: RepaintBoundary(
         child: CustomPaint(
           size: Size.infinite,
-          painter: _SignHandPainter(shape, colors),
+          painter: _SignHandPainter(shape, _roll[signId] ?? 0, colors),
         ),
       ),
     );
@@ -207,14 +216,19 @@ class SignHand extends StatelessWidget {
 }
 
 class _SignHandPainter extends CustomPainter {
-  const _SignHandPainter(this.shape, this.colors);
+  const _SignHandPainter(this.shape, this.roll, this.colors);
 
   final (HandShape, double, double) shape;
+  final double roll;
   final HandIllustrationColors colors;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final turned = SignHand._turn(shape);
+    final c = math.cos(roll), r = math.sin(roll);
+    final turned = [
+      for (final p in SignHand._turn(shape))
+        (x: p.x * c - p.y * r, y: p.x * r + p.y * c, z: p.z),
+    ];
 
     // The hand fills the box whatever its shape; only the sleeve leaves it.
     var box = Rect.fromLTWH(turned.first.x, turned.first.y, 0, 0);
@@ -237,16 +251,22 @@ class _SignHandPainter extends CustomPainter {
         (x: place(p.x, p.y).dx, y: place(p.x, p.y).dy, z: p.z * scale),
     ];
     final wrist = Offset(points.first.x, points.first.y);
+    // The arm comes from below, away from the fingers.
+    final up = Offset(points[9].x, points[9].y) - wrist;
+    final away = up.distance == 0 ? const Offset(0, 1) : -up / up.distance;
+    final down = Offset(away.dx * 0.7, math.max(away.dy, 0.3) + 0.3);
     PrintedHand.paint(
       canvas,
       points,
       colors: colors,
-      elbow: wrist + Offset(size.width * 0.12, size.height),
+      elbow: wrist + down * size.longestSide,
       sleeveLength: size.longestSide * 2,
     );
   }
 
   @override
   bool shouldRepaint(_SignHandPainter oldDelegate) =>
-      oldDelegate.shape != shape || oldDelegate.colors != colors;
+      oldDelegate.shape != shape ||
+      oldDelegate.roll != roll ||
+      oldDelegate.colors != colors;
 }
