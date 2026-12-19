@@ -484,6 +484,15 @@ page. Live, practice, History, Settings and onboarding have the new colours
 and type but still their old layouts. The screenshots in
 `report/screenshots/lab/` and the report show the old look.
 
+Style setting (Ahad, 19 Dec 2026): both designs ship. Folders is the
+default; Settings, Appearance, Style switches to Classic, the pastel bento
+of plan 14.13 (`SettingsStore.uiStyle`, key `ui_style`). Classic lives in
+`lib/classic/` (its own theme, Home, sign library and sign page, copied
+from `develop` before the merge and renamed `Classic*`); the shared
+screens take their colours from whichever theme is active. Logo, splash,
+camera chrome and the sign player controls are the folder ones in both.
+Work branch `feature/ui-style-switch` (Mateen's branch plus this).
+
 **Never**: gradients on surfaces, neon colours, glassmorphism, emoji as
 icons or decoration, heavy motion, hard black outlines round cards, generic
 "AI" visuals, stock photos, all-caps labels, invented numbers. (The earlier
@@ -536,11 +545,14 @@ The live phrase is at least 36 sp with contrast at least 7:1.
 tiles and the start button 24, buttons 14, pills fully round.
 
 ### Hands, icons and images
-Hands are drawn by `PrintedHand` from 21 landmarks: the moving Home hand
-(never remove it) and `SignHand`, one per sign, from `sign_demos.json`, so a
-sign's picture is always its recorded handshape. Three skin tones. `SignFigure` draws the
-whole signer (head, shoulders, hand) for each step of the sign page, from
-the frame named in the catalogue's `SignStep`. Open:
+Hands are drawn by `PrintedHand` from 21 landmarks built by `HandModel`
+(`core/widgets/hand_model.dart`): the moving Home hand (never remove it)
+and `SignHand`, one written handshape per sign with its own viewing angle
+and tilt (19 Dec 2026: the recorded frames gave stub thumbs and crossed
+fingers, and Hello, Thank you, Please and Bye looked the same). Three skin
+tones. `SignFigure` draws the whole signer (head, shoulders, hand) for each
+step of the sign page: head and hand position from the frame named in the
+catalogue's `SignStep`, fingers from the sign's clean handshape. Open:
 Sick is a two-handed sign but its recording has one hand, so its picture
 needs the second hand; a person who knows ASL should check all eight.
 Material Icons elsewhere. No photos.
